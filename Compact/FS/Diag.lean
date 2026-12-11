@@ -595,19 +595,41 @@ theorem seedN_of_cut {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : Se
   rw [h]
   rfl
 
+/-- 始点が種でなければ 1 番目以降の種は `P` -/
+theorem seedN_of_ne {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (h : gam τ σ g pre R r c P 0 ≠ P) : seedN τ σ g pre R r c P = P := by
+  unfold seedN
+  have : (gam τ σ g pre R r c P 0 == P) = false := by simpa using h
+  rw [this, Bool.and_false]
+  rfl
+
+/-- 種が 0 になるのは、切って始点が種そのものの場合 -/
+theorem seedN_eq_zero {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (h : seedN τ σ g pre R r c P ≠ P) :
+    startCut τ σ g pre R r c P = true ∧ gam τ σ g pre R r c P 0 = P := by
+  unfold seedN at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact hc
+  · exact absurd rfl h
+
 /-- 始点が種未満なら 1 番目以降の種は `P` -/
 theorem seedN_of_lt {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
     (h : leB P (gam τ σ g pre R r c P 0) = false) : seedN τ σ g pre R r c P = P := by
-  unfold seedN
-  rw [h, Bool.and_false]
-  rfl
+  apply seedN_of_ne
+  intro e
+  rw [e] at h
+  have : leB P P = true := leB_iff.mpr (by rw [cmp_self]; intro e; cases e)
+  rw [this] at h
+  cases h
 
 /-- 切って始点が種以上なら 1 番目以降は種を足さない -/
 theorem seedN_of_cut_le {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
-    (hc : startCut τ σ g pre R r c P = true) (h : leB P (gam τ σ g pre R r c P 0) = true) :
+    (hc : startCut τ σ g pre R r c P = true) (h : gam τ σ g pre R r c P 0 = P) :
     seedN τ σ g pre R r c P = .zero := by
   unfold seedN
-  rw [hc, h]
+  rw [hc, h, beq_self_eq_true]
   rfl
 
 /-- 対角化の `n` 番目（0 番目を切らない場合）：種は `seedN` -/
@@ -701,13 +723,13 @@ theorem app_nat_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : 
 theorem seedN_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
     (hG : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero) :
-    seedN ceil σ g pre R r c P = if G ≠ .zero ∧ leB P G = true then .zero else P := by
+    seedN ceil σ g pre R r c P = if G ≠ .zero ∧ G = P then .zero else P := by
   unfold seedN startCut
   have ho : outsideMode ceil σ g pre R = true := by
     rw [outsideMode_tgt H.ht.psi.tgt]
     simp [hne]
   rw [ho, Bool.or_true, Bool.true_and, gam_outG H hne hG 0]
-  show (if ((G != .zero) && leB P G) = true then .zero else P) = _
+  show (if ((G != .zero) && (G == P)) = true then .zero else P) = _
   by_cases h0 : G = .zero
   · simp [h0]
   · simp [h0]
@@ -770,7 +792,7 @@ theorem app_nat_out {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm}
     (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
     (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
     (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat)
-    (hcut : G = .zero ∨ (n ≠ 0 ∧ leB P G = false)) :
+    (hcut : G = .zero ∨ (n ≠ 0 ∧ G ≠ P)) :
     (SeqD.app ceil g pre R r P c).nat n =
       .Psi ξ' π (approx pre P (oadd c (xT .zero σ pre r G .zero n))) := by
   have hne' : σ ≠ g.tgt?.getD ceil := by rw [hg.tgt]; exact hne
@@ -788,7 +810,7 @@ theorem app_nat_out_le {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List 
     (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
     (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
     (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hn : n ≠ 0) (hG0 : G ≠ .zero)
-    (hle : leB P G = true) :
+    (hle : G = P) :
     (SeqD.app ceil g pre R r P c).nat n =
       .Psi ξ' π (approx pre .zero (oadd c (xT .zero σ pre r G .zero n))) := by
   have hne' : σ ≠ g.tgt?.getD ceil := by rw [hg.tgt]; exact hne

@@ -215,10 +215,10 @@ theorem hone (H : KCanon m X pre rest R r G) : Lt .one R := by
 end KCanon
 
 /-- 正準な塔の内側の族 -/
-theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
-    (H : KCanon m X pre rest R r G) (hc : WNF c) (hP : WNF P)
+theorem KCanon.innerQ {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
+    (H : KCanon m X pre rest R r G) (Q : Tm) (hc : WNF c) (hQ : WNF Q)
     (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
-    Inner P c pre R (fun n => r.big (kTow m pre r G n)) where
+    InnerQ P Q c pre R (fun n => r.big (kTow m pre r G n)) where
   hx := H.x_F
   hxR n := H.hxR (H.tower n).1 (H.tower n).2
   mono := H.x_mono
@@ -230,10 +230,10 @@ theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : S
       exact inC_zero _ _
     have hxn := H.x_F n
     have hy := wnf_oadd hc hxn
-    have hxy : Le (r.big (kTow m pre r G n)) (approx pre P (oadd c (r.big (kTow m pre r G n)))) :=
-      le_transY hxn hy (wnf_oadd H.hpreF (wnf_nsum hy hP)) (le_oadd_right hc hxn)
-        (le_transY hy (wnf_nsum hy hP) (wnf_oadd H.hpreF (wnf_nsum hy hP)) (le_nsum_left hy hP)
-          (le_oadd_right H.hpreF (wnf_nsum hy hP)))
+    have hxy : Le (r.big (kTow m pre r G n)) (approx pre Q (oadd c (r.big (kTow m pre r G n)))) :=
+      le_transY hxn hy (wnf_oadd H.hpreF (wnf_nsum hy hQ)) (le_oadd_right hc hxn)
+        (le_transY hy (wnf_nsum hy hQ) (wnf_oadd H.hpreF (wnf_nsum hy hQ)) (le_nsum_left hy hQ)
+          (le_oadd_right H.hpreF (wnf_nsum hy hQ)))
     have hlt : ∀ j, j < n → Lt (oadd (ofSummands pre) (r.big (kTow m pre r G j))) g ∧
         Lt .one g := by
       intro j hj
@@ -243,9 +243,9 @@ theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : S
         refine ⟨lt_of_lt_of_leY (wnf_oadd H.hpreF (H.x_F j)) H.hTF hg h1 hT, ?_⟩
         exact lt_of_lt_of_leY WNF.one H.hTF hg
           (lt_of_lt_of_leY WNF.one H.hRF H.hTF H.hone (le_oadd_right H.hpreF H.hRF)) hT
-      · refine ⟨oadd_lt_oadd H.hpreF (H.x_F j) (wnf_nsum hy hP) ?_, ?_⟩
-        · exact lt_of_lt_of_leY (H.x_F j) hxn (wnf_nsum hy hP) (H.x_lt hj)
-            (le_transY hxn hy (wnf_nsum hy hP) (le_oadd_right hc hxn) (le_nsum_left hy hP))
+      · refine ⟨oadd_lt_oadd H.hpreF (H.x_F j) (wnf_nsum hy hQ) ?_, ?_⟩
+        · exact lt_of_lt_of_leY (H.x_F j) hxn (wnf_nsum hy hQ) (H.x_lt hj)
+            (le_transY hxn hy (wnf_nsum hy hQ) (le_oadd_right hc hxn) (le_nsum_left hy hQ))
         · have h1 : Lt .one (r.big (kTow m pre r G n)) := by
             cases n with
             | zero => exact absurd hj (Nat.not_lt_zero _)
@@ -292,6 +292,31 @@ theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : S
       · rw [H.x_zero_of (H.hxF hγ hγK) h0]
         exact inC_zero _ _
       · exact inC_of_oadd_right H.hpreF (H.hxF hγ hγK) h1
+
+theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
+    (H : KCanon m X pre rest R r G) (hc : WNF c) (hP : WNF P)
+    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
+    Inner P c pre R (fun n => r.big (kTow m pre r G n)) :=
+  H.innerQ P hc hP hGC
+
+/-- 塔を一段下る：`R[γ_{n+1}]` が `C(g, d)` に入れば `R[γ_n]` も入る -/
+theorem KCanon.down {m : Nat} {X : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
+    (H : KCanon m X pre rest R r G) {g d : Tm} (hg : WNF g) (hd : WNF d) (n : Nat)
+    (h : inC (r.big (kTow m pre r G (n + 1))) g d = true) : inC (r.big (kTow m pre r G n)) g d = true := by
+  obtain ⟨hγ, hγK⟩ := H.tower n
+  obtain ⟨hγ', hγK'⟩ := H.tower (n + 1)
+  have hm := H.mono n
+  have hC := H.hB.1.lo _ _ _ hd hγ' hγK' h
+  obtain ⟨D, e, -, hD⟩ := H.form n
+  rw [e] at hC
+  rcases inC_xi_iff.mp hC with h1 | ⟨h1, -⟩
+  · rw [← e] at h1
+    exact H.hB.1.ub2 g d _ _ hg hd hγ hγ' hm hγK' h
+      (WFY.inC_of_ltY _ hγ hd (lt_transY hγ hγ' hd hm h1))
+  · rcases hD with ⟨h0, -⟩ | ⟨-, rfl⟩
+    · rw [H.x_zero_of (H.hxF hγ hγK) h0]
+      exact inC_zero _ _
+    · exact inC_of_oadd_right H.hpreF (H.hxF hγ hγK) h1
 
 theorem canonK_psi {g : Gen} {ξ π : Tm} {m : Nat} {pre : List Tm} {R : Tm} (hg : GenPsi g ξ π) :
     canonK (.K m) g pre R = !kOld m pre R := by
@@ -372,15 +397,13 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
         (wnf_oadd hpreF (wnf_nsum (wnf_oadd adj.hF hxG) S.hPF)) (hV q hq)
         (approx_mono hpreF (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) S.hPF
           (oadd_lt_oadd adj.hF h0F hxG h1))
-  have hsc : ∀ n, n ≠ 0 ∨ kStart m c P = .zero → (SeqD.app ceil g pre R r P c).nat n =
+  have hsc : ∀ n, startCut ceil (.K m) g pre R r c P = false ∨
+      (n ≠ 0 ∧ seedN ceil (.K m) g pre R r c P = P) → (SeqD.app ceil g pre R r P c).nat n =
       .Psi ξ π (approx pre P (oadd c (r.big (kTow m pre r (kStart m c P) n)))) := fun n hn => by
-    have hcut : startCut ceil (.K m) g pre R r c P = false ∨ n ≠ 0 := by
-      rcases hn with h | h
-      · exact Or.inr h
-      · exact Or.inl (startCut_of_gam (by rw [gam_canon hcan 0]; exact h))
-    rw [app_nat_big hd hlt n sorry, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
+    rw [app_nat_big hd hlt n hn, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
   by_cases hG0 : kStart m c P = .zero
-  · exact appPack_of_inner I ht hsum S adj hV' hI hξ fun n => hsc n (Or.inr hG0)
+  · exact appPack_of_inner I ht hsum S adj hV' hI hξ fun n =>
+      hsc n (Or.inl (startCut_of_gam (by rw [gam_canon hcan 0]; exact hG0)))
   -- 塔の始点が 0 でない：0 番目は始点を使わない素の近似
   have hK0 : Lt .zero (.K m) := zero_lt (by intro e; cases e)
   have hcut : startCut ceil (.K m) g pre R r c P = true := by
@@ -398,8 +421,59 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
     cases h
   obtain ⟨adj0, hV0, hle0⟩ := adjCut_spec hg ht hsum S hR1 h0F h0R adj hV
   have H0 : KCanon m X pre rest R r .zero := ⟨hm, hX, H.hXC, hsum, hB, hT, WNF.zero, hK0⟩
+  by_cases hsP : seedN ceil (.K m) g pre R r c P = P
+  rotate_left
+  · -- 種が始点以下で 0 でない：始点は種そのもの、1 番目以降の種は 0
+    have hsz : seedN ceil (.K m) g pre R r c P = .zero := by
+      rcases seedN_cases ceil (.K m) g pre R r c P with h | h
+      · exact absurd h hsP
+      · exact h
+    have hGP : kStart m c P = P := by
+      have h := (seedN_eq_zero hsP).2
+      rwa [gam_canon hcan 0] at h
+    have hx1F := H.x_F 1
+    obtain ⟨h1F, h1K⟩ := H.tower 1
+    have hG1 : Lt (kStart m c P) (kTow m pre r (kStart m c P) 1) := H.mono 0
+    refine appPack_cut0 (H.innerQ .zero adj.hF WNF.zero hGC)
+      (H0.inner adj0.hF S.hPF fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV0 hI hξ ?_ ?_ ?_ ?_ ?_
+    · -- 0 番目（種込み）< 1 番目：`R[γ_1]` の最後の加数 `z ≥ γ_1 > G = P`
+      have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m c P))) :=
+        oadd_lt_oadd adj.hF h0F hxG (hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK)
+      have h2 : Lt (oadd c (r.big (kStart m c P))) (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+        oadd_lt_oadd adj.hF hxG hx1F (H.x_mono 0)
+      have hmono0 : Lt (oadd (adjCut g pre P (r.big .zero) c) (r.big .zero))
+          (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+        lt_of_le_of_ltY (wnf_oadd adj0.hF h0F) (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hx1F) hle0
+          (lt_transY (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) (wnf_oadd adj.hF hx1F) h1 h2)
+      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre r (kStart m c P) 0
+      have hpr : isPrincipal (kTow m pre r (kStart m c P) 1) = true := by rw [ha1]; rfl
+      have h0s : inC (kTow m pre r (kStart m c P) 1) .zero (kTow m pre r (kStart m c P) 1) = false := by
+        rw [ha1]; exact inC_self_xi _ _
+      obtain ⟨Hl, z, hs1, hηz⟩ := hB.1.tl _ h1F h1K hpr h0s
+      obtain ⟨H', hs'⟩ := tl_oadd_gen adj.hF hx1F hs1
+      have hzN := (nfl_summands (wnf_oadd adj.hF hx1F)).1 z (by rw [hs']; simp)
+      have hGz : Lt P z := by
+        rw [← hGP]
+        exact lt_of_lt_of_leY hGF h1F hzN.1 hG1 hηz
+      exact nsum_lt_last (wnf_oadd adj0.hF h0F) S.hPF (wnf_oadd adj.hF hx1F) hs'
+        (summands_lt_prin S.hPF hzN.1 hzN.2 hGz) hmono0
+    · -- 1 番目が `C(g, d)` に入るなら `R[0]` も入る
+      intro g' d hg' hd h
+      have hpos : Lt .zero (kTow m pre r (kStart m c P) 1) :=
+        lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) hG1
+      exact hB.1.ub2 g' d .zero _ hg' hd WNF.zero h1F hpos h1K h (inC_zero _ _)
+    · -- 1 番目が入るなら種（= 始点）も入る
+      intro g' d hg' hd _ h1 _ _ _
+      have h' := H.down hg' hd 0 h1
+      have h'' := hB.1.lo g' d _ hd hGF hGK h'
+      rwa [hGP] at h''
+    · rw [app_nat_cut hd hlt hcut, hg.comb, hg.ap]
+      rfl
+    · intro k
+      rw [app_nat_bigS hd hlt (k + 1) (Or.inr (Nat.succ_ne_zero k)), hsz, gam_canon hcan, argOf_canon hcan,
+        hg.comb, hg.ap]
   refine appPack_cut I (H0.inner adj0.hF S.hPF fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV'
-    hV0 hI hξ ?_ ?_ ?_ fun k => hsc (k + 1) (Or.inl (Nat.succ_ne_zero k))
+    hV0 hI hξ ?_ ?_ ?_ fun k => hsc (k + 1) (Or.inr ⟨Nat.succ_ne_zero k, hsP⟩)
   · -- 0 番目は 1 番目未満：`c₀ + R[0] ≤ c + R[0] < c + R[G] < c + R[γ₁]`
     have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m c P))) :=
       oadd_lt_oadd adj.hF h0F hxG (hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK)

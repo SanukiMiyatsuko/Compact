@@ -302,7 +302,7 @@ def startCut (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : T
     `t[1] = Ψ^0_π(K_1+Ξ_1(K_1+P)+P)`、`w = Ψ^0_π(K_1+Ξ_1(K_1+P)+π)` は `t[1] < w ≤ t[2]`、
     `w[0] = Ψ^0_π(K_1+Ξ_1(K_1+P)+π[0]) < t[1]`）。0 番目は `startCut` の素の近似で種を足す -/
 def seedN (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Tm :=
-  if startCut τ σ g pre R r c P && leB P (gam τ σ g pre R r c P 0) then zero else P
+  if startCut τ σ g pre R r c P && (gam τ σ g pre R r c P 0 == P) then zero else P
 
 /-- 列の記述の `n` 番目 -/
 def SeqD.nat : SeqD → Nat → Tm

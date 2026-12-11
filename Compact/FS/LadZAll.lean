@@ -229,15 +229,10 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
         rcases seedN_cases π (.K m) (.psi0 π) pre R (info R).seq c P with h | h
         · exact absurd h hsP
         · exact h
-      have hcut : (startCut π (.K m) (.psi0 π) pre R (info R).seq c P &&
-          leB P (gam π (.K m) (.psi0 π) pre R (info R).seq c P 0)) = true := by
-        unfold seedN at hsP
-        split at hsP
-        · assumption
-        · exact absurd rfl hsP
-      simp only [Bool.and_eq_true] at hcut
-      rw [gam_canon hcan 0] at hcut
-      have hPG : Le P (kStart m c P) := le_of_ne_gtY S.hPF hGF (leB_iff.mp hcut.2)
+      have hGP : kStart m c P = P := by
+        have h := (seedN_eq_zero hsP).2
+        rwa [gam_canon hcan 0] at h
+      have hPG : Le P (kStart m c P) := by rw [hGP]; exact Or.inl rfl
       obtain ⟨h1F, h1K⟩ := H.tower 1
       have hG1 : Lt (kStart m c P) (kTow m pre (info R).seq (kStart m c P) 1) := H.mono 0
       obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre (info R).seq (kStart m c P) 0

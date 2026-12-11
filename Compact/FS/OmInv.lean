@@ -353,15 +353,16 @@ theorem appPack_diag {ξ π σ X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {
       (by rw [ex0]; exact hV0) hI hξ (by rw [ex0]; exact hmono0) (by rw [ex0]; exact hstep0)
       (by rw [ex0]; exact he00)
       fun k => app_nat_out (P := P) (c := c) hg H hne hGe.symm hd hlt (k + 1)
-        (Or.inr ⟨Nat.succ_ne_zero k, hleF⟩)
+        (Or.inr ⟨Nat.succ_ne_zero k, fun e => by
+          rw [e, show leB P P = true from leB_iff.mpr (by rw [cmp_self]; intro e; cases e)] at hleF
+          cases hleF⟩)
   by_cases hP0 : P = .zero
   · -- 種が 0：種の有無は項を変えない
     exact appPack_cut (H.inner_out adj.hF S.hPF S.hPs hGC) I0 ht hsum S adj adj0 hV'
       (by rw [ex0]; exact hV0) hI hξ (by rw [ex0]; exact hmono0) (by rw [ex0]; exact hstep0)
       (by rw [ex0]; exact he00)
-      fun k => by
-        rw [app_nat_out_le hg H hne hGe.symm hd hlt (k + 1) (Nat.succ_ne_zero k) hG0 hleG]
-        simp only [hP0]
+      fun k => app_nat_out (P := P) (c := c) hg H hne hGe.symm hd hlt (k + 1)
+        (Or.inr ⟨Nat.succ_ne_zero k, fun e => hG0 (e.trans hP0)⟩)
   -- 種が始点以下で 0 でない：始点は種そのもの、1 番目以降の種は 0
   have hTF : WNF (oadd (ofSummands pre) R) := wnf_oadd hpreF hRF
   have hπF := ht.psi.piF
@@ -388,7 +389,7 @@ theorem appPack_diag {ξ π σ X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {
   refine appPack_cut0 (H.inner_outQ .zero adj.hF WNF.zero (by simp [isSucc, summands]) hGC) I0
     ht hsum S adj adj0 (by rw [ex0]; exact hV0) hI hξ ?_ (by rw [ex0]; exact hstep0) ?_
     (by rw [ex0]; exact he00)
-    fun k => app_nat_out_le hg H hne hGe.symm hd hlt (k + 1) (Nat.succ_ne_zero k) hG0 hleG
+    fun k => app_nat_out_le hg H hne hGe.symm hd hlt (k + 1) (Nat.succ_ne_zero k) hG0 hGP
   · -- 0 番目（種込み）< 1 番目：`x_1` の最後の加数 `z ≥ γ_1 > G = P`
     rw [ex0]
     have e1 : gamT .zero σ pre r G .zero 1 =
