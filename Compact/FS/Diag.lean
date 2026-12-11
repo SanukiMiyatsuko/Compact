@@ -588,11 +588,34 @@ theorem startCut_noseed {τ σ c P : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r :
     rw [hc, ho]
     cases σ <;> simp [hs]
 
-theorem app_nat_big {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+/-- 切らない場合の 1 番目以降の種は `P` -/
+theorem seedN_of_cut {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (h : startCut τ σ g pre R r c P = false) : seedN τ σ g pre R r c P = P := by
+  unfold seedN
+  rw [h]
+  rfl
+
+/-- 始点が種未満なら 1 番目以降の種は `P` -/
+theorem seedN_of_lt {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (h : leB P (gam τ σ g pre R r c P 0) = false) : seedN τ σ g pre R r c P = P := by
+  unfold seedN
+  rw [h, Bool.and_false]
+  rfl
+
+/-- 切って始点が種以上なら 1 番目以降は種を足さない -/
+theorem seedN_of_cut_le {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hc : startCut τ σ g pre R r c P = true) (h : leB P (gam τ σ g pre R r c P 0) = true) :
+    seedN τ σ g pre R r c P = .zero := by
+  unfold seedN
+  rw [hc, h]
+  rfl
+
+/-- 対角化の `n` 番目（0 番目を切らない場合）：種は `seedN` -/
+theorem app_nat_bigS {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
     (hd : r.dom = .big σ) (hlt : ltB σ τ = false) (n : Nat)
     (hcut : startCut τ σ g pre R r c P = false ∨ n ≠ 0) :
     (SeqD.app τ g pre R r P c).nat n =
-      g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n)) := by
+      g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P n)) := by
   have hn : ¬ (n = 0 ∧ startCut τ σ g pre R r c P = true) := by
     rintro ⟨h0, h1⟩
     rcases hcut with h | h
@@ -604,11 +627,21 @@ theorem app_nat_big {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : Seq
       if ltB σ τ then zero
       else if n = 0 ∧ startCut τ σ g pre R r c P = true then
         g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
-      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+      else g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P n))
     | _ => g.ap (combine g pre c P (r.nat n))) = _
   rw [hd]
   simp only [hlt, Bool.false_eq_true, ↓reduceIte]
   rw [ite_eq_right hn]
+
+/-- 対角化の `n` 番目（0 番目を切らず、種が `P` のまま） -/
+theorem app_nat_big {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hd : r.dom = .big σ) (hlt : ltB σ τ = false) (n : Nat)
+    (hcut : startCut τ σ g pre R r c P = false ∨ (n ≠ 0 ∧ seedN τ σ g pre R r c P = P)) :
+    (SeqD.app τ g pre R r P c).nat n =
+      g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n)) := by
+  rcases hcut with h | ⟨h, hs⟩
+  · rw [app_nat_bigS hd hlt n (Or.inl h), seedN_of_cut h]
+  · rw [app_nat_bigS hd hlt n (Or.inr h), hs]
 
 /-- 塔の始点が 0 でない対角化の 0 番目は、始点を使わない素の近似 -/
 theorem app_nat_cut {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
@@ -620,7 +653,7 @@ theorem app_nat_cut {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : Seq
       if ltB σ τ then zero
       else if 0 = 0 ∧ startCut τ σ g pre R r c P = true then
         g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
-      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P 0))
+      else g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P 0))
     | _ => g.ap (combine g pre c P (r.nat 0))) = _
   rw [hd]
   simp only [hlt, hcut, Bool.false_eq_true, ↓reduceIte, and_self]
@@ -655,13 +688,29 @@ theorem app_nat_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : 
     (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
     (hG : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero)
     (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hcut : G = .zero ∨ n ≠ 0) :
-    (SeqD.app ceil g pre R r P c).nat n = g.ap (combine g pre c P (xT .zero σ pre r G .zero n)) := by
+    (SeqD.app ceil g pre R r P c).nat n =
+      g.ap (combine g pre c (seedN ceil σ g pre R r c P) (xT .zero σ pre r G .zero n)) := by
   have hc : startCut ceil σ g pre R r c P = false ∨ n ≠ 0 := by
     rcases hcut with h | h
     · exact Or.inl (startCut_of_gam (by rw [gam_outG H hne hG 0]; exact h))
     · exact Or.inr h
-  rw [app_nat_big hd hlt n hc, gam_outG H hne hG n, argOf_tgt H.ht.psi.tgt, H.xT_eq n]
+  rw [app_nat_bigS hd hlt n hc, gam_outG H hne hG n, argOf_tgt H.ht.psi.tgt, H.xT_eq n]
   simp only [hne, ite_false]
+
+/-- 種を外に足す型の対角化の 1 番目以降の種：始点 `G` が種 `P` 以上なら `0`、そうでなければ `P` -/
+theorem seedN_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
+    (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
+    (hG : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero) :
+    seedN ceil σ g pre R r c P = if G ≠ .zero ∧ leB P G = true then .zero else P := by
+  unfold seedN startCut
+  have ho : outsideMode ceil σ g pre R = true := by
+    rw [outsideMode_tgt H.ht.psi.tgt]
+    simp [hne]
+  rw [ho, Bool.or_true, Bool.true_and, gam_outG H hne hG 0]
+  show (if ((G != .zero) && leB P G) = true then .zero else P) = _
+  by_cases h0 : G = .zero
+  · simp [h0]
+  · simp [h0]
 
 /-- 種を外に足す型で塔の始点が 0 でなければ、0 番目は始点を使わない素の近似 -/
 theorem startCut_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
@@ -680,10 +729,35 @@ theorem startCut_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R :
 theorem app_nat_out {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
     (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
-    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hcut : G = .zero ∨ n ≠ 0) :
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat)
+    (hcut : G = .zero ∨ (n ≠ 0 ∧ leB P G = false)) :
     (SeqD.app ceil g pre R r P c).nat n =
       .Psi ξ' π (approx pre P (oadd c (xT .zero σ pre r G .zero n))) := by
-  rw [app_nat_outG H (by rw [hg.tgt]; exact hne) (by rw [hg.seed]; exact hG) hd hlt n hcut, hg.comb, hg.ap]
+  have hne' : σ ≠ g.tgt?.getD ceil := by rw [hg.tgt]; exact hne
+  have hG' : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero := by
+    rw [hg.seed]; exact hG
+  have hsd : seedN ceil σ g pre R r c P = P := by
+    rw [seedN_outG H hne' hG']
+    rcases hcut with h | ⟨-, h⟩
+    · simp [h]
+    · simp [h]
+  rw [app_nat_outG H hne' hG' hd hlt n (hcut.imp id And.left), hsd, hg.comb, hg.ap]
+
+/-- 種を外に足す型の列の項（始点 `G ≠ 0` が種 `P` 以上の 1 番目以降は種を足さない） -/
+theorem app_nat_out_le {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
+    (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
+    (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hn : n ≠ 0) (hG0 : G ≠ .zero)
+    (hle : leB P G = true) :
+    (SeqD.app ceil g pre R r P c).nat n =
+      .Psi ξ' π (approx pre .zero (oadd c (xT .zero σ pre r G .zero n))) := by
+  have hne' : σ ≠ g.tgt?.getD ceil := by rw [hg.tgt]; exact hne
+  have hG' : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero := by
+    rw [hg.seed]; exact hG
+  have hsd : seedN ceil σ g pre R r c P = .zero := by
+    rw [seedN_outG H hne' hG']
+    simp [hG0, hle]
+  rw [app_nat_outG H hne' hG' hd hlt n (Or.inr hn), hsd, hg.comb, hg.ap]
 
 /-- 目標そのものへの対角化の近似 -/
 theorem argOf_in {τ ξ π c P γ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}

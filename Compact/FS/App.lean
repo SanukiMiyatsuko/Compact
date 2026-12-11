@@ -89,7 +89,7 @@ theorem app_nat_of_not_big {τ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : Seq
       if ltB σ τ then zero
       else if n = 0 ∧ startCut τ σ g pre R r c P = true then
         g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
-      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+      else g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P n))
     | _ => g.ap (combine g pre c P (r.nat n))) = _
   split
   · rename_i σ h; exact absurd h (hdom σ)
