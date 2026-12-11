@@ -148,7 +148,8 @@ theorem plain_V_gen {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero)
 theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
     (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (hR1 : R ≠ .one)
     (h : mkApp π (.psi0 π) pre R (info R).seq P .zero = some s) :
-    ∃ k x Q, (Q = P ∨ Q = .zero) ∧ s.first = .Psi .zero π (oadd (ofSummands pre) (nsum (oadd k x) Q)) ∧
+    ∃ k x Q, (Q = P ∨ (Q = .zero ∧ Lt (fund R .zero) x ∧ ∃ H z, summands (oadd k x) = H ++ [z] ∧ Lt P z)) ∧
+      s.first = .Psi .zero π (oadd (ofSummands pre) (nsum (oadd k x) Q)) ∧
       WNF k ∧ WNF x ∧ Le (fund R .zero) x ∧ Lt (oadd k x) R := by
   have hXF := ht.psi.aF
   have hπ := ht.psi.piF
@@ -214,9 +215,45 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
       show (SeqD.app π (.psi0 π) pre R (info R).seq P c).nat (0 + 1) = _
       rw [app_nat_bigS hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan]
       rfl
-    refine ⟨c, _, _, seedN_cases _ _ _ _ _ _ _ _, hfirst, adj.hF, hx1F, ?_, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R⟩
     have hR0e : fund R .zero = (info R).seq.big .zero := by
       rw [fund_zero_first hd0 hd1, first_of_big hd]
+    have hQ : seedN π (.K m) (.psi0 π) pre R (info R).seq c P = P ∨
+        (seedN π (.K m) (.psi0 π) pre R (info R).seq c P = .zero ∧
+          Lt (fund R .zero) ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1)) ∧
+          ∃ H z, summands (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1))) = H ++ [z] ∧
+            Lt P z) := by
+      by_cases hsP : seedN π (.K m) (.psi0 π) pre R (info R).seq c P = P
+      · exact Or.inl hsP
+      right
+      have hs0 : seedN π (.K m) (.psi0 π) pre R (info R).seq c P = .zero := by
+        rcases seedN_cases π (.K m) (.psi0 π) pre R (info R).seq c P with h | h
+        · exact absurd h hsP
+        · exact h
+      have hcut : (startCut π (.K m) (.psi0 π) pre R (info R).seq c P &&
+          leB P (gam π (.K m) (.psi0 π) pre R (info R).seq c P 0)) = true := by
+        unfold seedN at hsP
+        split at hsP
+        · assumption
+        · exact absurd rfl hsP
+      simp only [Bool.and_eq_true] at hcut
+      rw [gam_canon hcan 0] at hcut
+      have hPG : Le P (kStart m c P) := le_of_ne_gtY S.hPF hGF (leB_iff.mp hcut.2)
+      obtain ⟨h1F, h1K⟩ := H.tower 1
+      have hG1 : Lt (kStart m c P) (kTow m pre (info R).seq (kStart m c P) 1) := H.mono 0
+      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre (info R).seq (kStart m c P) 0
+      have hpr : isPrincipal (kTow m pre (info R).seq (kStart m c P) 1) = true := by rw [ha1]; rfl
+      have h0s : inC (kTow m pre (info R).seq (kStart m c P) 1) .zero
+          (kTow m pre (info R).seq (kStart m c P) 1) = false := by rw [ha1]; exact inC_self_xi _ _
+      obtain ⟨Hl, z, hsz, hηz⟩ := hU.tl _ h1F h1K hpr h0s
+      obtain ⟨H', hsz'⟩ := tl_oadd_gen adj.hF hx1F hsz
+      have hzF : WNF z := (summands_WNF _ hx1F z (by rw [hsz]; simp)).1
+      have h01 : Lt .zero (kTow m pre (info R).seq (kStart m c P) 1) :=
+        lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) hG1
+      refine ⟨hs0, ?_, H', z, hsz', ?_⟩
+      · rw [hR0e]
+        exact hU.good.2 .zero _ WNF.zero h1F h01 h1K
+      · exact lt_of_le_of_ltY S.hPF hGF hzF hPG (lt_of_lt_of_leY hGF h1F hzF hG1 hηz)
+    refine ⟨c, _, _, hQ, hfirst, adj.hF, hx1F, ?_, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R⟩
     rw [hR0e]
     refine le_transY (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 (H.x_F 0) hx1F ?_ (Or.inr (H.x_mono 0))
     show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m c P))
@@ -249,7 +286,8 @@ theorem ins_form_gen {π W p : Tm} (hw : WNF (.Psi .zero π W)) (hpF : WNF p) (h
     ∃ HW RW LW, summands W = HW ++ RW :: LW ∧ Lt p RW ∧ (∀ s, s ∈ LW → Le s p) ∧
       (idxOK π p = true ∨
         (∃ q, argR? π = some q ∧ Le (oadd (ofSummands HW) RW) q) ∨
-        ∃ k x Q, (Q = p ∨ Q = .zero) ∧ (insertAtL π (info π).fam π p (info W).sums).first =
+        ∃ k x Q, (Q = p ∨ (Q = .zero ∧ Lt (fund RW .zero) x ∧ ∃ H z, summands (oadd k x) = H ++ [z] ∧ Lt p z)) ∧
+          (insertAtL π (info π).fam π p (info W).sums).first =
             .Psi .zero π (oadd (ofSummands HW) (nsum (oadd k x) Q)) ∧
           WNF k ∧ WNF x ∧ Le (fund RW .zero) x ∧ Lt (oadd k x) RW) := by
   have hWF := hw.psi.aF
@@ -352,7 +390,7 @@ theorem plain_dec {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero) (
     rw [hr] at h0
     obtain ⟨k, x, Q, hQ, hx, hkF, hxF, hRx, hkxR⟩ :=
       app_first_gen hw (rest := []) hsum (seed_zero hw.psi.tgt.ne_zero hR0) hR1 h0
-    have hQ0 : Q = .zero := by rcases hQ with h | h <;> exact h
+    have hQ0 : Q = .zero := by rcases hQ with h | ⟨h, -⟩ <;> exact h
     rw [hx] at hVe
     injection hVe with _ _ hV
     refine ⟨k, x, ?_, hkF, hxF, hRx, hkxR⟩
@@ -436,5 +474,28 @@ theorem zcase_gen_lim {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zer
         rw [hs0, hmo, hm]
         dsimp only
         rw [ite_eq_right h1, ite_eq_right h2]
+
+
+/-- 種を足さない挿入の近似（K の正準な塔で種が始点に吸収される場合）：`B ≤ HW ⊕ RW[0]`、`RW[0] < x`、
+    `k ⊕ x` の最後の加数 `z` が種 `p ≥ P` より大きいなら `B # P ≤ HW ⊕ (k ⊕ x)` -/
+theorem seed0_ins_le {H HW Hz : List Tm} {r P p k x RW z : Tm}
+    (hBF : WNF (oadd (ofSummands H) r)) (hPF : WNF P) (hPp : isPrincipal P = true) (hpF : WNF p)
+    (hHWF : WNF (ofSummands HW)) (hkF : WNF k) (hxF : WNF x) (hR0F : WNF (fund RW .zero))
+    (hBle : Le (oadd (ofSummands H) r) (oadd (ofSummands HW) (fund RW .zero)))
+    (hRx0 : Lt (fund RW .zero) x) (hsz : summands (oadd k x) = Hz ++ [z]) (hPle : Le P p) (hpz : Lt p z) :
+    Le (nsum (oadd (ofSummands H) r) P) (oadd (ofSummands HW) (nsum (oadd k x) .zero)) := by
+  have hkx := wnf_oadd hkF hxF
+  rw [nsum_zero _ hkx]
+  have hDF := wnf_oadd hHWF hkx
+  obtain ⟨H', hsD⟩ := tl_oadd_gen hHWF hkx hsz
+  have hzF : WNF z := (summands_WNF _ hDF z (by rw [hsD]; simp)).1
+  have hR0x : Lt (oadd (ofSummands HW) (fund RW .zero)) (oadd (ofSummands HW) (oadd k x)) :=
+    lt_of_lt_of_leY (wnf_oadd hHWF hR0F) (wnf_oadd hHWF hxF) hDF (oadd_lt_oadd hHWF hR0F hxF hRx0)
+      (oadd_le_oadd hHWF hxF hkx (le_oadd_right hkF hxF))
+  refine Or.inr (nsum_lt_last hBF hPF hDF hsD ?_ (lt_of_le_of_ltY hBF (wnf_oadd hHWF hR0F) hDF hBle hR0x))
+  intro u hu
+  rw [summands_principal hPp, List.mem_singleton] at hu
+  rw [hu]
+  exact lt_of_le_of_ltY hPF hpF hzF hPle hpz
 
 end RTKA.Fund

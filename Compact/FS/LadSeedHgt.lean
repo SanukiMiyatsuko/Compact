@@ -277,9 +277,6 @@ theorem zle_seed_hgt {π Vp R r r' : Tm} {H : List Tm}
       exact not_lt_of_leY hq0F hAF (Or.inr (arg_lt_of_psi hy hra))
         (lt_of_lt_of_leY hAF (wnf_oadd hHWF hRWN.1) hq0F hlt hHRq)
     · -- 挿入の近似：`A ≤ V_ins`
-      rcases hQ' with hQp | hQp <;> rw [hQp] at hz
-      rotate_left
-      · sorry -- SEED0
       have hkx := wnf_oadd hk'F hx'F
       have hWe2 : W = oadd (ofSummands (HW ++ [RW])) (ofSummands LW) :=
         eq_oadd_of_summands hWF (by rw [hsum]; simp)
@@ -301,6 +298,21 @@ theorem zle_seed_hgt {π Vp R r r' : Tm} {H : List Tm}
         rw [hfhi]
         exact oadd_le_oadd hHWF hR0F hkx (le_transY hR0F hx'F hkx hRx' (le_oadd_right hk'F hx'F))
       have hBle := DescT.le hBF hhi0F hDB0'
+      rcases hQ' with hQp | ⟨hQp, hRx0, Hz, z, hsz, hpz⟩ <;> rw [hQp] at hz
+      rotate_left
+      · have hAle : Le (oadd (ofSummands H) (nsum r (.Psi .zero π Vp)))
+            (oadd (ofSummands HW) (nsum (oadd k' x') .zero)) := by
+          rw [← hNs]
+          exact seed0_ins_le hBF hPF rfl hpF hHWF hk'F hx'F hR0F (hfhi ▸ hBle) hRx0 hsz hPp' hpz
+        have hqI : WNF (.Psi .zero π (oadd (ofSummands HW) (nsum (oadd k' x') .zero))) := by
+          rw [← hz, ← hins]
+          exact hw0F
+        have hPI : Lt (.Psi .zero π Vp) (.Psi .zero π (oadd (ofSummands HW) (nsum (oadd k' x') .zero))) := by
+          refine lt_of_le_of_ltY hPF hpF hqI hPp' ?_
+          rw [← hz, ← hins]
+          exact hpw
+        rw [hins, hz]
+        exact key _ hqI hAle hPI
       have hgeH : ∀ s, s ∈ HW → ∀ u, u ∈ summands (oadd k' x') → Le u s := fun s hs u hu => by
         have hsN := hHWN.1 s hs
         have hRs' : Le RW s := le_of_ne_gtY hRWN.1 hsN.1 (le_of_nfl_append hN s hs)
@@ -1210,10 +1222,7 @@ theorem zle_seed_hlo {π Vp R r r' : Tm} {H : List Tm}
       rw [hHR'] at hlt
       exact not_lt_of_leY hq0F hAF (Or.inr (arg_lt_of_psi hy hra))
         (lt_of_lt_of_leY hAF (wnf_oadd hHWF hRWN.1) hq0F hlt hHRq)
-    · rcases hQ' with hQp | hQp <;> rw [hQp] at hz
-      rotate_left
-      · sorry -- SEED0
-      have hkx := wnf_oadd hk'F hx'F
+    · have hkx := wnf_oadd hk'F hx'F
       have hWe2 : W = oadd (ofSummands (HW ++ [RW])) (ofSummands LW) :=
         eq_oadd_of_summands hWF (by rw [hsum]; simp)
       have hDhi : DescT (ofSummands (HW ++ [RW])) W := by
@@ -1234,6 +1243,21 @@ theorem zle_seed_hlo {π Vp R r r' : Tm} {H : List Tm}
         rw [hfhi]
         exact oadd_le_oadd hHWF hR0F hkx (le_transY hR0F hx'F hkx hRx' (le_oadd_right hk'F hx'F))
       have hBle := DescT.le hBF hhi0F hDB0'
+      rcases hQ' with hQp | ⟨hQp, hRx0, Hz, z, hsz, hpz⟩ <;> rw [hQp] at hz
+      rotate_left
+      · have hAle : Le (oadd (ofSummands H) (nsum r (.Psi .zero π Vp)))
+            (oadd (ofSummands HW) (nsum (oadd k' x') .zero)) := by
+          rw [← hNs]
+          exact seed0_ins_le hBF hPF rfl hpF hHWF hk'F hx'F hR0F (hfhi ▸ hBle) hRx0 hsz hPp' hpz
+        have hqI : WNF (.Psi .zero π (oadd (ofSummands HW) (nsum (oadd k' x') .zero))) := by
+          rw [← hz, ← hins]
+          exact hw0F
+        have hPI : Lt (.Psi .zero π Vp) (.Psi .zero π (oadd (ofSummands HW) (nsum (oadd k' x') .zero))) := by
+          refine lt_of_le_of_ltY hPF hpF hqI hPp' ?_
+          rw [← hz, ← hins]
+          exact hpw
+        rw [hins, hz]
+        exact key _ hqI hAle hPI
       have hgeH : ∀ s, s ∈ HW → ∀ u, u ∈ summands (oadd k' x') → Le u s := fun s hs u hu => by
         have hsN := hHWN.1 s hs
         have hRs' : Le RW s := le_of_ne_gtY hRWN.1 hsN.1 (le_of_nfl_append hN s hs)

@@ -38,6 +38,15 @@ def kTow (m : Nat) (pre : List Tm) (r : SeqD) (G : Tm) : Nat → Tm
   | 0 => G
   | k + 1 => col (.K m) (oadd (ofSummands pre) (r.big (kTow m pre r G k))) k
 
+theorem kTow_succ_xi (m : Nat) (pre : List Tm) (r : SeqD) (G : Tm) (k : Nat) :
+    ∃ a, kTow m pre r G (k + 1) = .Xi m a := by
+  simp only [kTow, col]
+  split
+  · exact ⟨_, rfl⟩
+  · split
+    · exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
+
 /-- 正準な塔の仮定 -/
 structure KCanon (m : Nat) (X : Tm) (pre rest : List Tm) (R : Tm) (r : SeqD) (G : Tm) : Prop where
   hm : 1 ≤ m
