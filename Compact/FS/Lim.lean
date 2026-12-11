@@ -237,7 +237,7 @@ theorem pack_mkApp {ξ π X P ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
     exact ⟨h'.1.1.hσF, h'.1.1.hσle⟩
   obtain ⟨c, adj, hv0, -, ⟨rfl, hV⟩ | ⟨rfl, hs⟩⟩ := mkApp_psi hg ht hsum S hR1 hx0 hx0R hk h
   · exact pack_app hg ht hsum S adj hv0 hV hI hξ hRI h0 h1 hRp hcF hc hlow hπK hRne hPψ
-  · refine Or.inl (appPack_shift hg ht hsum S adj hI hξ hπK hs fun m hd => ?_)
+  · refine Or.inl (appPack_shift hg ht hsum S adj hI hξ hπK hs (fun m hd => ?_) hPψ)
     have h' := hRI
     unfold SeqI at h'
     rw [hd] at h'
