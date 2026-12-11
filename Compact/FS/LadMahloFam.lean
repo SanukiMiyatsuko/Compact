@@ -5,8 +5,8 @@ import Compact.FS.LadIdxOmL
 
 族をたどる各段の目標 `τ` は `C(Y, P)` に入り `P` より大きいので、その Mahlo 添字・引数・`Ξ` の引数は
 全て `Y` 未満で、崩壊の性質から `P` 未満。よって段ごとの分割（`splitPosD`・`splitGtD`）は全て空で、
-列は最後に `Ω` の塔（`tower`）か倍数（`mul`）になる。極限の添字の段だけは、素の近似の 0 番目が `P` 未満で
-あることを仮定（`FamFirstLt`）として残す。 -/
+列は最後に `Ω` の塔（`tower`）か倍数（`mul`）になる。極限の添字の段では、素の近似の 0 番目は `π` 未満で
+`C(Y, P)` に入る（`s0_out`・`s0x_out`）ので、崩壊の性質から `P` 未満。 -/
 
 namespace RTKA.Fund
 
@@ -20,17 +20,6 @@ def idxFirst (π κ γ ζ : Tm) : Tm :=
 /-- 引数が極限の `Ξ` の段の、Ξ の生成の素の近似の 0 番目 -/
 def xiFirst (π : Tm) (m : Nat) (q : Tm) : Tm :=
   (SeqD.app π (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one).first
-
-/-- 族の閉包の極限の段で、素の近似の 0 番目は種 `P` 未満（葉の仮定） -/
-def FamFirstLt : Prop :=
-  (∀ ξ π Y ζ κ γ, WNF (.Psi ξ π Y) → Lt Y π → WNF (.Psi ζ κ γ) →
-    inC (.Psi ζ κ γ) Y (.Psi ξ π Y) = true → Lt (.Psi ξ π Y) (.Psi ζ κ γ) →
-    ζ ≠ .zero → ζ ≠ .one → ¬ isSucc ζ = true →
-    WNF (idxFirst π κ γ ζ) ∧ Lt (idxFirst π κ γ ζ) (.Psi ξ π Y)) ∧
-  (∀ ξ π Y (m : Nat) q, WNF (.Psi ξ π Y) → Lt Y π → WNF (.Xi m q) →
-    inC (.Xi m q) Y (.Psi ξ π Y) = true → Lt (.Psi ξ π Y) (.Xi m q) →
-    q ≠ .one → ¬ isSucc q = true →
-    WNF (xiFirst π m q) ∧ Lt (xiFirst π m q) (.Psi ξ π Y))
 
 /-- 先頭が閾値を越えなければ `splitGtD` は空 -/
 theorem splitGtD_none_of_head {th : Tm} {ys : DL} (h : ∀ q tl, ys = q :: tl → ltB th q.1 = false) :
@@ -160,9 +149,56 @@ theorem splitPosD_sums_dropLast_none {th x : Tm} (hthF : WNF th) (hxF : WNF x) (
       exact List.mem_map_of_mem hm
     exact leB_false_of_le_lt hthF (hxF.of_mem_subs (mem_subs_of_mem_summands hm')) hxF (summand_le hxF hm') hxt
 
+/-- 0 は `γ < Y` の `Y` 未満 -/
+theorem zero_lt_of_lt {γ Y : Tm} (hγF : WNF γ) (hYF : WNF Y) (h : Lt γ Y) : Lt .zero Y := by
+  by_cases h0 : γ = .zero
+  · subst h0
+    exact h
+  · exact lt_transY WNF.zero hγF hYF (zero_lt h0) h
+
+/-- 鎖の上の極限の Mahlo 添字の段：素の近似の 0 番目は種未満 -/
+theorem idxFirst_lt {ξ π Y ζ κ γ : Tm} (hP : WNF (.Psi ξ π Y)) (hc : Chain π (.Psi ζ κ γ))
+    (hκC : inC κ Y (.Psi ξ π Y) = true) (hγC : inC γ Y (.Psi ξ π Y) = true) (hγY : Lt γ Y)
+    (hζC : inC ζ Y (.Psi ξ π Y) = true) (hζ0 : ζ ≠ .zero) (hs : ¬ isSucc ζ = true) :
+    WNF (idxFirst π κ γ ζ) ∧ Lt (idxFirst π κ γ ζ) (.Psi ξ π Y) := by
+  have ht : WNF (.Psi .zero π Y) := wnf_psi_zero_of hP
+  have hIH : ∀ u, u ∈ subs (.Psi .zero π Y) → u ≠ .Psi .zero π Y → SeqI u (info u).seq :=
+    fun u hu _ => seqI_all u (ht.of_mem_subs hu)
+  have C := mctx_chain ht hc
+  obtain ⟨-, hSμ, hμs⟩ := psi_parts hIH hc
+  obtain ⟨pre, R, -, -, -, -, -, o⟩ := s0_out C hSμ hμs hζ0 hs
+  have e : idxFirst π κ γ ζ = (s0Of π κ γ ζ).first := rfl
+  rw [e]
+  obtain ⟨P', x, -, hy, hyF, -⟩ := o.form _ o.mem
+  have hYF : WNF Y := hP.psi.aF
+  have hγF : WNF γ := C.hYF
+  have hζF : WNF ζ := C.hμF
+  have hfC := o.ubF Y (.Psi ξ π Y) hYF hP (zero_lt_of_lt hγF hYF hγY)
+    (fun v hv hvπ hvC => coll_psiY hP v (hζF.of_mem_subs hv) hvC hvπ) hκC hγC hγY hζC (inC_zero _ _)
+  exact ⟨hyF, coll_psiY hP _ hyF hfC o.ltπ⟩
+
+/-- 鎖の上の極限の引数の `Ξ` の段：素の近似の 0 番目は種未満 -/
+theorem xiFirst_lt {ξ π Y q : Tm} {m : Nat} (hP : WNF (.Psi ξ π Y)) (hc : Chain π (.Xi m q))
+    (hqC : inC q Y (.Psi ξ π Y) = true) (hqY : Lt q Y) (hs : ¬ isSucc q = true) :
+    WNF (xiFirst π m q) ∧ Lt (xiFirst π m q) (.Psi ξ π Y) := by
+  have ht : WNF (.Psi .zero π Y) := wnf_psi_zero_of hP
+  have hIH : ∀ u, u ∈ subs (.Psi .zero π Y) → u ≠ .Psi .zero π Y → SeqI u (info u).seq :=
+    fun u hu _ => seqI_all u (ht.of_mem_subs hu)
+  have hρ : WNF (.Xi m q) := hc.wnf hP.psi.piF
+  have hqF := hρ.xi.2.1
+  obtain ⟨hS, hqs, hqσ⟩ := xi_parts ht hIH hc
+  obtain ⟨pre, R, -, -, -, -, -, o⟩ := s0x_out ht hc hS hqs hqσ hρ.xi.2.2.1 hs
+  have e : xiFirst π m q = (s0X π m q).first := rfl
+  rw [e]
+  obtain ⟨P', x, -, hy, hyF, -⟩ := o.form _ o.mem
+  have hYF : WNF Y := hP.psi.aF
+  have hfC := o.ubF Y (.Psi ξ π Y) hYF hP (zero_lt_of_lt hqF hYF hqY)
+    (fun v hv hvπ hvC => coll_psiY hP v (hqF.of_mem_subs hv) hvC hvπ) hqC hqY (inC_zero _ _)
+  exact ⟨hyF, coll_psiY hP _ hyF hfC o.ltπ⟩
+
 /-- 族の閉包は、各段の目標が `C(Y, P)` に入り `P` より大きければ、`Ω` の塔か倍数になる -/
-theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (hYπ : Lt Y π) :
-    ∀ τ : Tm, WNF τ → IsTgt τ → inC τ Y (.Psi ξ π Y) = true → Lt (.Psi ξ π Y) τ →
+theorem ladL_famLow {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (hYπ : Lt Y π) :
+    ∀ τ : Tm, WNF τ → IsTgt τ → Chain π τ → inC τ Y (.Psi ξ π Y) = true → Lt (.Psi ξ π Y) τ →
     ∀ p, WNF p → FixZ p → Le (.Psi ξ π Y) p → LadL (famSeq (info τ).fam π (some p)) := by
   have hπF : WNF π := hP.psi.piF
   have hYF : WNF Y := hP.psi.aF
@@ -171,10 +207,10 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
   intro τ
   induction τ with
   | zero | one | K _ | plus _ _ _ _ =>
-    intro _ hT
+    intro _ hT _
     rcases hT with ⟨c, e, -⟩ | ⟨n, q, e⟩ | ⟨a, b, c, e, -⟩ <;> cases e
   | Om c _ =>
-    intro _ _ _ _ p hp hfp hPp
+    intro _ _ _ _ _ p hp hfp hPp
     show LadL (famSeq .om π (some p))
     rw [famSeq]
     refine ladL_mul hp ?_ 2
@@ -186,8 +222,7 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
     · rfl
     · exact h.principal
   | Xi m q _ =>
-    intro hτ _ hC hPτ p hp hfp hPp
-    have hC0 := hC
+    intro hτ _ hch hC hPτ p hp hfp hPp
     have hqF : WNF q := hτ.xi.2.1
     rw [inC_xi] at hC
     simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true] at hC
@@ -211,7 +246,7 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
       exact ladL_tower (wnf_maxO hp (wnf_xi_pred_of hτ hqs hq1))
         (fixZ_maxO hfp (Or.inr (Or.inr (Or.inl ⟨m, pred q, rfl⟩))))
     · rw [ite_eq_right hqs]
-      obtain ⟨hfF, hfP⟩ := HF.2 ξ π Y m q hP hYπ hτ hC0 hPτ hq1 hqs
+      obtain ⟨hfF, hfP⟩ := xiFirst_lt hP hch hqC hqY' hqs
       have hfp' : Lt (xiFirst π m q) p := lt_of_lt_of_leY hfF hP hp hfP hPp
       have n1 : ¬ ltB p (SeqD.app π (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
           .zero .one).first = true := fun e => not_lt_of_leY hfF hp (Or.inr hfp') (ltB_iff.mp e)
@@ -225,9 +260,8 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
         splitGtD_sums_none hp hqF (lt_of_lt_of_leY hqF hP hp (hcoll q hqF hqC hqY') hPp)]
       exact ladL_tower hp hfp
   | Psi ζ κ γ _ ihκ _ =>
-    intro hτ hT hC hPτ p hp hfp hPp
+    intro hτ hT hch hC hPτ p hp hfp hPp
     have H := hτ.psi
-    have hC0 := hC
     have hζ0 : ζ ≠ .zero := by
       rcases hT with ⟨c, e, -⟩ | ⟨n, q, e⟩ | ⟨a, b, c, e, h⟩
       · cases e
@@ -250,7 +284,7 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
         LadL (insertAtM κ (info κ).fam π p' γ (info γ).sums) := fun p' hp' hfp' hPp' => by
       unfold insertAtM
       rw [splitGtD_sums_none hp' H.aF (lt_of_lt_of_leY H.aF hP hp' hγP hPp')]
-      exact ihκ H.piF H.tgt hκC hPκ p' hp' hfp' hPp'
+      exact ihκ H.piF H.tgt (hch.snoc rfl) hκC hPκ p' hp' hfp' hPp'
     show LadL (famSeq (.psi ζ (info ζ).sums κ (info κ).fam γ (info γ).sums) π (some p))
     have e1 : famSeq (.psi ζ (info ζ).sums κ (info κ).fam γ (info γ).sums) π (some p) =
         mahloSeq κ (info κ).fam π γ (info γ).sums ζ (info ζ).sums (some p) := by
@@ -272,7 +306,7 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
         (fixZ_maxO hfp (Or.inr (Or.inr (Or.inr ⟨pred ζ, κ, γ, rfl, hxF, hκOm⟩))))
         (le_transY hP hp (wnf_maxO hp hxF) hPp le_maxO_some)
     · rw [ite_eq_right hs]
-      obtain ⟨hfF, hfP⟩ := HF.1 ξ π Y ζ κ γ hP hYπ hτ hC0 hPτ hζ0 h1 hs
+      obtain ⟨hfF, hfP⟩ := idxFirst_lt hP hch hκC hγC hγY hζC hζ0 hs
       have hfp' : Lt (idxFirst π κ γ ζ) p := lt_of_lt_of_leY hfF hP hp hfP hPp
       have n1 : ¬ ltB p ((mkApp π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums)
           .zero .zero).getD .none).first = true := fun e => not_lt_of_leY hfF hp (Or.inr hfp') (ltB_iff.mp e)
@@ -286,8 +320,8 @@ theorem ladL_famLow (HF : FamFirstLt) {ξ π Y : Tm} (hP : WNF (.Psi ξ π Y)) (
         splitGtD_sums_none hp H.xiF (lt_of_lt_of_leY H.xiF hP hp hζP hPp)]
       exact hrec p hp hfp hPp
 
-/-- `SuccMahloFamCase` を、極限の段の不等式（`FamFirstLt`）から -/
-theorem succMahloFamCase_of (HF : FamFirstLt) : SuccMahloFamCase := by
+/-- `SuccMahloFamCase` の証明 -/
+theorem succMahloFamCase : SuccMahloFamCase := by
   intro ζ κ γ X ξ ht hs hval hξ hpF hsp he hIH
   rw [he]
   have hπF : WNF (.Psi ζ κ γ) := hpF.psi.piF
@@ -317,12 +351,12 @@ theorem succMahloFamCase_of (HF : FamFirstLt) : SuccMahloFamCase := by
     unfold famSeq
     rfl
   rw [← e1]
-  exact ladL_famLow HF hpF hYπ _ hπF ht.psi.tgt hCπ hPπ _ hpF
+  exact ladL_famLow hpF hYπ _ hπF ht.psi.tgt (.refl _) hCπ hPπ _ hpF
     (Or.inr (Or.inr (Or.inr ⟨ξ, _, _, rfl, hpF, fun c e => by cases e⟩))) (Or.inl rfl)
 
 theorem ladderLB_of_leaves65 (hI : InnerLadRest) (hD : DiagRestGen10) (hS : SeedLimRest7)
-    (hSA : SuccAppRest22) (hSD : SuccDeadRest) (hSI : SuccIdxRest14) (hFam : FamFirstLt)
+    (hSA : SuccAppRest22) (hSD : SuccDeadRest) (hSI : SuccIdxRest14)
     (hFS : FloorXiSuccApp5) (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
-  ladderLB_of_leaves64 hI hD hS hSA hSD hSI (succMahloFamCase_of hFam) hFS hFL hFM
+  ladderLB_of_leaves64 hI hD hS hSA hSD hSI succMahloFamCase hFS hFL hFM
 
 end RTKA.Fund
