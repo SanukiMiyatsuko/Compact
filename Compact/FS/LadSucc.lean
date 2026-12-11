@@ -95,7 +95,8 @@ def SuccXiCase : Prop :=
 /-- 後者の引数（Mahlo 型の目標 `Ψ^ζ_κ(γ)`）の族の閉包の場合の仮定 -/
 def SuccMahloFamCase : Prop :=
   ∀ ζ κ γ X ξ, WNF (.Psi .zero (.Psi ζ κ γ) X) → isSucc X = true → validR (.Psi ζ κ γ) (pred X) = true →
-    SeedIdx (.Psi ζ κ γ) ξ →
+    SeedIdx (.Psi ζ κ γ) ξ → WNF (.Psi ξ (.Psi ζ κ γ) (pred X)) →
+    splitGtD (.Psi ξ (.Psi ζ κ γ) (pred X)) (info (pred X)).sums = none →
     (info (.Psi .zero (.Psi ζ κ γ) X)).seq =
       mahloSeq κ (info κ).fam (.Psi ζ κ γ) γ (info γ).sums ζ (info ζ).sums
         (some (.Psi ξ (.Psi ζ κ γ) (pred X))) →
@@ -192,7 +193,7 @@ theorem ladL_succ_ins (hA : SuccAppCase) (hD : SuccDeadCase) (hX : SuccXiCase) (
         unfold famSeq
         rfl
       rw [e1] at he'
-      exact hM ζ κ γ X ξ ht hs hval hξ he' hIH
+      exact hM ζ κ γ X ξ ht hs hval hξ hpF hsp he' hIH
 
 /-- 後者の引数の場合（`SuccCaseGen`）を、葉の仮定から -/
 theorem succCaseGen_of (hA : SuccAppCase) (hD : SuccDeadCase) (hI : SuccIdxCase) (hX : SuccXiCase)
