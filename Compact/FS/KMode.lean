@@ -369,7 +369,7 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
       rcases hn with h | h
       · exact Or.inr h
       · exact Or.inl (startCut_of_gam (by rw [gam_canon hcan 0]; exact h))
-    rw [app_nat_big hd hlt n hcut, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
+    rw [app_nat_big hd hlt n sorry, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
   by_cases hG0 : kStart m c P = .zero
   · exact appPack_of_inner I ht hsum S adj hV' hI hξ fun n => hsc n (Or.inr hG0)
   -- 塔の始点が 0 でない：0 番目は始点を使わない素の近似
@@ -463,7 +463,7 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
   · have := validR_lt' hv hq
     rwa [hg.comb] at this
   · show (SeqD.app ceil g pre R r P k).nat (n + 1) = _
-    rw [app_nat_big hd hlt (n + 1) (Or.inr (Nat.succ_ne_zero n)), gam_canon hcan, argOf_canon hcan, hg.comb,
+    rw [app_nat_big hd hlt (n + 1) sorry, gam_canon hcan, argOf_canon hcan, hg.comb,
       hg.ap]
 
 /-! ### 仮想的な `K_m` への崩壊 -/

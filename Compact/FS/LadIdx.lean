@@ -368,7 +368,7 @@ theorem mcanon_lim {ρ π A ζ : Tm} (hζF : WNF ζ) (hζ0 : ζ ≠ .zero) (h1 :
           combine (.idx π A) pre .zero .zero ((info R).seq.big .zero) := by
         cases σ <;> simp [argOf, canonK, outsideMode, seedOut]
       have hsc : startCut ρ σ (.idx π A) pre R (info R).seq .zero .zero = false := startCut_noseed rfl
-      simp only [SeqD.nat, hdR, hσ', Bool.false_eq_true, ↓reduceIte, hsc, and_false]
+      simp only [SeqD.nat, hdR, hσ', Bool.false_eq_true, ↓reduceIte, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
       rw [hg0, ha, ← e2, hcomb _ hf0F]
       rfl
 
@@ -606,7 +606,7 @@ theorem sK1_nat {π Y : Tm} (hlt : ltB (.K 1) π = false) (n : Nat) (hγ : WNF (
     (sK1 π Y).nat n = .Psi (gK1 π Y n) π Y := by
   have hd : (info (.K 1)).seq.dom = .big (.K 1) := rfl
   have hsc : startCut π (.K 1) (.idx π Y) [] (.K 1) (info (.K 1)).seq .zero .zero = false := startCut_noseed rfl
-  simp only [sK1, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sK1, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gK1_argOf hγ]
 
 /-- `Ξ_1(b) < Ψ^γ_{Ξ_1(K_1)}(Y)`（`b < K_1`、`b ∈ C(K_1, Ξ_1(K_1))`、`b ∈ C(Y, Ψ)`） -/

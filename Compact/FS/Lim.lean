@@ -126,7 +126,8 @@ theorem pack_app {ξ π X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
     (hcF : WNF ceil) (hc : Le ceil π)
     (hlow : ∀ σ, IsTgt σ → r.dom = .big σ → BigUB R σ r → Lt σ π → ¬ Lt σ ceil → WNF (.Psi .zero σ X))
     (hπK : ∀ m, 1 ≤ m → ¬ Lt (.K m) ceil → Lt π (.K m))
-    (hRne : ∀ m, r.dom = .big (.K m) → R ≠ succK m) :
+    (hRne : ∀ m, r.dom = .big (.K m) → R ≠ succK m)
+    (hPψ : P ≠ .zero → ∃ ξ' a, WNF (.Psi ξ' π a) ∧ Le (.Psi ξ' π a) P) :
     Pack ξ π X P pre rest R ceil r (.app ceil g pre R r P c) := by
   have hπF := ht.psi.piF
   unfold SeqI at hRI
@@ -158,12 +159,12 @@ theorem pack_app {ξ π X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
     rcases hreg with hσt | ⟨m, rfl⟩
     · rcases triY hσF hπF with h | h | h
       · exact Or.inl ⟨appPack_diag hg ht hsum S adj hσt (hlow σ hσt hd hB.1 h hσc) hV' hI hξ hd hlt'
-          (fun e => by rw [e] at h; exact Lt.irrefl _ h) hB, hdt⟩
+          (fun e => by rw [e] at h; exact Lt.irrefl _ h) hB hPψ, hdt⟩
       · subst h
         have hc0 := hv0 (kAdj_in hg hσt hd) (valid_in hg ht hsum S hd hB)
         subst hc0
         exact Or.inl ⟨appPack_in hg ht hsum S hI hξ hd hlt' hB, hdt⟩
-      · exact Or.inl ⟨appPack_out hg ht hsum S adj hσt hV' hI hξ hd hlt' h hB, hdt⟩
+      · exact Or.inl ⟨appPack_out hg ht hsum S adj hσt hV' hI hξ hd hlt' h hB hPψ, hdt⟩
     · exact Or.inl ⟨appPack_K hg ht hsum S adj hV' hI hξ hd hlt' (hπK m hB.1.hσF.k hσc) hB (hRne m hd), hdt⟩
 
 theorem foldr_maxOpt_spec {f : Tm → Option Tm} {G : Tm} : ∀ {l : List Tm},
@@ -220,7 +221,8 @@ theorem pack_mkApp {ξ π X P ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
     (hcF : WNF ceil) (hc : Le ceil π)
     (hlow : ∀ σ, IsTgt σ → r.dom = .big σ → BigUB R σ r → Lt σ π → ¬ Lt σ ceil → WNF (.Psi .zero σ X))
     (hπK : ∀ m, 1 ≤ m → ¬ Lt (.K m) ceil → Lt π (.K m))
-    (hRne : ∀ m, r.dom = .big (.K m) → R ≠ succK m) :
+    (hRne : ∀ m, r.dom = .big (.K m) → R ≠ succK m)
+    (hPψ : P ≠ .zero → ∃ ξ' a, WNF (.Psi ξ' π a) ∧ Le (.Psi ξ' π a) P) :
     Pack ξ π X P pre rest R ceil r s := by
   have hRN := (hsum ▸ nfl_summands ht.psi.aF : NFL (pre ++ R :: rest)).1 R
     (List.mem_append_right _ List.mem_cons_self)
@@ -234,7 +236,7 @@ theorem pack_mkApp {ξ π X P ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
     rw [hd] at h'
     exact ⟨h'.1.1.hσF, h'.1.1.hσle⟩
   obtain ⟨c, adj, hv0, -, ⟨rfl, hV⟩ | ⟨rfl, hs⟩⟩ := mkApp_psi hg ht hsum S hR1 hx0 hx0R hk h
-  · exact pack_app hg ht hsum S adj hv0 hV hI hξ hRI h0 h1 hRp hcF hc hlow hπK hRne
+  · exact pack_app hg ht hsum S adj hv0 hV hI hξ hRI h0 h1 hRp hcF hc hlow hπK hRne hPψ
   · refine Or.inl (appPack_shift hg ht hsum S adj hI hξ hπK hs fun m hd => ?_)
     have h' := hRI
     unfold SeqI at h'
@@ -617,7 +619,7 @@ theorem seqI_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
   | none => exact absurd rfl (mkApp_none rfl ht hsum0 S0.hPR hs0).2
   | some s0 =>
   have pk0 := pack_mkApp (genPsi0 π) ht hsum0 S0 hRne hx0F hx0R hs0 (IdxHyp.zero ht) (zero_le _) hRI h0 h1
-    hRp hπF (Or.inl rfl) (hlow R) hπK fun _ hd => dom_ne_succK hd
+    hRp hπF (Or.inl rfl) (hlow R) hπK (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
   obtain ⟨P', x₀, hP', hfirst, H₀, hx₀0, hx₀g⟩ := pk0.form pk0.first_mem
   have e0 : P' = .zero := by
     rcases hP' with h | h <;> exact h
@@ -809,7 +811,7 @@ theorem seqI_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
           cases hm3 : mkApp π (.mahlo R π) pre R (info R).seq .zero .zero with
           | some s =>
             have pk := pack_mkApp (Or.inr rfl : GenPsi (.mahlo R π) R π) ht hsum0 S0 hRne hx0F hx0R hm3 hI hξ
-              hRI h0 h1 hRp hπF (Or.inl rfl) (hlow R) hπK fun _ hd => dom_ne_succK hd
+              hRI h0 h1 hRp hπF (Or.inl rfl) (hlow R) hπK (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
             simp only
             exact pk.inv (fun y hy f hf => lt_of_le_of_ltY (hF0 f hf) hRF (pk.wnf hy) (hfrp f hf)
               (pk.idx hpn hy)) (fun _ _ _ hs' => by cases hs') WNF.zero hRF
@@ -826,7 +828,7 @@ theorem seqI_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
         cases hm2 : mkApp π (.psi0 π) pre₂ R₂ (info R₂).seq p .zero with
         | some s =>
           have pk := pack_mkApp (genPsi0 π) ht hsum₂ S₂ hRne' hx1F hx1R hm2 (IdxHyp.zero ht) (zero_le _) hRI'
-            h0' h1' hRp' hπF (Or.inl rfl) (hlow R₂) hπK fun _ hd => dom_ne_succK hd
+            h0' h1' hRp' hπF (Or.inl rfl) (hlow R₂) hπK (fun _ hd => dom_ne_succK hd) (fun _ => ⟨.zero, _, hy₀, Or.inr hxp⟩)
           simp only
           refine pk.inv (fun y hy f hf => lt_of_le_of_ltY (hF0 f hf) hpF (pk.wnf hy) (hfrp f hf)
             (pk.seed hpn hy)) (fun y hy s' hs' w hw hl => ?_) hpF WNF.zero hpt

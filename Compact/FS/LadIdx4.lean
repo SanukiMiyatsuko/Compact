@@ -409,7 +409,7 @@ theorem sKS_nat (Y : Tm) (n : Nat) : (sKS Y).nat n = .Psi (zT n) (.Xi 1 (succK 1
   obtain ⟨hnF, hne⟩ := gKS_form Y n
   have hsc : startCut (.Xi 1 (succK 1)) (succK 1) (.idx (.Xi 1 (succK 1)) Y) [] (succK 1) (info (succK 1)).seq .zero .zero = false :=
     startCut_noseed rfl
-  simp only [sKS, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sKS, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gKS_argOf hnF, hne]
 
 /-- 目標 `Ξ_1(K_1^+)` の Mahlo 添字の塔の梯子 -/

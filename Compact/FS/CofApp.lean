@@ -296,10 +296,11 @@ theorem argS_out {t ξ τ σ X G P c ceil : Tm} {g : Gen} {pre rest : List Tm} {
     (Tw.hC i).hA
   have hn' := lt_of_lt_of_leY ha (hAF n) (hAF _) hn (mono_le' hAF Tw.hAm (Nat.le_max_left n N))
   refine ⟨max n N + 1, _, by omega,
-    app_nat_out hg H hne hG hd hlt (max n N + 1) (Or.inr (Nat.succ_ne_zero _)), ?_⟩
+    app_nat_outS hg H hne hG hd hlt (max n N + 1) (Or.inr (Nat.succ_ne_zero _)), ?_⟩
   have hxF : WNF (r.big (gamT .zero σ pre r G .zero (max n N + 1))) := (H.tower (max n N + 1)).2.2.hx
-  exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF hxF) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd hc hxF) hP)) hn'
-    (le_approx H.hpreF hc hP hxF)
+  have hS := wnf_seedN (τ := ceil) (σ := σ) (g := g) (pre := pre) (R := R) (r := r) (c := c) hP
+  exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF hxF) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd hc hxF) hS)) hn'
+    (le_approx H.hpreF hc hS hxF)
 
 /-- 目標そのものへの対角化 -/
 theorem argS_in {t ξ τ X P ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
@@ -343,13 +344,14 @@ theorem argS_canon {t ξ τ X P c ceil : Tm} {g : Gen} {m d : Nat} {pre rest : L
       (oadd (ofSummands pre) (r.big (kTow m pre r (kStart m c P) (max (n + 2) N + d)))) := by
     refine oadd_lt_oadd H.hpreF (hxF _) (hxF _) (H.x_lt ?_)
     omega
-  refine ⟨max (n + 2) N, approx pre P (oadd c (r.big (kTow m pre r (kStart m c P) (max (n + 2) N + d)))),
-    Nat.le_max_right _ _, ?_, ?_⟩
-  · rw [hs, app_nat_big hd hlt (max (n + 2) N + d) (Or.inr (by have := Nat.le_max_left (n + 2) N; omega)),
+  have hS := wnf_seedN (τ := ceil) (σ := .K m) (g := g) (pre := pre) (R := R) (r := r) (c := c) hP
+  refine ⟨max (n + 2) N, approx pre (seedN ceil (.K m) g pre R r c P)
+      (oadd c (r.big (kTow m pre r (kStart m c P) (max (n + 2) N + d)))), Nat.le_max_right _ _, ?_, ?_⟩
+  · rw [hs, app_nat_bigS hd hlt (max (n + 2) N + d) (Or.inr (by have := Nat.le_max_left (n + 2) N; omega)),
       gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
-  · exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF (hxF _)) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd hc (hxF _)) hP))
+  · exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF (hxF _)) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd hc (hxF _)) hS))
       (lt_transY ha (wnf_oadd H.hpreF (hxF _)) (wnf_oadd H.hpreF (hxF _)) hn hxm)
-      (le_approx H.hpreF hc hP (hxF _))
+      (le_approx H.hpreF hc hS (hxF _))
 
 /-- 旧方式の K の塔 -/
 theorem argS_old {t ξ τ X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : List Tm} {R : Tm} {r : SeqD}
@@ -387,7 +389,7 @@ theorem argS_old {t ξ τ X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : List 
   have h1 := hRC' a' _ ha' ha'R hβ.1 hβ.2 hCl fun f h =>
     lt_transY (ha'.of_mem_subs (fr_spec h).1) (hyF M) hβ.1 (hM f h trivial) (H.mono M)
   have hxF := H.x_F (M + 1)
-  refine ⟨M + 1, _, by omega, by rw [app_nat_big hd hlt (M + 1) (Or.inr (Nat.succ_ne_zero M)), gam_old hg hold,
+  refine ⟨M + 1, _, by omega, by rw [app_nat_big hd hlt (M + 1) (Or.inl (startCut_old hg hold)), gam_old hg hold,
     argOf_old hg hold, hg.comb, hg.ap], ?_⟩
   exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF hxF) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd H.hc hxF) H.hP))
     (lt_of_le_of_ltY ha (wnf_oadd H.hpreF ha') (wnf_oadd H.hpreF hxF) hle (oadd_lt_oadd H.hpreF ha' hxF h1))

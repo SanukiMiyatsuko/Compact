@@ -157,7 +157,7 @@ theorem app_idx_first {ceil π X P R : Tm} {pre : List Tm} (hpreF : WNF (ofSumma
           .Psi (argOf ceil σ (.idx π X) pre R (info R).seq .zero P
             (gam ceil σ (.idx π X) pre R (info R).seq .zero P 0)) π X := by
         have hsc : startCut ceil σ (.idx π X) pre R (info R).seq .zero P = false := startCut_noseed rfl
-        simp only [SeqD.nat, hd, hl, Bool.false_eq_true, ↓reduceIte, hsc, and_false]
+        simp only [SeqD.nat, hd, hl, Bool.false_eq_true, ↓reduceIte, hsc, seedN_of_cut hsc, and_false]
         rfl
       rw [first_of_nat e, hn0]
       rcases argOf_idx ceil σ π X P pre R (info R).seq with h | h

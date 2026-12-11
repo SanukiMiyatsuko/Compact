@@ -120,7 +120,8 @@ theorem plain_V_gen {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero)
         unfold SeqD.first
         rw [hdt]
         show (SeqD.app π (.psi0 π) pre R (info R).seq .zero c).nat (0 + 1) = _
-        rw [app_nat_big hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan]
+        rw [app_nat_bigS hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan,
+          seedN_zero]
         show Tm.Psi .zero π (oadd (ofSummands pre) (nsum (oadd c _) .zero)) = _
         rw [nsum_zero _ hkx]
       have hfw1 := hfw.1
@@ -147,8 +148,8 @@ theorem plain_V_gen {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero)
 theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
     (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (hR1 : R ≠ .one)
     (h : mkApp π (.psi0 π) pre R (info R).seq P .zero = some s) :
-    ∃ k x, s.first = .Psi .zero π (oadd (ofSummands pre) (nsum (oadd k x) P)) ∧ WNF k ∧ WNF x ∧
-      Le (fund R .zero) x ∧ Lt (oadd k x) R := by
+    ∃ k x Q, (Q = P ∨ Q = .zero) ∧ s.first = .Psi .zero π (oadd (ofSummands pre) (nsum (oadd k x) Q)) ∧
+      WNF k ∧ WNF x ∧ Le (fund R .zero) x ∧ Lt (oadd k x) R := by
   have hXF := ht.psi.aF
   have hπ := ht.psi.piF
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands hXF
@@ -166,7 +167,7 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
     obtain ⟨adj', -⟩ := first_adj ht hsum S hR1 adj
       (fun σ hd q hq => by have := hval q hq; rwa [first_of_big hd] at this) hk'
     have hxR : Lt x R := first_x_lt hRN.1 hd0 hd1 adj.hF S.hPF hxd
-    exact ⟨k', x, hx, adj'.hF, hxF, hRx, oadd_lt_prin adj'.hF hxF hRN.2 adj'.hR hxR⟩
+    exact ⟨k', x, P, Or.inl rfl, hx, adj'.hF, hxF, hRx, oadd_lt_prin adj'.hF hxF hRN.2 adj'.hR hxR⟩
   · obtain ⟨m, hd, hlt, hcan, -⟩ := canonSecond_spec hcsv
     obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
     have hRG : BigGap R (.K m) (info R).seq := by
@@ -202,7 +203,8 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
       H.hxR (H.tower 1).1 (H.tower 1).2
     have hfirst : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq P c)).first =
         .Psi .zero π (oadd (ofSummands pre)
-          (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1))) P)) := by
+          (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1)))
+            (seedN π (.K m) (.psi0 π) pre R (info R).seq c P))) := by
       have hdt : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq P c)).dom = .omega := by
         show (SeqD.app π (.psi0 π) pre R (info R).seq P c).dom = .omega
         simp only [SeqD.dom, hd, hlt]
@@ -210,9 +212,9 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
       unfold SeqD.first
       rw [hdt]
       show (SeqD.app π (.psi0 π) pre R (info R).seq P c).nat (0 + 1) = _
-      rw [app_nat_big hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan]
+      rw [app_nat_bigS hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan]
       rfl
-    refine ⟨c, _, hfirst, adj.hF, hx1F, ?_, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R⟩
+    refine ⟨c, _, _, seedN_cases _ _ _ _ _ _ _ _, hfirst, adj.hF, hx1F, ?_, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R⟩
     have hR0e : fund R .zero = (info R).seq.big .zero := by
       rw [fund_zero_first hd0 hd1, first_of_big hd]
     rw [hR0e]
@@ -247,8 +249,8 @@ theorem ins_form_gen {π W p : Tm} (hw : WNF (.Psi .zero π W)) (hpF : WNF p) (h
     ∃ HW RW LW, summands W = HW ++ RW :: LW ∧ Lt p RW ∧ (∀ s, s ∈ LW → Le s p) ∧
       (idxOK π p = true ∨
         (∃ q, argR? π = some q ∧ Le (oadd (ofSummands HW) RW) q) ∨
-        ∃ k x, (insertAtL π (info π).fam π p (info W).sums).first =
-            .Psi .zero π (oadd (ofSummands HW) (nsum (oadd k x) p)) ∧
+        ∃ k x Q, (Q = p ∨ Q = .zero) ∧ (insertAtL π (info π).fam π p (info W).sums).first =
+            .Psi .zero π (oadd (ofSummands HW) (nsum (oadd k x) Q)) ∧
           WNF k ∧ WNF x ∧ Le (fund RW .zero) x ∧ Lt (oadd k x) RW) := by
   have hWF := hw.psi.aF
   have hπ := hw.psi.piF
@@ -322,8 +324,7 @@ theorem ins_form_gen {π W p : Tm} (hw : WNF (.Psi .zero π W)) (hpF : WNF p) (h
       | some s =>
         right; right
         have S : SeedHyp π W p RW := ⟨hpF, hpR, hpπ, hps⟩
-        obtain ⟨k, x, hx, hkF, hxF, hRx, hkxR⟩ := app_first_gen hw hsum S hR1 hm
-        exact ⟨k, x, hx, hkF, hxF, hRx, hkxR⟩
+        exact app_first_gen hw hsum S hR1 hm
 
 /-- 素の近似の 0 番目の引数の分解：`V = pre ⊕ (k ⊕ x)`、`R[0] ≤ x`、`k ⊕ x < R`（`pre`・`R` は `W` の加数） -/
 theorem plain_dec {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero) (hs : ¬ isSucc W = true) {V : Tm}
@@ -349,12 +350,13 @@ theorem plain_dec {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero) (
     rw [h0] at hVe
     simp only [Option.getD_some] at hVe
     rw [hr] at h0
-    obtain ⟨k, x, hx, hkF, hxF, hRx, hkxR⟩ :=
+    obtain ⟨k, x, Q, hQ, hx, hkF, hxF, hRx, hkxR⟩ :=
       app_first_gen hw (rest := []) hsum (seed_zero hw.psi.tgt.ne_zero hR0) hR1 h0
+    have hQ0 : Q = .zero := by rcases hQ with h | h <;> exact h
     rw [hx] at hVe
     injection hVe with _ _ hV
     refine ⟨k, x, ?_, hkF, hxF, hRx, hkxR⟩
-    rw [← hV, nsum_zero _ (wnf_oadd hkF hxF)]
+    rw [← hV, hQ0, nsum_zero _ (wnf_oadd hkF hxF)]
 
 
 /-- 極限の引数の z 側の場合分け（一般の目標）：素の近似の 0 番目 `q = Ψ^0_π(V)`（`W[0] ≤ V < W`）について、

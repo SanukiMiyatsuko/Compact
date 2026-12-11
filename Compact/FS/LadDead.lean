@@ -1496,7 +1496,7 @@ theorem sK1c_nat {ρ π Y : Tm} (hlt : ltB (.K 1) ρ = false) (n : Nat) (hγ : W
     (sK1c ρ π Y).nat n = .Psi (gK1c ρ π Y n) π Y := by
   have hd : (info (.K 1)).seq.dom = .big (.K 1) := rfl
   have hsc : startCut ρ (.K 1) (.idx π Y) [] (.K 1) (info (.K 1)).seq .zero .zero = false := startCut_noseed rfl
-  simp only [sK1c, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sK1c, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gK1c_argOf hγ]
 
 /-- 天井つきの添字の塔の閉じた形 -/

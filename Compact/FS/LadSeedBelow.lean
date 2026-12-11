@@ -138,7 +138,7 @@ theorem dead_below {π X τ Y μ p : Tm} {T : Tm → Tm → Prop} {τf : Fam}
         have pk := pack_mkApp (Or.inr rfl : GenPsi (.mahlo p τ) p τ) C.hv hsum' S0 hRne hx0F hx0R hm3 hI
           (hpre pre R hsum) hRI h0 h1 hRp C.hπF C.hle
           (fun σ hσt _ hB hστ hσπ => C.low Sp hyp hRm hB hσt hστ hσπ) (C.τK)
-          fun _ hd => dom_ne_succK hd
+          (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
         simp only
         exact fun y hy => ⟨pk.wnf hy, pk.idx (Sp.self_fr hpτ) hy⟩
       | none => exact absurd rfl (mkApp_none rfl C.hw0 hsum (zero_lt hR0) hm3).2
@@ -221,7 +221,7 @@ theorem insert_below {π X τ Y μ p : Tm} {T : Tm → Tm → Prop} {τf : Fam}
     | some s =>
       have pk := pack_mkApp (genPsi0 τ) C.hv hsum' S' hRne hx0F hx0R hm (IdxHyp.zero C.hv) (zero_le _) hRI
         h0 h1 hRp C.hπF C.hle (fun σ hσt _ hB hστ hσπ => C.low Sp hyp hRm hB hσt hστ hσπ) (C.τK)
-        fun _ hd => dom_ne_succK hd
+        (fun _ hd => dom_ne_succK hd) (fun _ => ⟨.zero, _, C.hw0, hyp⟩)
       simp only
       exact fun y hy => ⟨pk.wnf hy, pk.seed (Sp.self_fr hpτ) hy⟩
     | none =>

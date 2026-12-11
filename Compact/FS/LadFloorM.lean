@@ -53,7 +53,7 @@ theorem sKGmc_nat {ρ : Tm} {m : Nat} {π Y P : Tm} {pre : List Tm} (hlt : ltB (
       .Psi (oadd (ofSummands pre) (oadd (base (.K m)) (gKGmc ρ m π Y pre P n))) π Y := by
   have hd : (info (.K m)).seq.dom = .big (.K m) := rfl
   have hsc : startCut ρ (.K m) (.idx π Y) pre (.K m) (info (.K m)).seq .zero P = false := startCut_noseed rfl
-  simp only [sKGmc, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sKGmc, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gKGmc_argOf hγ]
 
 /-- 天井つきの接頭辞つきの `K_m` の塔の閉じた形 -/

@@ -108,6 +108,60 @@ structure BigUB (t σ : Tm) (s : SeqD) : Prop where
   lbK : ∀ m, σ = .K m → Lt (.K m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (.K m) (s.big ξ)
   /-- 共終数が `K_m` で `t` が `K_m⁺` より大きいなら、列の項は `K_m⁺` 以上 -/
   lbS : ∀ m, σ = .K m → Lt (succK m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (succK m) (s.big ξ)
+  /-- 崩壊の添字 `ξ` の項の最後の加数は `ξ` 以上 -/
+  tl : ∀ η, WNF η → Lt η σ → isPrincipal η = true → inC η .zero η = false →
+    ∃ H z, summands (s.big η) = H ++ [z] ∧ Le η z
+
+/-- `b + ξ`（`ξ` は崩壊）の最後の加数は `ξ` -/
+theorem tl_oadd {b η : Tm} (hb : WNF b) (hp : isPrincipal η = true) :
+    ∃ H z, summands (oadd b η) = H ++ [z] ∧ Le η z :=
+  ⟨List.takeWhile (fun s => leB η s) (summands b), η, by
+    rw [summands_oadd (summands_principal hp) (fun s hs => ((nfl_summands hb).1 s hs).2)
+      (fun s hs => by rw [summands_principal hp] at hs; rw [List.mem_singleton.mp hs]; exact hp),
+      summands_principal hp], Or.inl rfl⟩
+
+/-- 崩壊は `C(0, 自分)` に入らない -/
+theorem inC_self_psi (a k δ : Tm) : inC (.Psi a k δ) .zero (.Psi a k δ) = false := by
+  cases h : inC (.Psi a k δ) .zero (.Psi a k δ) with
+  | false => rfl
+  | true =>
+    rcases inC_psi_iff.mp h with h' | ⟨-, -, -, h'⟩
+    · exact absurd h' (Lt.irrefl _)
+    · exact absurd h' (not_lt_zero _)
+
+theorem inC_self_xi (m : Nat) (a : Tm) : inC (.Xi m a) .zero (.Xi m a) = false := by
+  cases h : inC (.Xi m a) .zero (.Xi m a) with
+  | false => rfl
+  | true =>
+    rcases inC_xi_iff.mp h with h' | ⟨-, h'⟩
+    · exact absurd h' (Lt.irrefl _)
+    · exact absurd h' (not_lt_zero _)
+
+/-- 最後の加数は `oadd` の左に何を足しても変わらない -/
+theorem tl_oadd_gen {a y z : Tm} {H : List Tm} (ha : WNF a) (hy : WNF y) (hs : summands y = H ++ [z]) :
+    ∃ H', summands (oadd a y) = H' ++ [z] := by
+  have hxp := fun s hs => ((nfl_summands ha).1 s hs).2
+  have hyp := fun s hs => ((nfl_summands hy).1 s hs).2
+  cases H with
+  | nil =>
+    rw [summands_oadd (h := z) (r := []) hs hxp hyp, hs]
+    exact ⟨_, rfl⟩
+  | cons h H'' =>
+    rw [summands_oadd (h := h) (r := H'' ++ [z]) hs hxp hyp, hs]
+    exact ⟨List.takeWhile (fun s => leB h s) (summands a) ++ h :: H'', by simp⟩
+
+/-- 添字が成分になる主要項の列の項は、崩壊の添字以上 -/
+theorem le_of_lo {x η : Tm} (hξ : WNF η) (hx : WNF x) (h0 : inC η .zero η = false)
+    (hlo : inC x .zero η = true → inC η .zero η = true) : Le η x :=
+  le_of_not_ltY hx hξ fun h => by
+    rw [hlo (WFY.inC_of_ltY _ hx hξ h)] at h0
+    cases h0
+
+/-- 主要項の列の項は `tl` を満たす -/
+theorem tl_prin {x η : Tm} (hξ : WNF η) (hx : WNF x) (hxp : isPrincipal x = true)
+    (h0 : inC η .zero η = false) (hlo : inC x .zero η = true → inC η .zero η = true) :
+    ∃ H z, summands x = H ++ [z] ∧ Le η z :=
+  ⟨[], x, summands_principal hxp, le_of_lo hξ hx h0 hlo⟩
 
 /-- 隙間 -/
 def BigGap (t σ : Tm) (s : SeqD) : Prop :=
@@ -203,7 +257,8 @@ theorem bigInv_tgt {σ Y : Tm} (ht : IsTgt σ) (hb : WNF (.Psi .zero σ Y))
             lo := fun g d ξ _ hξ _ h => inC_of_oadd_right hb hξ h
             ns := fun _ ξ hξ _ hs => ?_
             lbK := fun m e => absurd e (IsTgt.ne_K ht m)
-            lbS := fun m e => absurd e (IsTgt.ne_K ht m) }, ?_⟩
+            lbS := fun m e => absurd e (IsTgt.ne_K ht m)
+            tl := fun _ _ _ hp _ => tl_oadd hb hp }, ?_⟩
   · intro g d ξ _ hd hξ hξσ h0 hok ht' hξC
     show inC (oadd (.Psi .zero σ Y) ξ) g d = true
     by_cases hσd : Le σ d
@@ -328,7 +383,8 @@ theorem bigInv_K {m : Nat} (hm : 1 ≤ m) :
               cases e
               have h1 := (lt_K_iffY (WNF.succK hm) hm).mp h
               have h2 : lev (succK m) = m + 1 := rfl
-              omega }, ?_⟩
+              omega
+            tl := fun _ _ _ hp _ => tl_oadd hb hp }, ?_⟩
   · show ¬ isSucc (oadd (base (.K m)) ξ) = true
     by_cases h0 : ξ = .zero
     · rw [h0, oadd_zero]

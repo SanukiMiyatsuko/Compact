@@ -264,7 +264,7 @@ theorem zle_seed_hgt {π Vp R r r' : Tm} {H : List Tm}
   have hRWN := hN.1 RW (List.mem_append_right _ List.mem_cons_self)
   have hhiF := wnf_ofSummands hHRN
   by_cases hlt : Lt (oadd (ofSummands H) (nsum r (.Psi .zero π Vp))) (ofSummands (HW ++ [RW]))
-  · rcases hform with hidx | ⟨q0, hra, hHRq⟩ | ⟨k', x', hz, hk'F, hx'F, hRx', hkxR'⟩
+  · rcases hform with hidx | ⟨q0, hra, hHRq⟩ | ⟨k', x', Q', hQ', hz, hk'F, hx'F, hRx', hkxR'⟩
     · exfalso
       rw [idxOK_mi1 hπt hmi hpF hp0] at hidx
       cases hidx
@@ -277,6 +277,9 @@ theorem zle_seed_hgt {π Vp R r r' : Tm} {H : List Tm}
       exact not_lt_of_leY hq0F hAF (Or.inr (arg_lt_of_psi hy hra))
         (lt_of_lt_of_leY hAF (wnf_oadd hHWF hRWN.1) hq0F hlt hHRq)
     · -- 挿入の近似：`A ≤ V_ins`
+      rcases hQ' with hQp | hQp <;> rw [hQp] at hz
+      rotate_left
+      · sorry -- SEED0
       have hkx := wnf_oadd hk'F hx'F
       have hWe2 : W = oadd (ofSummands (HW ++ [RW])) (ofSummands LW) :=
         eq_oadd_of_summands hWF (by rw [hsum]; simp)
@@ -1196,7 +1199,7 @@ theorem zle_seed_hlo {π Vp R r r' : Tm} {H : List Tm}
     have hlt : Lt (oadd (ofSummands H) (nsum r (.Psi .zero π Vp))) (ofSummands (HW ++ [RW])) := by
       rw [hhie]
       exact oadd_lt_oadd hHF hrPF hwMF hrPw
-    rcases hform with hidx | ⟨q0, hra, hHRq⟩ | ⟨k', x', hz, hk'F, hx'F, hRx', hkxR'⟩
+    rcases hform with hidx | ⟨q0, hra, hHRq⟩ | ⟨k', x', Q', hQ', hz, hk'F, hx'F, hRx', hkxR'⟩
     · exfalso
       rw [idxOK_mi1 hπt hmi hpF hp0] at hidx
       cases hidx
@@ -1207,7 +1210,10 @@ theorem zle_seed_hlo {π Vp R r r' : Tm} {H : List Tm}
       rw [hHR'] at hlt
       exact not_lt_of_leY hq0F hAF (Or.inr (arg_lt_of_psi hy hra))
         (lt_of_lt_of_leY hAF (wnf_oadd hHWF hRWN.1) hq0F hlt hHRq)
-    · have hkx := wnf_oadd hk'F hx'F
+    · rcases hQ' with hQp | hQp <;> rw [hQp] at hz
+      rotate_left
+      · sorry -- SEED0
+      have hkx := wnf_oadd hk'F hx'F
       have hWe2 : W = oadd (ofSummands (HW ++ [RW])) (ofSummands LW) :=
         eq_oadd_of_summands hWF (by rw [hsum]; simp)
       have hDhi : DescT (ofSummands (HW ++ [RW])) W := by

@@ -286,7 +286,10 @@ theorem Pack.lift {ξ τ P π X Y μ R : Tm} {T : Tm → Tm → Prop} {pre rest�
           rw [hA] at hF' ⊢
           have hm : 1 ≤ m := (e ▸ hσF : WNF (.K m)).k
           exact Or.inr (succK_lt_psi hm hF' (lt_of_lt_of_leY (WNF.succK hm) C.hπF hτF
-            (lt_transY (WNF.succK hm) ht C.hπF h (lt_psi_targetY ht)) C.hle)) }
+            (lt_transY (WNF.succK hm) ht C.hπF h (lt_psi_targetY ht)) C.hle))
+        tl := fun η hξ hξσ _ h0 => by
+          obtain ⟨A, hA⟩ := B.psi η
+          refine tl_prin hξ (hF _ hξ hξσ) (by rw [hA]; rfl) h0 fun h => B.lo .zero _ _ hξ hξ hξσ h }
     · by_cases hdt : Lt (.Psi .zero π X) e
       · exact WFY.inC_of_ltY _ hσF he' (lt_transY hσF ht he' hσt hdt)
       · exact D.hB.1.hσC g' e hg' he' (inC_of_mem_summands hY
@@ -451,7 +454,8 @@ theorem bigInv_lift {π X σ : Tm} {s : SeqD} (ht : WNF (.Psi .zero π X)) (hX0 
     (hlb : ∀ m, σ = .K m → Lt (.K m) (.Psi .zero π X) → ∀ ξ, WNF ξ → Lt ξ σ → Le (.K m) (s.big ξ))
     (hlb2 : ∀ m, σ = .K m → Lt (succK m) (.Psi .zero π X) → ∀ ξ, WNF ξ → Lt ξ σ →
       Le (succK m) (s.big ξ))
-    (hG : ∀ η, WNF η → Lt η σ → Gp (.Psi .zero π X) (s.big η)) :
+    (hG : ∀ η, WNF η → Lt η σ → Gp (.Psi .zero π X) (s.big η))
+    (hpr : ∀ η, WNF η → Lt η σ → isPrincipal (s.big η) = true) :
     BigInv (.Psi .zero π X) σ s := by
   have hX := ht.psi.aF
   have hltt : ∀ η, WNF η → Lt η σ → Lt (s.big η) (.Psi .zero π X) := fun η hη hησ =>
@@ -468,7 +472,9 @@ theorem bigInv_lift {π X σ : Tm} {s : SeqD} (ht : WNF (.Psi .zero π X)) (hX0 
             lo := hlo
             ns := fun _ η hη hησ hs => hns η hη hησ hs
             lbK := hlb
-            lbS := hlb2 }, fun η hη hησ v hv hne hl =>
+            lbS := hlb2
+            tl := fun η hξ hξσ _ h0 =>
+              tl_prin hξ (hF _ hξ hξσ) (hpr _ hξ hξσ) h0 fun h => hlo .zero _ _ hξ hξ hξσ h }, fun η hη hησ v hv hne hl =>
       hG η hη hησ v hv hne hl⟩
   · by_cases hdt : Lt (.Psi .zero π X) e
     · exact WFY.inC_of_ltY _ hσF he (lt_transY hσF ht he hσt hdt)
@@ -667,7 +673,8 @@ theorem idx_big_out {π X τ Y μ P σ : Tm} {T : Tm → Tm → Prop} {pre rest 
       (fun η₁ η₂ h₁ h₂ hlt hησ => ?_) (fun η hη hησ e => ?_)
       (fun g d η₁ η₂ hg hd' h₁ h₂ hlt hησ h hηC => ?_) (fun g d η hd' hη hησ h => ?_)
       (fun η hη hησ _ => ?_) (fun m e _ η hη hησ => ?_) (fun m e h η hη hησ => ?_)
-      (fun η hη hησ => hG _ (Or.inr ⟨σ, η, hd', hη, hησ, rfl⟩)))
+      (fun η hη hησ => hG _ (Or.inr ⟨σ, η, hd', hη, hησ, rfl⟩))
+      (fun η hη hησ => by rw [he η hη hησ]; rfl))
     · exact hU.hσC g d h.1 h.2.1 (G.parts (C.comp g d h).2.2.2.2).1
     · rw [he η hη hησ]
       exact hlt η hη hησ
@@ -1006,7 +1013,7 @@ theorem idx_app {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : List 
           hI := IdxHyp.zero htσ, hξ := zero_le _ }
       refine idx_nat_out C G (H.inner_out (c := .zero) WNF.zero G.hPF hPs (fun _ _ _ _ _ => inC_zero _ _))
         (fun n => ?_) (app_dom_big_ge hd hlt') hPπ hPA hPfr
-      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n (Or.inl rfl),
+      rw [app_nat_outZ H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n,
         combine_idx (H.tower n).2.2.hx G.hPF]
       rfl
     · exact idx_K_out C G hd hlt' hB hPπ hPA

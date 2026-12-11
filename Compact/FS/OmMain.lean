@@ -121,7 +121,11 @@ theorem bigInv_om {c σ : Tm} {s : SeqD} (ht : WNF (.Om c)) (hs : ¬ isSucc c = 
     (fun ξ _ _ e => by cases e), hU.hσF, ?_, subs_om hU.hσs, fun g d hg hd h => ?_,
     fun g d ξ hg hd hξ hξσ h0 hok h hξC => ?_, fun g d ξ η hg hd hξ hη hlt hησ h hξC => ?_,
     fun g d ξ hd hξ hξσ h => ?_, fun _ ξ _ _ _ => ?_,
-    fun m e h ξ hξ hξσ => ?_, fun m e h ξ hξ hξσ => ?_⟩, fun ξ hξ hξσ v hv hne hlt => ?_⟩
+    fun m e h ξ hξ hξσ => ?_, fun m e h ξ hξ hξσ => ?_,
+    fun η hξ hξσ _ h0 => tl_prin hξ (WNF.om_succT (hx _ hξ hξσ)) rfl h0 fun h => by
+      have h' : inC (.Om (succT (s.big η))) .zero η = true := h
+      rw [inC_om] at h'
+      exact hU.lo _ _ _ hξ hξ hξσ (inC_of_succT h')⟩, fun ξ hξ hξσ v hv hne hlt => ?_⟩
   · exact (lt_om_iffY (succT_WNF (hx ξ hξ hξσ)) hcF).mpr
       (succT_lt_of_not_succ (hx ξ hξ hξσ) hcF hs (hU.good.1 ξ hξ hξσ).2)
   · have hξσ := lt_transY hξ hη hU.hσF hlt hησ
@@ -366,7 +370,11 @@ theorem bigInv_add {a b σ : Tm} {s : SeqD} (ht : WNF (.plus a b)) (hb : BigInvW
     fun ξ hξ hξσ e => ?_, hU.hσF, ?_, subs_plus_r hU.hσs, fun g d hg hd h => ?_,
     fun g d ξ hg hd hξ hξσ h0 hok h hξC => ?_, fun g d ξ η hg hd hξ hη hlt hησ h hξC => ?_,
     fun g d ξ hd hξ hξσ h => ?_, (fun h => by cases h),
-    fun m he' h ξ hξ hξσ => ?_, fun m he' h ξ hξ hξσ => ?_⟩,
+    fun m he' h ξ hξ hξσ => ?_, fun m he' h ξ hξ hξσ => ?_,
+    fun η hξ hξσ hp h0 => by
+      obtain ⟨H, z, hs, hle⟩ := hU.tl η hξ hξσ hp h0
+      obtain ⟨H', hs'⟩ := tl_oadd_gen ha (hx _ hξ hξσ) hs
+      exact ⟨H', z, hs', hle⟩⟩,
     fun ξ hξ hξσ v hv hne hlt => gap_plusW ht (hx ξ hξ hξσ) (hU.good.1 ξ hξ hξσ).2
       (hb.2 ξ hξ hξσ) hv hne hlt⟩
   · have := oadd_lt_oadd ha (hx ξ hξ hξσ) hbF (hU.good.1 ξ hξ hξσ).2

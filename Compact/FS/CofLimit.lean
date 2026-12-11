@@ -338,7 +338,7 @@ theorem seqC_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
   | none => exact absurd rfl (mkApp_none rfl ht hsum0 S0.hPR hs0).2
   | some s0 =>
   have pk0 := pack_mkApp (genPsi0 π) ht hsum0 S0 hRne hx0F hx0R hs0 (IdxHyp.zero ht) (zero_le _) hRI h0 h1
-    hRp hπF (Or.inl rfl) (hlow R) hπK fun _ hd => dom_ne_succK hd
+    hRp hπF (Or.inl rfl) (hlow R) hπK (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
   obtain ⟨P', x₀, hP', hfirst, H₀, hx₀0, hx₀g⟩ := pk0.form pk0.first_mem
   have e0 : P' = .zero := by
     rcases hP' with h | h <;> exact h
@@ -544,7 +544,7 @@ theorem seqC_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
           cases hm3 : mkApp π (.mahlo R π) pre R (info R).seq .zero .zero with
           | some s =>
             have pk := pack_mkApp (Or.inr rfl : GenPsi (.mahlo R π) R π) ht hsum0 S0 hRne hx0F hx0R hm3 hI hξ
-              hRI h0 h1 hRp hπF (Or.inl rfl) (hlow R) hπK fun _ hd => dom_ne_succK hd
+              hRI h0 h1 hRp hπF (Or.inl rfl) (hlow R) hπK (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
             simp only
             exact fun hI' => cof_pack (Or.inr rfl) ht hsum0 S0 hRne hx0F hx0R hm3 hI hξ hRI hRC h0 h1 hRp
               (fun _ hd => dom_ne_succK hd) pk hI' fun _ _ _ _ _ _ _ _ _ haX haT =>
@@ -561,7 +561,7 @@ theorem seqC_limit {π X : Tm} {πf : Fam} (ht : WNF (.Psi .zero π X)) (hX0 : X
         cases hm2 : mkApp π (.psi0 π) pre₂ R₂ (info R₂).seq p .zero with
         | some s =>
           have pk := pack_mkApp (genPsi0 π) ht hsum₂ S₂ hRne' hx1F hx1R hm2 (IdxHyp.zero ht) (zero_le _) hRI'
-            h0' h1' hRp' hπF (Or.inl rfl) (hlow R₂) hπK fun _ hd => dom_ne_succK hd
+            h0' h1' hRp' hπF (Or.inl rfl) (hlow R₂) hπK (fun _ hd => dom_ne_succK hd) (fun _ => ⟨.zero, _, hy₀, Or.inr hxp⟩)
           simp only
           refine fun hI => cof_pack (genPsi0 π) ht hsum₂ S₂ hRne' hx1F hx1R hm2 (IdxHyp.zero ht) (zero_le _) hRI'
             hRC' h0' h1' hRp' (fun _ hd => dom_ne_succK hd) pk hI fun x y hy hx hxt _ s' a e haX haT => ?_

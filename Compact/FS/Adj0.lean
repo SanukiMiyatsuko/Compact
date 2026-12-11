@@ -372,4 +372,159 @@ theorem AFam.cut {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
     | zero => exact ub20 g d
     | succ k => exact F.ub2 g d (k + 1)
 
+/-! ### 自然な和と最後の加数 -/
+
+/-- 並びの元は先頭以下（`Adj0` 版） -/
+theorem le_head_mem0 {h u : Tm} {l : List Tm} (hN : NFL (h :: l)) (hu : u ∈ h :: l) : Le u h := by
+  rcases List.mem_cons.mp hu with rfl | hu
+  · exact Or.inl rfl
+  · obtain ⟨s, t, rfl⟩ := List.append_of_mem hu
+    have hN' : NFL ((h :: s) ++ u :: t) := by simpa using hN
+    exact le_of_ne_gtY (hN'.1 u (by simp)).1 (hN'.1 h (by simp)).1 (le_of_nfl_append hN' h List.mem_cons_self)
+
+/-- 主要項 `z` 未満の項の加数は全て `z` 未満 -/
+theorem summands_lt_prin {P z : Tm} (hP : WNF P) (hz : WNF z) (hzp : isPrincipal z = true) (h : Lt P z) :
+    ∀ u, u ∈ summands P → Lt u z := by
+  have hN := nfl_summands hP
+  intro u hu
+  cases hs : summands P with
+  | nil => rw [hs] at hu; cases hu
+  | cons a l =>
+    rw [hs] at hN hu
+    have haN := hN.1 a List.mem_cons_self
+    have hal : Lt a z := by
+      unfold Lt at h ⊢
+      rw [cmp_eq, hs, summands_principal hzp] at h
+      rw [cmp_principal haN.2 hzp]
+      by_cases hc : cmpP a z = .eq
+      · rw [cmpList_cons_cons_eq _ _ hc] at h
+        cases l with
+        | nil => rw [cmpList_nil_nil] at h; cases h
+        | cons _ _ => rw [cmpList_cons_nil] at h; cases h
+      · rwa [cmpList_cons_cons_ne _ _ hc] at h
+    exact lt_of_le_of_ltY (hN.1 u hu).1 haN.1 hz (le_head_mem0 hN hu) hal
+
+/-- 最後の元 `z` より小さい元だけの並びを混ぜても、`H ++ [z]` 未満のまま -/
+theorem cmpList_merge_last : ∀ (H : List Tm) {A Y : List Tm} {z : Tm}, NFL A → NFL Y → NFL (H ++ [z]) →
+    (∀ y, y ∈ Y → Lt y z) → cmpList A (H ++ [z]) = .lt → cmpList (merge A Y) (H ++ [z]) = .lt
+  | [], A, Y, z, hA, hY, hH, hYz, h => by
+    have hzN := hH.1 z (by simp)
+    rw [List.nil_append] at h ⊢
+    cases hm : merge A Y with
+    | nil => exact cmpList_nil_cons _ _
+    | cons w rest =>
+      have hwN := (nfl_merge hA hY).1 w (by rw [hm]; exact List.mem_cons_self)
+      have hw : Lt w z := by
+        rcases merge_head hm with e | e
+        · cases A with
+          | nil => cases e
+          | cons a A' =>
+            simp only [List.head?_cons, Option.some.injEq] at e
+            subst e
+            unfold Lt
+            rw [cmp_principal hwN.2 hzN.2]
+            by_cases hc : cmpP a z = .eq
+            · rw [cmpList_cons_cons_eq _ _ hc] at h
+              cases A' with
+              | nil => rw [cmpList_nil_nil] at h; cases h
+              | cons _ _ => rw [cmpList_cons_nil] at h; cases h
+            · rwa [cmpList_cons_cons_ne _ _ hc] at h
+        · cases Y with
+          | nil => cases e
+          | cons y Y' =>
+            simp only [List.head?_cons, Option.some.injEq] at e
+            subst e
+            exact hYz _ List.mem_cons_self
+      refine cmpList_head_lt _ _ ?_
+      have := hw
+      unfold Lt at this
+      rwa [cmp_principal hwN.2 hzN.2] at this
+  | h :: H', A, Y, z, hA, hY, hH, hYz, hlt => by
+    have hhN := hH.1 h List.mem_cons_self
+    have hzN := hH.1 z (by simp)
+    have hzh : Le z h := le_of_ne_gtY hzN.1 hhN.1
+      (le_of_nfl_append (L := h :: H') (rest := []) hH h List.mem_cons_self)
+    have hYh : ∀ y, y ∈ Y → cmpP y h = .lt := fun y hy => by
+      have hyN := hY.1 y hy
+      have h1 := lt_of_lt_of_leY hyN.1 hzN.1 hhN.1 (hYz y hy) hzh
+      unfold Lt at h1
+      rwa [cmp_principal hyN.2 hhN.2] at h1
+    rw [List.cons_append] at hlt ⊢
+    cases A with
+    | nil =>
+      rw [merge.eq_1]
+      cases Y with
+      | nil => exact cmpList_nil_cons _ _
+      | cons y Y' => exact cmpList_head_lt _ _ (hYh y List.mem_cons_self)
+    | cons a A' =>
+      have haN := hA.1 a List.mem_cons_self
+      cases hc : cmpP a h with
+      | lt =>
+        cases Y with
+        | nil => rw [merge.eq_2]; exact cmpList_head_lt _ _ hc
+        | cons y Y' =>
+          rw [merge.eq_3]
+          split
+          · exact cmpList_head_lt _ _ hc
+          · exact cmpList_head_lt _ _ (hYh y List.mem_cons_self)
+      | eq =>
+        have hah : a = h := eq_of_cmpP_eqY haN.1 hhN.1 haN.2 hhN.2 hc
+        rw [cmpList_cons_cons_eq _ _ hc] at hlt
+        cases Y with
+        | nil =>
+          rw [merge.eq_2, cmpList_cons_cons_eq _ _ hc]
+          exact hlt
+        | cons y Y' =>
+          have hyN := hY.1 y List.mem_cons_self
+          have hle : leB y a = true := by
+            rw [leB_iff]
+            have := hYh y List.mem_cons_self
+            rw [← hah] at this
+            rw [cmp_principal hyN.2 haN.2, this]
+            decide
+          rw [merge.eq_3, ite_eq_left hle, cmpList_cons_cons_eq _ _ hc]
+          exact cmpList_merge_last H' (nfl_tail hA) hY (nfl_tail hH) hYz hlt
+      | gt =>
+        rw [cmpList_cons_cons_ne _ _ (by rw [hc]; decide), hc] at hlt
+        cases hlt
+
+/-- 最後の加数が `z` の項 `D` 未満の `a` に、`z` 未満の加数だけの `y` を自然に足しても `D` 未満 -/
+theorem nsum_lt_last {a y D z : Tm} {H : List Tm} (ha : WNF a) (hy : WNF y) (hD : WNF D)
+    (hs : summands D = H ++ [z]) (hyz : ∀ u, u ∈ summands y → Lt u z) (h : Lt a D) :
+    Lt (nsum a y) D := by
+  unfold Lt at h ⊢
+  rw [cmp_eq] at h ⊢
+  rw [summands_nsum ha hy, hs]
+  rw [hs] at h
+  have hN := nfl_summands hD
+  rw [hs] at hN
+  exact cmpList_merge_last H (nfl_summands ha) (nfl_summands hy) hN hyz h
+
+/-- 0 番目に `y0` を付け足す：1 番目以降は与えられた族（形の種 `Q`） -/
+theorem AFamQ.cons {ξ π X P Q : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {y0 : Tm}
+    (F : AFamQ ξ π X P Q pre rest R (fun n => x (n + 1))) (A0 : Approx1 ξ π X Q pre rest R y0)
+    (mono0 : Lt y0 (x 1))
+    (ub0 : ∀ g d, WNF g → WNF d → Le d π → inC R g d = true → inC (ofSummands pre) g d = true →
+      Le (oadd (ofSummands pre) R) g → inC π g d = true → inC P g d = true → inC y0 g d = true)
+    (ub20 : ∀ g d, WNF g → WNF d → Le d π → inC (x 1) g d = true → inC π g d = true →
+      inC (ofSummands pre) g d = true → inC Q g d = true → Lt (approx pre Q y0) g →
+      inC y0 g d = true) :
+    AFamQ ξ π X P Q pre rest R (cutF y0 x) where
+  A n := by
+    cases n with
+    | zero => exact A0
+    | succ k => exact F.A k
+  mono n := by
+    cases n with
+    | zero => exact mono0
+    | succ k => exact F.mono k
+  ub g d n := by
+    cases n with
+    | zero => exact ub0 g d
+    | succ k => exact F.ub g d k
+  ub2 g d n := by
+    cases n with
+    | zero => exact ub20 g d
+    | succ k => exact F.ub2 g d k
+
 end RTKA.Fund

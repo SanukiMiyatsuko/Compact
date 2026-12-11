@@ -139,7 +139,7 @@ theorem xiS_out {π σ X P c t : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r 
   have hn' := lt_of_lt_of_leY hbF (hAF n) (hAF _) hn (mono_le' hAF Tw.hAm (Nat.le_max_left n N))
   have hxF : WNF (r.big (gamT .zero σ pre r .zero .zero (max n N + 1))) := (H.tower (max n N + 1)).2.2.hx
   refine ⟨max n N + 1, xA c pre P (xT .zero σ pre r .zero .zero (max n N + 1)), by omega, ?_, ?_⟩
-  · rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt (max n N + 1) (Or.inl rfl)]
+  · rw [app_nat_outZ H (by simpa [Gen.tgt?] using hne) rfl hd hlt (max n N + 1)]
     rfl
   · exact lt_of_lt_of_leY hbF (hAF _) (wnf_oadd H.hpreF (wnf_nsum hc (wnf_nsum hP hxF))) hn'
       (le_xA H.hpreF hc hP hxF)

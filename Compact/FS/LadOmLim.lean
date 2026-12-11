@@ -88,7 +88,7 @@ theorem plain_first_wnf {π X : Tm} (ht : WNF (.Psi .zero π X)) (hX0 : X ≠ .z
   obtain ⟨hx0F, hx0R⟩ := first_good hRI h0 h1
   have hsum0 : summands X = pre ++ R :: [] := hsum
   have pk0 := pack_mkApp (genPsi0 π) ht hsum0 S0 hRne hx0F hx0R hs0 (IdxHyp.zero ht) (zero_le _) hRI h0 h1
-    hRp hπF (Or.inl rfl) hlow hπK fun _ hd => dom_ne_succK hd
+    hRp hπF (Or.inl rfl) hlow hπK (fun _ hd => dom_ne_succK hd) (fun h => absurd rfl h)
   obtain ⟨P', x₀, -, hfirst, H₀, -, -⟩ := pk0.form pk0.first_mem
   exact ⟨hfirst ▸ H₀.hnf, _, hfirst⟩
 
@@ -265,7 +265,7 @@ theorem shift_app_first_psi (τ π : Tm) (pre : List Tm) (R : Tm) (r : SeqD) (P 
       exact ⟨combine (.psi0 π) pre c P (r.big .zero), rfl⟩
     · have e : (SeqD.app τ (.psi0 π) pre R r P c).dom = .omega := by simp [SeqD.dom, hd, hl]
       rw [e]
-      refine ⟨argOf τ σ (.psi0 π) pre R r c P (gam τ σ (.psi0 π) pre R r c P 1), ?_⟩
+      refine ⟨argOf τ σ (.psi0 π) pre R r c (seedN τ σ (.psi0 π) pre R r c P) (gam τ σ (.psi0 π) pre R r c P 1), ?_⟩
       show SeqD.nat (.app τ (.psi0 π) pre R r P c) 1 = _
       simp only [SeqD.nat, hd, ite_eq_right hl]
       rfl

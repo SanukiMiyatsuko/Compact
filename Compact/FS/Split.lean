@@ -731,15 +731,45 @@ theorem approx_mono {pre : List Tm} {P x x' : Tm} (hpre : WNF (ofSummands pre)) 
     (hx' : WNF x') (hP : WNF P) (h : Lt x x') : Lt (approx pre P x) (approx pre P x') :=
   oadd_lt_oadd hpre (wnf_nsum hx hP) (wnf_nsum hx' hP) (nsum_lt_left hx hx' hP h)
 
-/-- 近似の族：`t[n] = Ψ^ξ_π(pre ⊕ (x_n # P))` -/
-structure AFam (ξ π X P : Tm) (pre rest : List Tm) (R : Tm) (x : Nat → Tm) : Prop where
-  A : ∀ n, Approx1 ξ π X P pre rest R (x n)
+/-- 種を近似の中に吸収する：`pre ⊕ ((x # P) # 0) = pre ⊕ (x # P)` -/
+theorem approx_absorb {pre : List Tm} {P x : Tm} (hx : WNF x) (hP : WNF P) :
+    approx pre .zero (nsum x P) = approx pre P x := by
+  unfold approx
+  rw [nsum_zero _ (wnf_nsum hx hP)]
+
+/-- 種 `P` の近似の仮定から、`x # P` の種 `0` の近似の仮定 -/
+theorem Approx1.absorb {ξ π X P : Tm} {pre rest : List Tm} {R x : Tm}
+    (H : Approx1 ξ π X P pre rest R x) : Approx1 ξ π X .zero pre rest R (nsum x P) where
+  ht := H.ht
+  hsum := H.hsum
+  hx := H.hy
+  hxR := H.hyR
+  hPF := WNF.zero
+  hPR := lt_of_le_of_ltY WNF.zero H.hPF H.hRF (zero_le _) H.hPR
+  hPπ := lt_of_le_of_ltY WNF.zero H.hPF H.hπF (zero_le _) H.hPπ
+  hr q hq := by
+    rw [approx_absorb H.hx H.hPF]
+    exact H.hr q hq
+  hCx := by
+    rw [approx_absorb H.hx H.hPF]
+    exact inC_nsum H.hx H.hPF H.hCx (WFY.inC_of_ltY _ H.hPF H.hπF H.hPπ)
+  hI := H.hI
+  hξA := by
+    rw [approx_absorb H.hx H.hPF]
+    exact H.hξA
+
+/-- 近似の族：`t[n] = Ψ^ξ_π(pre ⊕ (x_n # Q))`。`P` は成分の種（上界の仮定）、`Q` は形の種 -/
+structure AFamQ (ξ π X P Q : Tm) (pre rest : List Tm) (R : Tm) (x : Nat → Tm) : Prop where
+  A : ∀ n, Approx1 ξ π X Q pre rest R (x n)
   mono : ∀ n, Lt (x n) (x (n + 1))
   ub : ∀ g d n, WNF g → WNF d → Le d π → inC R g d = true → inC (ofSummands pre) g d = true →
     Le (oadd (ofSummands pre) R) g → inC π g d = true → inC P g d = true → inC (x n) g d = true
   ub2 : ∀ g d n, WNF g → WNF d → Le d π → inC (x (n + 1)) g d = true → inC π g d = true →
-    inC (ofSummands pre) g d = true → inC P g d = true → Lt (approx pre P (x n)) g →
+    inC (ofSummands pre) g d = true → inC Q g d = true → Lt (approx pre Q (x n)) g →
     inC (x n) g d = true
+
+/-- 近似の族：`t[n] = Ψ^ξ_π(pre ⊕ (x_n # P))` -/
+abbrev AFam (ξ π X P : Tm) (pre rest : List Tm) (R : Tm) (x : Nat → Tm) : Prop := AFamQ ξ π X P P pre rest R x
 
 /-- 共終数 `ω` の列の局所的な性質：良さ・非零・梯子の上界 -/
 structure NatL (t : Tm) (s : SeqD) : Prop where
@@ -799,31 +829,58 @@ theorem mkApp_noArg {ceil τ : Tm} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm
   · simp [Gen.tgt?, hτ, tailRaw]
   · simp [hP, Gen.tgt?, hτ, tailRaw]
 
-/-- 近似の族から `ω` 型の列の局所的な性質 -/
-theorem natL_of_fam {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
-    (F : AFam ξ π X P pre rest R x) (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (x n))) :
+/-- 近似の族（近似・単調・梯子の上界だけ）から `ω` 型の列の局所的な性質 -/
+theorem natL_of_parts {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
+    (A : ∀ n, Approx1 ξ π X P pre rest R (x n)) (mono : ∀ n, Lt (x n) (x (n + 1)))
+    (ub2 : ∀ g d n, WNF g → WNF d → Le d π → inC (x (n + 1)) g d = true → inC π g d = true →
+      inC (ofSummands pre) g d = true → inC P g d = true → Lt (approx pre P (x n)) g →
+      inC (x n) g d = true)
+    (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (x n))) :
     NatL π s := by
   have hm : ∀ n, Lt (.Psi ξ π (approx pre P (x n))) (.Psi ξ π (approx pre P (x (n + 1)))) := fun n => by
-    have Ha := F.A (n + 1)
+    have Ha := A (n + 1)
     have hu := Ha.hnf
-    have hAA := approx_mono (F.A n).hpreF (F.A n).hx Ha.hx (F.A n).hPF (F.mono n)
+    have hAA := approx_mono (A n).hpreF (A n).hx Ha.hx (A n).hPF (mono n)
     have h1 := Ha.inC_parts Ha.inC_self
     have h2 := Ha.inC_parts Ha.hC
-    exact (F.A n).hltS Ha (F.mono n)
-      (fun h => F.ub2 _ _ n Ha.hAF hu (Or.inr (lt_psi_targetY hu)) h
+    exact (A n).hltS Ha (mono n)
+      (fun h => ub2 _ _ n Ha.hAF hu (Or.inr (lt_psi_targetY hu)) h
         (inC_tgt_of_k2t hu fun w hw => FWOrder.k2t hu w hw) h1.1 h1.2 hAA)
-      (fun h => F.ub2 _ _ n Ha.hAF Ha.hπF (Or.inl rfl) h
+      (fun h => ub2 _ _ n Ha.hAF Ha.hπF (Or.inl rfl) h
         (inC_tgt Ha.hπF Ha.ht.psi.tgt Ha.hAF Ha.hr) h2.1 h2.2 hAA)
   refine ⟨fun n => ?_, fun n => ?_, fun g d n hg hd h => ?_⟩
   · rw [he n, he (n + 1)]
-    exact ⟨(F.A n).hnf, lt_psi_targetY (F.A n).hnf, hm n⟩
+    exact ⟨(A n).hnf, lt_psi_targetY (A n).hnf, hm n⟩
   · rw [he n]
     intro h
     cases h
   · rw [he (n + 1)] at h
     rw [he n]
-    exact (F.A n).hubS (F.A (n + 1)) (F.mono n) (hm n) g d hg hd
-      (fun hle h' hk hpre hP hlt => F.ub2 g d n hg hd hle h' hk hpre hP hlt) h
+    exact (A n).hubS (A (n + 1)) (mono n) (hm n) g d hg hd
+      (fun hle h' hk hpre hP hlt => ub2 g d n hg hd hle h' hk hpre hP hlt) h
+
+/-- 近似の族から `ω` 型の列の局所的な性質 -/
+theorem natL_of_fam {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
+    (F : AFam ξ π X P pre rest R x) (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (x n))) :
+    NatL π s :=
+  natL_of_parts F.A F.mono F.ub2 he
+
+/-- 近似の族の上界（成分が `C(g, d)` に入るとき） -/
+theorem AFamQ.ubC {ξ π X P Q : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
+    (F : AFamQ ξ π X P Q pre rest R x) (hQ : Q = P ∨ Q = .zero)
+    (he : ∀ n, s.nat n = .Psi ξ π (approx pre Q (x n)))
+    {g d : Tm} (hg : WNF g) (hd : WNF d) (hle : Le d π) (hk : inC π g d = true)
+    (hRC : inC R g d = true) (hpre : inC (ofSummands pre) g d = true)
+    (hT : Le (oadd (ofSummands pre) R) g) (hP : inC P g d = true) (hz : inC ξ g d = true) (n : Nat) :
+    inC (s.nat n) g d = true := by
+  rw [he n]
+  have H := F.A n
+  have hQC : inC Q g d = true := by
+    rcases hQ with rfl | rfl
+    · exact hP
+    · exact inC_zero _ _
+  exact H.inC_node hk hz hpre (F.ub g d n hg hd hle hRC hpre hT hk hP) hQC
+    (lt_of_lt_of_leY H.hAF (wnf_oadd H.hpreF H.hRF) hg H.hAtop hT)
 
 /-- 近似の族の上界（成分が `C(g, d)` に入るとき） -/
 theorem AFam.ubC {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
@@ -831,11 +888,8 @@ theorem AFam.ubC {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
     {g d : Tm} (hg : WNF g) (hd : WNF d) (hle : Le d π) (hk : inC π g d = true)
     (hRC : inC R g d = true) (hpre : inC (ofSummands pre) g d = true)
     (hT : Le (oadd (ofSummands pre) R) g) (hP : inC P g d = true) (hz : inC ξ g d = true) (n : Nat) :
-    inC (s.nat n) g d = true := by
-  rw [he n]
-  have H := F.A n
-  exact H.inC_node hk hz hpre (F.ub g d n hg hd hle hRC hpre hT hk hP) hP
-    (lt_of_lt_of_leY H.hAF (wnf_oadd H.hpreF H.hRF) hg H.hAtop hT)
+    inC (s.nat n) g d = true :=
+  AFamQ.ubC F (Or.inl rfl) he hg hd hle hk hRC hpre hT hP hz n
 
 /-- 分割の上端は `X` 以下 -/
 theorem top_le {X R : Tm} {pre rest : List Tm} (hX : WNF X) (hsum : summands X = pre ++ R :: rest) :
@@ -874,10 +928,14 @@ theorem inC_pre_of_X {X R g d : Tm} {pre rest : List Tm} (hX : WNF X)
   exact inC_of_mem_summands hX h (by rw [hsum]; exact List.mem_append_left _ hs)
 
 /-- 近似の族の一つずらし -/
-theorem AFam.shift {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
-    (F : AFam ξ π X P pre rest R x) : AFam ξ π X P pre rest R (fun n => x (n + 1)) :=
+theorem AFamQ.shift {ξ π X P Q : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
+    (F : AFamQ ξ π X P Q pre rest R x) : AFamQ ξ π X P Q pre rest R (fun n => x (n + 1)) :=
   ⟨fun n => F.A (n + 1), fun n => F.mono (n + 1), fun g d n => F.ub g d (n + 1),
     fun g d n => F.ub2 g d (n + 1)⟩
+
+theorem AFam.shift {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
+    (F : AFam ξ π X P pre rest R x) : AFam ξ π X P pre rest R (fun n => x (n + 1)) :=
+  AFamQ.shift F
 
 /-! ### 種の上界 -/
 

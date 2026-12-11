@@ -412,8 +412,9 @@ theorem app_shiftN_nat {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : 
   · cases n with
     | zero => rw [app_nat_cut hd' hlt (hsc.trans hcut), app_nat_cut hd hlt hcut, hb]
     | succ k =>
-      rw [app_nat_big hd' hlt _ (Or.inr (Nat.succ_ne_zero k)), app_nat_big hd hlt _ (Or.inr (Nat.succ_ne_zero k)),
-        gam_big_congr hb, argOf_big_congr hb]
+      have hsd : seedN τ σ g pre R (shiftN j r) c P = seedN τ σ g pre R r c P := rfl
+      rw [app_nat_bigS hd' hlt _ (Or.inr (Nat.succ_ne_zero k)), app_nat_bigS hd hlt _ (Or.inr (Nat.succ_ne_zero k)),
+        gam_big_congr hb, argOf_big_congr hb, hsd]
 
 /-! ### 本体 -/
 

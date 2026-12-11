@@ -115,7 +115,7 @@ theorem sKP_nat {π Y P : Tm} (hlt : ltB (.K 1) π = false) (n : Nat) (hγ : WNF
     (sKP π Y P).nat n = .Psi (gKP π Y P n) π Y := by
   have hd : (info (.K 1)).seq.dom = .big (.K 1) := rfl
   have hsc : startCut π (.K 1) (.idx π Y) [] (.K 1) (info (.K 1)).seq .zero P = false := startCut_noseed rfl
-  simp only [sKP, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sKP, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gKP_argOf hγ]
 
 /-- `Ξ_1(b) < Ψ^γ_{Ξ_1(q)}(Y)`（`b < q`、`b ∈ C(q, Ξ_1(q))`、`b ∈ C(Y, Ψ)`） -/

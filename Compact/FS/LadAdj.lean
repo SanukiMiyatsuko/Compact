@@ -453,7 +453,8 @@ theorem plain_valid_homog {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ 
         unfold SeqD.first
         rw [hdt]
         show (SeqD.app π (.psi0 π) pre R (info R).seq .zero c).nat (0 + 1) = _
-        rw [app_nat_big hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan]
+        rw [app_nat_bigS hd hlt (0 + 1) (Or.inr (Nat.succ_ne_zero 0)), gam_canon hcan, argOf_canon hcan,
+          seedN_zero]
         show Tm.Psi .zero π (oadd (ofSummands pre) (nsum (oadd c _) .zero)) = _
         rw [nsum_zero _ hkx]
       rw [hfirst] at hVe

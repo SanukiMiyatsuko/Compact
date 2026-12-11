@@ -313,7 +313,7 @@ theorem vtail_form {m : Nat} {q₀ p₀ : Tm} {pre₂ : List Tm} {R₂ : Tm}
         have hg0 : gam (.Xi m q₀) σ (.xi m) pre₂ R₂ (info R₂).seq .zero p₀ 0 = .zero := by
           simp only [gam, hcan, hout, Bool.false_eq_true, ↓reduceIte, seedOut]
           split <;> rfl
-        simp only [SeqD.nat, hd', hlt', Bool.false_eq_true, ↓reduceIte, hg0, argOf, hcan, hout, hsc, and_false]
+        simp only [SeqD.nat, hd', hlt', Bool.false_eq_true, ↓reduceIte, hg0, argOf, hcan, hout, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
         rw [hf]
         rfl
       · right
@@ -322,7 +322,7 @@ theorem vtail_form {m : Nat} {q₀ p₀ : Tm} {pre₂ : List Tm} {R₂ : Tm}
           simp only [gam, hcan, hout', Bool.false_eq_true, ↓reduceIte, seedOut]
           split <;> rfl
         refine ⟨σ, hd, hlt', outsideMode_xi hout', ?_⟩
-        simp only [SeqD.nat, hd', hlt', Bool.false_eq_true, ↓reduceIte, hg0, argOf, hcan, hout', seedOut, hsc, and_false,
+        simp only [SeqD.nat, hd', hlt', Bool.false_eq_true, ↓reduceIte, hg0, argOf, hcan, hout', seedOut, hsc, seedN_of_cut hsc, and_false,
           Bool.false_and]
         rfl
 

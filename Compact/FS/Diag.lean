@@ -725,6 +725,46 @@ theorem startCut_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R :
   show (G != .zero) = true
   simp [hG0]
 
+theorem seedN_cases (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) :
+    seedN τ σ g pre R r c P = P ∨ seedN τ σ g pre R r c P = .zero := by
+  unfold seedN
+  split
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+theorem seedN_zero {τ σ c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} :
+    seedN τ σ g pre R r c .zero = .zero := by
+  rcases seedN_cases τ σ g pre R r c .zero with h | h <;> exact h
+
+theorem wnf_seedN {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} (hP : WNF P) :
+    WNF (seedN τ σ g pre R r c P) := by
+  unfold seedN
+  split
+  · exact WNF.zero
+  · exact hP
+
+/-- 外側対角化の `n` 番目（種は `seedN`） -/
+theorem app_nat_outS {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
+    (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
+    (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hcut : G = .zero ∨ n ≠ 0) :
+    (SeqD.app ceil g pre R r P c).nat n =
+      .Psi ξ' π (approx pre (seedN ceil σ g pre R r c P) (oadd c (xT .zero σ pre r G .zero n))) := by
+  have hne' : σ ≠ g.tgt?.getD ceil := by rw [hg.tgt]; exact hne
+  have hG' : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero := by
+    rw [hg.seed]; exact hG
+  rw [app_nat_outG H hne' hG' hd hlt n hcut, hg.comb, hg.ap]
+
+/-- 始点が 0 の外側対角化の `n` 番目：種は `P` のまま -/
+theorem app_nat_outZ {σ P c ceil X : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
+    (H : DiagHyp .zero σ X .zero .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
+    (hG : (.zero : Tm) = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero)
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) :
+    (SeqD.app ceil g pre R r P c).nat n =
+      g.ap (combine g pre c P (xT .zero σ pre r .zero .zero n)) := by
+  rw [app_nat_outG H hne hG hd hlt n (Or.inl rfl), seedN_outG H hne hG]
+  simp
+
 /-- 種を外に足す型の列の項 -/
 theorem app_nat_out {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)

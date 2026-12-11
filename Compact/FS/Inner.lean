@@ -55,8 +55,9 @@ theorem lt_approx_summand {pre rest : List Tm} {R x P S u : Tm} (hN : NFL (pre +
     · exact hne (hx0 h u hu)
     · exact not_lt_zero _ h
 
-/-- 近似の内側の族。上界は、`g` が上端 `pre ⊕ R` 以上か、その段の近似の引数のとき -/
-structure Inner (P c : Tm) (pre : List Tm) (R : Tm) (x : Nat → Tm) : Prop where
+/-- 近似の内側の族。上界は、`g` が上端 `pre ⊕ R` 以上か、その段の近似の引数のとき。
+    `P` は成分の種（`C(g, d)` に入る仮定）、`Q` は近似の形の種（`P` か `0`） -/
+structure InnerQ (P Q c : Tm) (pre : List Tm) (R : Tm) (x : Nat → Tm) : Prop where
   hx : ∀ n, WNF (x n)
   hxR : ∀ n, Lt (x n) R
   mono : ∀ n, Lt (x n) (x (n + 1))
@@ -64,10 +65,13 @@ structure Inner (P c : Tm) (pre : List Tm) (R : Tm) (x : Nat → Tm) : Prop wher
   gap : ∀ n v, v ∈ subs R → v ≠ R → Lt v R → Lt v (x n)
   ub : ∀ g d n, WNF g → WNF d → inC R g d = true →
     inC (ofSummands pre) g d = true → inC c g d = true → inC P g d = true →
-    (Le (oadd (ofSummands pre) R) g ∨ g = approx pre P (oadd c (x n))) → inC (x n) g d = true
+    (Le (oadd (ofSummands pre) R) g ∨ g = approx pre Q (oadd c (x n))) → inC (x n) g d = true
   ub2 : ∀ g d n, WNF g → WNF d → inC (x (n + 1)) g d = true →
-    inC (ofSummands pre) g d = true → inC c g d = true → inC P g d = true →
-    Lt (approx pre P (oadd c (x n))) g → inC (x n) g d = true
+    inC (ofSummands pre) g d = true → inC c g d = true → inC Q g d = true →
+    Lt (approx pre Q (oadd c (x n))) g → inC (x n) g d = true
+
+/-- 種が成分と形で同じ内側の族 -/
+abbrev Inner (P c : Tm) (pre : List Tm) (R : Tm) (x : Nat → Tm) : Prop := InnerQ P P c pre R x
 
 /-- `ω` 型の加数 -/
 theorem inner_nat {P c : Tm} {pre : List Tm} {R : Tm} {r : SeqD} (hR : NatInv R r) :
@@ -81,8 +85,8 @@ theorem inner_nat {P c : Tm} {pre : List Tm} {R : Tm} {r : SeqD} (hR : NatInv R 
   ub2 g d n hg hd h _ _ _ _ := hR.1.ub2 g d n hg hd h
 
 /-- 一つずらした族 -/
-theorem Inner.shift {P c : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I : Inner P c pre R x) :
-    Inner P c pre R (fun n => x (n + 1)) where
+theorem InnerQ.shift {P Q c : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I : InnerQ P Q c pre R x) :
+    InnerQ P Q c pre R (fun n => x (n + 1)) where
   hx n := I.hx (n + 1)
   hxR n := I.hxR (n + 1)
   mono n := I.mono (n + 1)
@@ -91,13 +95,16 @@ theorem Inner.shift {P c : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I : In
   ub g d n := I.ub g d (n + 1)
   ub2 g d n := I.ub2 g d (n + 1)
 
-/-- 内側の族から近似の族へ -/
-theorem fam_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
-    (I : Inner P c pre R x) (htπ : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
-    (S : SeedHyp π X P R) (adj : AdjHyp π R c)
-    (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
+theorem Inner.shift {P c : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I : Inner P c pre R x) :
+    Inner P c pre R (fun n => x (n + 1)) := InnerQ.shift I
+
+/-- 内側の族から近似の族へ（形の種 `Q`・成分の種 `P`） -/
+theorem fam_innerQ {ξ π X P Q c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
+    (I : InnerQ P Q c pre R x) (htπ : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
+    (S : SeedHyp π X Q R) (hPF : WNF P) (hPπ : Lt P π) (adj : AdjHyp π R c)
+    (hV : ∀ q, argR? π = some q → Lt q (approx pre Q (oadd c (x 0))))
     (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre)) :
-    AFam ξ π X P pre rest R (fun n => oadd c (x n)) := by
+    AFamQ ξ π X P Q pre rest R (fun n => oadd c (x n)) := by
   have hπF := htπ.psi.piF
   have hX := htπ.psi.aF
   have hXC := htπ.psi.Ca
@@ -130,22 +137,22 @@ theorem fam_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → 
     fun g d n hg hd hle' h hk hpre hP hlt => ?_⟩
   · have hy := wnf_nsum (hyF n) S.hPF
     have hxR : Lt (oadd c (x n)) R := oadd_lt_prin adj.hF (hxF n) hRN.2 adj.hR (I.hxR n)
-    have hyR : Lt (nsum (oadd c (x n)) P) R := nsum_lt_prin (hyF n) S.hPF hRN.2 hxR S.hPR
-    have hA : WNF (approx pre P (oadd c (x n))) := wnf_oadd hpreF hy
-    have hr : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x n))) := fun q hq => by
+    have hyR : Lt (nsum (oadd c (x n)) Q) R := nsum_lt_prin (hyF n) S.hPF hRN.2 hxR S.hPR
+    have hA : WNF (approx pre Q (oadd c (x n))) := wnf_oadd hpreF hy
+    have hr : ∀ q, argR? π = some q → Lt q (approx pre Q (oadd c (x n))) := fun q hq => by
       rcases hle0 n with e | h2
       · rw [← e]
         exact hV q hq
       · exact lt_transY (wnf_of_argR hπF hq) (wnf_oadd hpreF (wnf_nsum (hyF 0) S.hPF)) hA
           (hV q hq) (approx_mono hpreF (hyF 0) (hyF n) S.hPF h2)
-    have hPπC : ∀ {g : Tm}, inC P g π = true := WFY.inC_of_ltY _ S.hPF hπF S.hPπ
+    have hPπC : ∀ {g : Tm}, inC P g π = true := WFY.inC_of_ltY _ hPF hπF hPπ
     exact
       { ht := htπ, hsum := hsum, hx := hyF n, hxR, hPF := S.hPF, hPR := S.hPR, hPπ := S.hPπ
         hr := hr, hI := hI
         hξA := le_transY hI.hF hpreF hA hξ (le_oadd_left hpreF hy)
         hCx := inC_approx_of_ub htπ hsum (hyF n) (hxz n) hxR S.hPF S.hPR hr
           (fun hRA hπA => by
-            have hpreA : inC (ofSummands pre) (approx pre P (oadd c (x n))) π = true :=
+            have hpreA : inC (ofSummands pre) (approx pre Q (oadd c (x n))) π = true :=
               inC_pre hN hy hyR hπF (by rw [← hXe]; exact hXC)
             have hcA := adj.hU _ π hπF (Or.inl rfl) hπA
             exact inC_oadd adj.hF (hxF n) hcA
@@ -156,6 +163,15 @@ theorem fam_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → 
   · have hcC := adj.hU g d hd hle' hk
     exact inC_oadd adj.hF (hxF n) hcC
       (I.ub2 g d n hg hd (inC_of_oadd_right adj.hF (hxF (n + 1)) h) hpre hcC hP hlt)
+
+/-- 内側の族から近似の族へ -/
+theorem fam_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
+    (I : Inner P c pre R x) (htπ : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
+    (S : SeedHyp π X P R) (adj : AdjHyp π R c)
+    (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
+    (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre)) :
+    AFam ξ π X P pre rest R (fun n => oadd c (x n)) :=
+  fam_innerQ I htπ hsum S S.hPF S.hPπ adj hV hI hξ
 
 /-- 塔の前の段の近似は、後の段の近似を越えない -/
 theorem DiagHyp.approx_lt {ξ σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
@@ -169,11 +185,11 @@ theorem DiagHyp.approx_lt {ξ σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : Se
   rw [nsum_zero _ Hj.hx]
   exact lt_of_lt_of_leY Hj.hx hxn hy (H.xT_lt hj) (le_oadd_right hc hxn)
 
-/-- 種を外に足す型の塔 `x_n = R[γ_n]` -/
-theorem DiagHyp.inner_out {σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
-    (H : DiagHyp .zero σ X G .zero pre rest R r) (hc : WNF c) (hP : WNF P) (hPs : ¬ isSucc P = true)
+/-- 種を外に足す型の塔 `x_n = R[γ_n]`（形の種 `Q`） -/
+theorem DiagHyp.inner_outQ {σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {P c : Tm} (Q : Tm)
+    (H : DiagHyp .zero σ X G .zero pre rest R r) (hc : WNF c) (hP : WNF Q) (hPs : ¬ isSucc Q = true)
     (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
-    Inner P c pre R (xT .zero σ pre r G .zero) where
+    InnerQ P Q c pre R (xT .zero σ pre r G .zero) where
   hx n := (H.tower n).2.2.hx
   hxR n := (H.tower n).2.2.hxR
   mono := H.xT_mono
@@ -198,5 +214,12 @@ theorem DiagHyp.inner_out {σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD}
           (H.hRU.hσC _ _ hg hd hRC) (inC_zero _ _) hpre hGd (inC_zero _ _) n
           (fun j hj => H.approx_lt hc hP hj) n (Nat.le_refl n)).2
   ub2 g d n hg hd h _ _ _ _ := H.out_step hg hd n h
+
+/-- 種を外に足す型の塔 `x_n = R[γ_n]` -/
+theorem DiagHyp.inner_out {σ X G : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
+    (H : DiagHyp .zero σ X G .zero pre rest R r) (hc : WNF c) (hP : WNF P) (hPs : ¬ isSucc P = true)
+    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
+    Inner P c pre R (xT .zero σ pre r G .zero) :=
+  H.inner_outQ P hc hP hPs hGC
 
 end RTKA.Fund

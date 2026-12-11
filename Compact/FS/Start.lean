@@ -159,4 +159,109 @@ theorem sStart_spec {σ T c P : Tm} (hσ : WNF σ) (hσ0 : σ ≠ .zero) (hc : W
       have hG := hP.of_mem_subs h1
       exact ⟨hG, closedS_lt hσ hG h2, closedS_ns h2, fun g d hd _ hC => inC_of_selfVis hG hd hP h3 hC⟩
 
+/-- 閉じた点が `C(g, d)` に入り `g ≤ T` なら `d` 未満 -/
+theorem closedS_inC {σ T g d : Tm} (hT : WNF T) (hg : WNF g) (hd : WNF d) (hgT : Le g T) :
+    ∀ {x : Tm}, WNF x → closedS σ T x = true → inC x g d = true → Lt x d
+  | .zero, _, h, _ | .one, _, h, _ | .K _, _, h, _ | .plus _ _, _, h, _ | .Om _, _, h, _
+  | .Xi _ _, _, h, _ => by simp [closedS] at h
+  | .Psi s ρ w, hx, h, hC => by
+    have hP := hx.psi
+    rcases inC_psi_iff.mp hC with hC | ⟨hρ, -, -, hwg⟩
+    · exact hC
+    simp only [closedS, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+    rcases h with ⟨-, hTw⟩ | h
+    · exact absurd (lt_of_lt_of_leY hP.aF hg hT hwg hgT)
+        (not_lt_of_leY hT hP.aF (le_of_ne_gtY hT hP.aF (leB_iff.mp hTw)))
+    · exact lt_transY hx hP.piF hd (lt_psi_targetY hx) (closedS_inC hT hg hd hgT hP.piF h hρ)
+
+/-- `closedPt` 版 -/
+theorem closedPt_inC {m : Nat} {g d : Tm} (hg : WNF g) (hd : WNF d) (hgT : Le g (.K m))
+    (hm : 1 ≤ m) : ∀ {x : Tm}, WNF x → closedPt m x = true → inC x g d = true → Lt x d
+  | .zero, _, h, _ | .one, _, h, _ | .K _, _, h, _ | .plus _ _, _, h, _ | .Om _, _, h, _ => by
+    simp [closedPt] at h
+  | .Xi m' w, hx, h, hC => by
+    have hw := hx.xi.2.1
+    rcases inC_xi_iff.mp hC with hC | ⟨-, hwg⟩
+    · exact hC
+    simp only [closedPt, Bool.and_eq_true, beq_iff_eq] at h
+    exact absurd (lt_of_lt_of_leY hw hg (WNF.K' hm) hwg hgT)
+      (not_lt_of_leY (WNF.K' hm) hw (le_of_ne_gtY (WNF.K' hm) hw (leB_iff.mp h.2)))
+  | .Psi s ρ w, hx, h, hC => by
+    have hP := hx.psi
+    rcases inC_psi_iff.mp hC with hC | ⟨hρ, -, -, -⟩
+    · exact hC
+    simp only [closedPt] at h
+    exact lt_transY hx hP.piF hd (lt_psi_targetY hx) (closedPt_inC hg hd hgT hm hP.piF h hρ)
+
+theorem maxCl_le {cl : Tm → Bool} {ub G : Tm} : ∀ {e : Tm}, maxCl cl ub e = some G →
+    leB G ub = true
+  | .zero, h | .one, h | .K _, h => by simp [maxCl] at h
+  | .plus a b, h => by
+    rcases maxOpt_cases h with h | h
+    · exact maxCl_le h
+    · exact maxCl_le h
+  | .Om a, h => maxCl_le (e := a) h
+  | .Xi m' a, h => by
+    rcases maxOpt_cases h with h | h
+    · split at h
+      · rename_i hc
+        simp only [Bool.and_eq_true, Option.some.injEq] at hc h
+        subst h
+        exact hc.1.2
+      · cases h
+    · exact maxCl_le h
+  | .Psi s p a, h => by
+    rcases maxOpt_cases h with h | h
+    · split at h
+      · rename_i hc
+        simp only [Bool.and_eq_true, Option.some.injEq] at hc h
+        subst h
+        exact hc.1.2
+      · cases h
+    · rcases maxOpt_cases h with h | h
+      · exact maxCl_le h
+      · rcases maxOpt_cases h with h | h
+        · exact maxCl_le h
+        · exact maxCl_le h
+
+/-- 調整 `c` の閉じた点が全て種 `P` 未満なら、`P ≤ 始点` から `始点 = P` -/
+theorem sStart_eq_P {σ T c P : Tm} (hc : WNF c) (hP : WNF P)
+    (hcl : ∀ G, maxCl (closedS σ T) c c = some G → Lt G P)
+    (hle : Le P (sStart σ T c P)) : sStart σ T c P = P := by
+  unfold sStart at hle ⊢
+  cases h : maxOpt (maxCl (closedS σ T) c c) (maxCl (closedS σ T) P P) with
+  | none =>
+    rw [h] at hle
+    rcases hle with e | e
+    · exact e.symm
+    · exact absurd e (not_lt_zero _)
+  | some G =>
+    rw [h] at hle
+    simp only [Option.getD_some] at hle ⊢
+    rcases maxOpt_cases h with h' | h'
+    · have hG := hc.of_mem_subs (maxCl_spec h').1
+      exact absurd (hcl G h') (not_lt_of_leY hP hG hle)
+    · have hG := hP.of_mem_subs (maxCl_spec h').1
+      exact le_antisymmY hG hP (le_of_ne_gtY hG hP (leB_iff.mp (maxCl_le h'))) hle
+
+/-- `kStart` 版 -/
+theorem kStart_eq_P {m : Nat} {c P : Tm} (hc : WNF c) (hP : WNF P)
+    (hcl : ∀ G, maxXiClosed m c c = some G → Lt G P)
+    (hle : Le P (kStart m c P)) : kStart m c P = P := by
+  unfold kStart at hle ⊢
+  cases h : maxOpt (maxXiClosed m c c) (maxXiClosed m P P) with
+  | none =>
+    rw [h] at hle
+    rcases hle with e | e
+    · exact e.symm
+    · exact absurd e (not_lt_zero _)
+  | some G =>
+    rw [h] at hle
+    simp only [Option.getD_some] at hle ⊢
+    rcases maxOpt_cases h with h' | h'
+    · have hG := hc.of_mem_subs (maxCl_spec h').1
+      exact absurd (hcl G h') (not_lt_of_leY hP hG hle)
+    · have hG := hP.of_mem_subs (maxCl_spec h').1
+      exact le_antisymmY hG hP (le_of_ne_gtY hG hP (leB_iff.mp (maxCl_le h'))) hle
+
 end RTKA.Fund

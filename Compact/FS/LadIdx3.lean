@@ -249,7 +249,7 @@ theorem sKG_nat {π Y P : Tm} {pre : List Tm} (hlt : ltB (.K 1) π = false) (n :
     (sKG π Y pre P).nat n = .Psi (oadd (ofSummands pre) (gKG π Y pre P n)) π Y := by
   have hd : (info (.K 1)).seq.dom = .big (.K 1) := rfl
   have hsc : startCut π (.K 1) (.idx π Y) pre (.K 1) (info (.K 1)).seq .zero P = false := startCut_noseed rfl
-  simp only [sKG, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sKG, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, seedN_of_cut hsc, and_false]
   rw [gKG_argOf hγ]
 
 /-- 値の帰還：標準形の `Ψ^A_{Ξ_1(q)}(Y)` は `Ξ_1(A)` より大きい -/

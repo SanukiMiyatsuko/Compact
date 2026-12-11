@@ -215,7 +215,7 @@ theorem xi_big_out {π X q P c σ : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} 
       (fun g d η h hη hησ h0 hok hηC => ?_) hmono (fun η hη hησ e => ?_)
       (fun g d η₁ η₂ hg hd2 h₁ h₂ hlt' hησ h hηC => ?_) (fun g d η hd2 hη hησ h => ?_)
       (fun η hη hησ _ => ?_) (fun m' e _ η hη hησ => ?_) (fun m' e _ η hη hησ => ?_)
-      (fun η hη hησ => hG _ (Or.inr ⟨σ, η, hd', hη, hησ, rfl⟩)))
+      (fun η hη hησ => hG _ (Or.inr ⟨σ, η, hd', hη, hησ, rfl⟩)) (fun _ _ _ => rfl))
     · exact hU.hσC g d h.1 h.2.1 (G.qparts (xi_comp ht hc h).1).1
     · obtain ⟨h1, h2⟩ := xi_comp ht hc h
       exact hyC g d η h.1 h.2.1 hη hησ h0 hok h1 h2 (hPA g d h) hηC
@@ -526,7 +526,7 @@ theorem xi_app {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r : Se
           hI := IdxHyp.zero htσ, hξ := zero_le _ }
       refine xi_nat_out ht hc G hc0 (H.inner_out (c := .zero) WNF.zero G.hPF hPs (fun _ _ _ _ _ => inC_zero _ _))
         (fun n => ?_) (app_dom_big_ge hd hlt') hPπ hPA hPfr
-      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n (Or.inl rfl)]
+      rw [app_nat_outZ H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n]
       rfl
     · have hm := G.hm
       have hm' : 1 ≤ m' := hB.1.hσF.k

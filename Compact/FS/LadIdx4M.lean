@@ -373,7 +373,7 @@ theorem sKSm_nat {m : Nat} (hm : 1 ≤ m) (Y : Tm) (n : Nat) :
   obtain ⟨hnF, hne⟩ := gKSm_form hm Y n
   have hsc : startCut (.Xi m (succK m)) (succK m) (.idx (.Xi m (succK m)) Y) [] (succK m) (info (succK m)).seq .zero .zero = false :=
     startCut_noseed rfl
-  simp only [sKSm, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, and_false]
+  simp only [sKSm, SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap, hsc, seedN_of_cut hsc, and_false]
   rw [gKSm_argOf hm hnF, hne]
 
 /-- 目標 `Ξ_m(K_m^+)` の Mahlo 添字の塔の梯子 -/

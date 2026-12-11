@@ -54,7 +54,7 @@ theorem app_xi_first {π : Tm} {m : Nat} {pre : List Tm} {R : Tm}
         · split <;> rfl
       have hsc : startCut π σ (.xi m) pre R (info R).seq .one .zero = false := startCut_noseed rfl
       simp only [SeqD.nat, hd', hlt, Bool.false_eq_true, ↓reduceIte, hg0, argOf, hcan, seedOut, Bool.false_and,
-        hsc, and_false]
+        hsc, and_false, seedN_zero]
       split <;> rfl
 
 /-- 0 でも後者でもない項の 0 番目は列の最初の項 -/

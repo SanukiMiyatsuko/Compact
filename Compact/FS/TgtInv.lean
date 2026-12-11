@@ -424,7 +424,7 @@ theorem seqOK_val {S : Tm → Prop} : ∀ {s : SeqD}, SeqOK S s →
         if ltB σ τ then Tm.zero
         else if n = 0 ∧ startCut τ σ g pre R r c P = true then
           g.ap (combine g pre (adjCut g pre P (r.big Tm.zero) c) P (r.big Tm.zero))
-        else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+        else g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P n))
       | _ => g.ap (combine g pre c P (r.nat n)))
     split
     · rename_i σ hd
@@ -434,7 +434,12 @@ theorem seqOK_val {S : Tm → Prop} : ∀ {s : SeqD}, SeqOK S s →
       · split
         · exact tgtOK_gen_ap hg (tgtOK_combine g hpre (tgtOK_adjCut hg pre P _ hc) hP
             (ih.2 _ (tgtOK_zero S)))
-        · exact tgtOK_gen_ap hg (tgtOK_argOf τ σ hpre hc hP
+        · have hS : TgtOK S (seedN τ σ g pre R r c P) := by
+            unfold seedN
+            split
+            · exact tgtOK_zero S
+            · exact hP
+          exact tgtOK_gen_ap hg (tgtOK_argOf τ σ hpre hc hS
             (ih.2 _ (tgtOK_gam hσ hσt hg hpre hc hP ih.2 n)))
     · exact tgtOK_gen_ap hg (tgtOK_combine g hpre hc hP (ih.1 n))
   | .shift s, hs =>
