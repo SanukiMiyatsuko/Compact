@@ -92,4 +92,5 @@ import Compact.FS.LadDeadZ
 import Compact.FS.LadFloorM
 import Compact.FS.LadIdxGr
 import Compact.FS.LadIdxOm
+import Compact.FS.LadIdxOmL
 import Compact.FS.NotNF
