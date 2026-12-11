@@ -308,6 +308,12 @@ theorem argOf_canon {τ c P γ : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm
   unfold argOf
   simp only [hc, ↓reduceIte]
 
+/-- K の正準な塔で始点が `0` なら 0 番目は切らない -/
+theorem startCut_canon0 {τ c P : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hc : canonK (.K m) g pre R = true) (hk0 : kStart m c P = .zero) :
+    startCut τ (.K m) g pre R r c P = false :=
+  startCut_of_gam (by rw [gam_canon hc 0]; exact hk0)
+
 theorem validR_lt' {σ δ q : Tm} (h : validR σ δ = true) (hq : argR? σ = some q) : Lt q δ := by
   unfold validR at h
   rw [hq] at h
@@ -357,8 +363,49 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
         (wnf_oadd hpreF (wnf_nsum (wnf_oadd adj.hF hxG) S.hPF)) (hV q hq)
         (approx_mono hpreF (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) S.hPF
           (oadd_lt_oadd adj.hF h0F hxG h1))
-  refine appPack_of_inner I ht hsum S adj hV' hI hξ fun n => ?_
-  rw [app_nat_big hd hlt, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
+  have hsc : ∀ n, n ≠ 0 ∨ kStart m c P = .zero → (SeqD.app ceil g pre R r P c).nat n =
+      .Psi ξ π (approx pre P (oadd c (r.big (kTow m pre r (kStart m c P) n)))) := fun n hn => by
+    have hcut : startCut ceil (.K m) g pre R r c P = false ∨ n ≠ 0 := by
+      rcases hn with h | h
+      · exact Or.inr h
+      · exact Or.inl (startCut_of_gam (by rw [gam_canon hcan 0]; exact h))
+    rw [app_nat_big hd hlt n hcut, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
+  by_cases hG0 : kStart m c P = .zero
+  · exact appPack_of_inner I ht hsum S adj hV' hI hξ fun n => hsc n (Or.inr hG0)
+  -- 塔の始点が 0 でない：0 番目は始点を使わない素の近似
+  have hK0 : Lt .zero (.K m) := zero_lt (by intro e; cases e)
+  have hcut : startCut ceil (.K m) g pre R r c P = true := by
+    unfold startCut
+    rw [hcan, Bool.true_or, Bool.true_and, gam_canon hcan 0]
+    show (kStart m c P != .zero) = true
+    simp [hG0]
+  have h0R := (hB.1.good.1 .zero WNF.zero hK0).2
+  have hxG := (hB.1.good.1 _ hGF hGK).1
+  have hR1 : R ≠ .one := by
+    intro e
+    have h := hB.1.hσs
+    rw [e] at h
+    simp only [subs, List.mem_singleton] at h
+    cases h
+  obtain ⟨adj0, hV0, hle0⟩ := adjCut_spec hg ht hsum S hR1 h0F h0R adj hV
+  have H0 : KCanon m X pre rest R r .zero := ⟨hm, hX, H.hXC, hsum, hB, hT, WNF.zero, hK0⟩
+  refine appPack_cut I (H0.inner adj0.hF S.hPF fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV'
+    hV0 hI hξ ?_ ?_ ?_ fun k => hsc (k + 1) (Or.inl (Nat.succ_ne_zero k))
+  · -- 0 番目は 1 番目未満：`c₀ + R[0] ≤ c + R[0] < c + R[G] < c + R[γ₁]`
+    have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m c P))) :=
+      oadd_lt_oadd adj.hF h0F hxG (hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK)
+    have h2 : Lt (oadd c (r.big (kStart m c P))) (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+      oadd_lt_oadd adj.hF hxG (H.x_F 1) (H.x_mono 0)
+    exact lt_of_le_of_ltY (wnf_oadd adj0.hF h0F) (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF (H.x_F 1)) hle0
+      (lt_transY (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) (wnf_oadd adj.hF (H.x_F 1)) h1 h2)
+  · -- 1 番目が `C(g, d)` に入るなら `R[0]` も入る
+    intro g' d hg' hd h
+    obtain ⟨h1F, h1K⟩ := H.tower 1
+    have hpos : Lt .zero (kTow m pre r (kStart m c P) 1) :=
+      lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) (H.mono 0)
+    exact hB.1.ub2 g' d .zero _ hg' hd WNF.zero h1F hpos h1K h (inC_zero _ _)
+  · rw [app_nat_cut hd hlt hcut, hg.comb, hg.ap]
+    rfl
 
 /-- `canonSecondValid` の内容 -/
 theorem canonSecond_spec {τ ceil P k : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
@@ -416,7 +463,8 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
   · have := validR_lt' hv hq
     rwa [hg.comb] at this
   · show (SeqD.app ceil g pre R r P k).nat (n + 1) = _
-    rw [app_nat_big hd hlt, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
+    rw [app_nat_big hd hlt (n + 1) (Or.inr (Nat.succ_ne_zero n)), gam_canon hcan, argOf_canon hcan, hg.comb,
+      hg.ap]
 
 /-! ### 仮想的な `K_m` への崩壊 -/
 
@@ -815,6 +863,12 @@ theorem argOf_old {τ ξ π c P γ : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R 
   rw [hold] at h1 h2
   simp only [argOf, h1, h2, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
 
+/-- 旧方式の塔では 0 番目は切らない（始点が `0`） -/
+theorem startCut_old {τ ξ π c P : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hg : GenPsi g ξ π) (hold : kOld m pre R = true) :
+    startCut τ (.K m) g pre R r c P = false :=
+  startCut_of_gam (by rw [gam_old hg hold 0]; rfl)
+
 /-- 旧方式の塔の近似の列 -/
 theorem appPack_old {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (hg : GenPsi g ξ π) (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
@@ -832,7 +886,8 @@ theorem appPack_old {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : List
     ⟨hm, ht.psi.aF, hsum, hB, adj.hF, S.hPF,
       le_of_ne_gtY (WNF.succK hm) (wnf_oadd hpreF hRF) (leB_iff.mp hold), hRne⟩
   refine appPack_of_inner H.inner ht hsum S adj hV hI hξ fun n => ?_
-  rw [app_nat_big hd hlt, gam_old hg hold, argOf_old hg hold, hg.comb, hg.ap]
+  rw [app_nat_big hd hlt n (Or.inl (startCut_of_gam (by rw [gam_old hg hold 0]; rfl))), gam_old hg hold,
+    argOf_old hg hold, hg.comb, hg.ap]
 
 /-- `K_m` の対角化 -/
 theorem appPack_K {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : List Tm} {R : Tm} {r : SeqD}

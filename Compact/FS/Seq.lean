@@ -13,8 +13,11 @@ import Compact.FS.CLem
 * `app τ g pre R r P c`：`g(pre ⊕ (c, P, R[ν]))`（`combine`）。`R` の共終数が `τ` 以上の正則項 `σ` なら対角化
   （添字 `gam`）。種を外に足す型・K の対角化（`canonK`）では添字は正準な塔で、降下列の背骨に乗る。
   ψ・Mahlo 型の生成（`seedOut`）では、目標そのものへの対角化でも 0 番目の近似に種を自然な和で足す
-  （`R[0] # P`）。有効性の調整 `c` は必要な最短のもの（`adjC`）。素の近似の 0 番目がちょうど種なら一つずらす
-  （`shift`）。
+  （`R[0] # P`）。塔の始点（調整・種の中の閉じた点）が 0 でなければ、0 番目は始点を使わない素の近似
+  `pre ⊕ (c₀ + R[0]) # P`（`startCut`。`c₀` は目標の前線の閉じた点を除いた有効性の調整 `adj0` で、
+  `c₀ + R[0]` が `c + R[0]` を越えるときは `c`（`adjCut`））。始点が種以上なら 1 番目以降は種を足さない
+  （`seedN`：塔の元が種を前線に含むので、足すと種が二重になる）。
+  有効性の調整 `c` は必要な最短のもの（`adjC`）。素の近似の 0 番目がちょうど種なら一つずらす（`shift`）。
 * 列は種を真に越えて始まる：種の倍数は `p·2` から（`famSeq`）、Ω の塔は 1 段目から（`SeqD.nat`）。
   これで `t` の真の部分項で `t` 未満のものは全て `t[n]` 未満になる（隙間）。
 * 梯子（`t[n]` が `t[n+1]` の降下列に現れること）を Bachmann 性の必要条件として、各規則を合わせている。
@@ -260,6 +263,47 @@ def gam (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : 
       let cl := col σ A k
       if ltB cl (g.ap A) && ltB (g.ap A) σ then g.ap A else cl
 
+/-- 有効性の調整：`r` の残り `rt` の、最初の近似を有効にする最短の先頭部分（なければ `rt + 1`）。
+    降下列の途中の項が自分で計算する調整と一致させるため、必要以上に足さない -/
+def adjC (τ : Tm) (approx : Tm → Tm) (rt : Tm) : Tm :=
+  match ((List.range ((summands rt).length + 1)).map (fun k => ofSummands ((summands rt).take k))).find?
+      (fun c => validR τ (approx c)) with
+  | some c => c
+  | none => sc rt
+
+/-- 0 番目の近似 `pre ⊕ (c₀ + x) # P` の有効性の調整 `c₀`。目標の前線の閉じた点（`kAdj`）を入れずに、
+    `adjC` と同じ規則で計算する -/
+def adj0 (g : Gen) (pre : List Tm) (P x : Tm) : Tm :=
+  match g.tgt? with
+  | none => zero
+  | some τ =>
+    match tailRaw (argR? τ) pre with
+    | none => zero
+    | some rt =>
+      if validR τ (combine g pre zero P x) then zero
+      else adjC τ (fun c => combine g pre c P x) rt
+
+/-- 0 番目の調整：`adj0` で `c₀ + x ≤ c + x` ならそれ、越えるなら列の調整 `c`（どちらも有効。
+    0 番目が 1 番目 `c + R[γ₁]` を越えないように上から抑える） -/
+def adjCut (g : Gen) (pre : List Tm) (P x c : Tm) : Tm :=
+  if leB (oadd (adj0 g pre P x) x) (oadd c x) then adj0 g pre P x else c
+
+/-- 塔の始点が 0 でない対角化（K の正準な塔・種を外に足す型）。始点は調整・種の中の閉じた点で、
+    0 番目の近似に `R[始点]` を入れると閉じた点が二重になり Bachmann 性が崩れる（反例：`π = Ψ^1_{k6}(K_1+4)`、
+    `k6 = Ψ^{K_1+1}_{Ξ_1(K_1+2)}(K_1+3)`、`t = Ψ^0_π(K_1+K_1+1)`、種 `P = Ψ^0_π(K_1+K_1)` で `t[0] = Ψ^0_π(K_1+P+P)`、
+    `w = Ψ^0_π(K_1+k6+P)` は `t[0] < w ≤ t[1]`、`w[0] < t[0]`）。そこで 0 番目は始点を使わない素の近似
+    `pre ⊕ (c₀ + R[0]) # P` にする（1 番目以降と塔は変えない） -/
+def startCut (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Bool :=
+  (canonK σ g pre R || outsideMode τ σ g pre R) && gam τ σ g pre R r c P 0 != zero
+
+/-- 1 番目以降の近似の種。塔の始点が種以上の切る場合（`startCut` で `P ≤ 始点`）は種を足さない：
+    `pre ⊕ (c + R[γ_n])`。塔の元 `R[γ_n]`（`γ_n ≥ 始点 ≥ P`）は種を前線に含むので、`# P` を足すと種が二重になり
+    Bachmann 性が崩れる（反例：`π = Ψ^1_{k6}(K_1+4)`、`t = Ψ^0_π(K_1+K_1+1)`、種 `P = Ψ^0_π(K_1+K_1)` で
+    `t[1] = Ψ^0_π(K_1+Ξ_1(K_1+P)+P)`、`w = Ψ^0_π(K_1+Ξ_1(K_1+P)+π)` は `t[1] < w ≤ t[2]`、
+    `w[0] = Ψ^0_π(K_1+Ξ_1(K_1+P)+π[0]) < t[1]`）。0 番目は `startCut` の素の近似で種を足す -/
+def seedN (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Tm :=
+  if startCut τ σ g pre R r c P && leB P (gam τ σ g pre R r c P 0) then zero else P
+
 /-- 列の記述の `n` 番目 -/
 def SeqD.nat : SeqD → Nat → Tm
   | .shift s, n => s.nat (n + 1)
@@ -269,7 +313,11 @@ def SeqD.nat : SeqD → Nat → Tm
   | .tower G, n => RTKA.Fund.tower G (n + 1)
   | .app τ g pre R r P c, n =>
     match r.dom with
-    | .big σ => if ltB σ τ then zero else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+    | .big σ =>
+      if ltB σ τ then zero
+      else if n = 0 ∧ startCut τ σ g pre R r c P = true then
+        g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
+      else g.ap (argOf τ σ g pre R r c (seedN τ σ g pre R r c P) (gam τ σ g pre R r c P n))
     | _ => g.ap (combine g pre c P (r.nat n))
   | _, _ => zero
 
@@ -280,14 +328,6 @@ def SeqD.first (s : SeqD) : Tm :=
   | _ => s.nat 0
 
 /-! ### 崩壊の列の記述 -/
-
-/-- 有効性の調整：`r` の残り `rt` の、最初の近似を有効にする最短の先頭部分（なければ `rt + 1`）。
-    降下列の途中の項が自分で計算する調整と一致させるため、必要以上に足さない -/
-def adjC (τ : Tm) (approx : Tm → Tm) (rt : Tm) : Tm :=
-  match ((List.range ((summands rt).length + 1)).map (fun k => ofSummands ((summands rt).take k))).find?
-      (fun c => validR τ (approx c)) with
-  | some c => c
-  | none => sc rt
 
 /-- K の対角化（`canonK`）で、調整なしの 1 番目の近似 `pre ⊕ (K_m[γ₁] # P)`（`γ₁ = col K_m (pre ⊕ K_m[0])`）が
     有効か。有効なら調整 `c` は塔の元に吸収されないので、調整を入れずに列を一つずらす -/

@@ -21,6 +21,7 @@ def SeedCaseOm : Prop :=
       (¬ isSucc X = true ∧ Y = X ∧ maxL (frB (.Om c) X) = some P ∧
         Lt (plainOm c X).first P)) →
     summands Y = H ++ R :: L → Lt P R → (∀ s, s ∈ L → Le s P) →
+    k = kAdj (.Om c) (.Om c) (.psi0 (.Om c)) H R (info R).seq →
     cs (.Om c) X = .app (.Om c) (.psi0 (.Om c)) H R (info R).seq P k →
     (∀ u, u ∈ subs (.Psi .zero (.Om c) X) → u ≠ .Psi .zero (.Om c) X → LadL (info u).seq) →
     LadL (cs (.Om c) X)
@@ -184,7 +185,7 @@ theorem ladL_psi_om_disp (hD : DiagCaseOm) (hS : SeedCaseOm) {c X : Tm} (ht : WN
       have hqR : Lt (.Psi .zero (.Om c) (pred X)) R := ltB_iff.mp hR
       rw [mkApp_noArg (by rfl) (Or.inr hR)] at e0
       refine hS c X (pred X) H R (rest.map Prod.fst) _ _ ht (Or.inl ⟨hs, rfl, rfl⟩) hsumY hqR
-        (splitGtD_rest_le hsp hNY (by rw [hys', ← hL']; simp) hq) e0 hIH
+        (splitGtD_rest_le hsp hNY (by rw [hys', ← hL']; simp) hq) rfl e0 hIH
   · -- 極限の引数
     have hlim : cs (.Om c) X = limitSeq (.Om c) .om (.Om c) X (info X).sums none := by
       unfold cs cseq
@@ -275,6 +276,6 @@ theorem ladL_psi_om_disp (hD : DiagCaseOm) (hS : SeedCaseOm) {c X : Tm} (ht : WN
         have hNX : NFL (H ++ R :: rest.map Prod.fst) := hsumX ▸ nfl_summands hXF
         rw [mkApp_noArg (by rfl) (Or.inr hR)] at e0
         exact hS c X X H R (rest.map Prod.fst) p _ ht (Or.inr ⟨hs, rfl, hm, hfirst⟩) hsumX (ltB_iff.mp hR)
-          (splitGtD_rest_le hsp hNX (by rw [info_sums_fst X]; exact hsumX) hpF) e0 hIH
+          (splitGtD_rest_le hsp hNX (by rw [info_sums_fst X]; exact hsumX) hpF) rfl e0 hIH
 
 end RTKA.Fund

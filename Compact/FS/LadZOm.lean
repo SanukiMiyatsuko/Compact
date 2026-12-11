@@ -40,43 +40,51 @@ theorem argOf_psi0 (τ σ π : Tm) (pre : List Tm) (R : Tm) (r : SeqD) (k P : Tm
       rw [hg]
       rfl
 
-/-- `app τ (psi0 π) pre R r P k` の 0 番目 -/
+/-- `app τ (psi0 π) pre R r P k` の 0 番目：`Ψ^0_π(pre ⊕ ((k' ⊕ x) # P))`。調整 `k'` は `k` か、0 番目を切る
+    （`startCut`）とき `adjCut`（このとき `x = R[0]`）。`x` は `R` の列の 0 番目か対角化の添字の始点での値 -/
 theorem first_app_psi0 (τ π : Tm) (pre : List Tm) (R : Tm) (r : SeqD) (P k : Tm) :
-    ∃ x, (SeqD.app τ (.psi0 π) pre R r P k).first = .Psi .zero π (combine (.psi0 π) pre k P x) ∧
+    ∃ k' x, (SeqD.app τ (.psi0 π) pre R r P k).first = .Psi .zero π (combine (.psi0 π) pre k' P x) ∧
+      (k' = k ∨ (k' = adjCut (.psi0 π) pre P (r.big .zero) k ∧ x = r.big .zero ∧ ∃ σ, r.dom = .big σ)) ∧
       (((∀ σ, r.dom ≠ .big σ) ∧ x = r.nat 0) ∨
-        ∃ σ, r.dom = .big σ ∧ x = r.big (if ltB σ τ = true then .zero else gam τ σ (.psi0 π) pre R r k P 0)) := by
+        ∃ σ, r.dom = .big σ ∧ (x = r.big .zero ∨ x = r.big (gam τ σ (.psi0 π) pre R r k P 0))) := by
   unfold SeqD.first
   cases hd : r.dom with
   | big σ =>
     by_cases hl : ltB σ τ = true
     · have e : (SeqD.app τ (.psi0 π) pre R r P k).dom = .big σ := by simp [SeqD.dom, hd, hl]
       rw [e]
-      exact ⟨r.big .zero, rfl, Or.inr ⟨σ, rfl, by rw [ite_eq_left hl]⟩⟩
+      exact ⟨k, r.big .zero, rfl, Or.inl rfl, Or.inr ⟨σ, rfl, Or.inl rfl⟩⟩
     · have e : (SeqD.app τ (.psi0 π) pre R r P k).dom = .omega := by simp [SeqD.dom, hd, hl]
       rw [e]
-      refine ⟨r.big (gam τ σ (.psi0 π) pre R r k P 0), ?_, Or.inr ⟨σ, rfl, by rw [ite_eq_right hl]⟩⟩
-      show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
-      simp only [SeqD.nat, hd, ite_eq_right hl]
-      rw [argOf_psi0]
-      rfl
+      have hlt : ltB σ τ = false := by simpa using hl
+      cases hcut : startCut τ σ (.psi0 π) pre R r k P
+      · refine ⟨k, r.big (gam τ σ (.psi0 π) pre R r k P 0), ?_, Or.inl rfl, Or.inr ⟨σ, rfl, Or.inr rfl⟩⟩
+        show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
+        rw [app_nat_big hd hlt 0 (Or.inl hcut), argOf_psi0]
+        rfl
+      · refine ⟨adjCut (.psi0 π) pre P (r.big .zero) k, r.big .zero, ?_, Or.inr ⟨rfl, rfl, σ, rfl⟩,
+          Or.inr ⟨σ, rfl, Or.inl rfl⟩⟩
+        show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
+        rw [app_nat_cut hd hlt hcut]
+        rfl
   | zero =>
     have e : (SeqD.app τ (.psi0 π) pre R r P k).dom = .omega := by simp [SeqD.dom, hd]
     rw [e]
-    refine ⟨r.nat 0, ?_, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
+    refine ⟨k, r.nat 0, ?_, Or.inl rfl, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
     show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
     simp only [SeqD.nat, hd]
     rfl
   | one =>
     have e : (SeqD.app τ (.psi0 π) pre R r P k).dom = .omega := by simp [SeqD.dom, hd]
     rw [e]
-    refine ⟨r.nat 0, ?_, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
+    refine ⟨k, r.nat 0, ?_, Or.inl rfl, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
     show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
     simp only [SeqD.nat, hd]
     rfl
   | omega =>
     have e : (SeqD.app τ (.psi0 π) pre R r P k).dom = .omega := by simp [SeqD.dom, hd]
     rw [e]
-    refine ⟨r.nat 0, ?_, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
+    refine ⟨k, r.nat 0, ?_, Or.inl rfl, Or.inl ⟨fun σ h => (by cases h), rfl⟩⟩
     show SeqD.nat (.app τ (.psi0 π) pre R r P k) 0 = _
     simp only [SeqD.nat, hd]
     rfl
@@ -112,11 +120,11 @@ theorem first_x_spec {τ π : Tm} {pre : List Tm} {R : Tm} {k P x : Tm} (hR : WN
     (hd0 : dom R ≠ .zero) (hd1 : dom R ≠ .one) (hk : WNF k) (hP : WNF P)
     (hx : ((∀ σ, (info R).seq.dom ≠ .big σ) ∧ x = (info R).seq.nat 0) ∨
       ∃ σ, (info R).seq.dom = .big σ ∧
-        x = (info R).seq.big (if ltB σ τ = true then .zero else gam τ σ (.psi0 π) pre R (info R).seq k P 0)) :
+        (x = (info R).seq.big .zero ∨ x = (info R).seq.big (gam τ σ (.psi0 π) pre R (info R).seq k P 0))) :
     WNF x ∧ Le (fund R .zero) x ∧
       ∀ g d, WNF g → WNF d → inC x g d = true → inC (fund R .zero) g d = true := by
   rw [fund_zero_first hd0 hd1]
-  rcases hx with ⟨hnb, rfl⟩ | ⟨σ, hd, rfl⟩
+  rcases hx with ⟨hnb, rfl⟩ | ⟨σ, hd, hx⟩
   · have hdo : dom R = .omega := by
       cases h : dom R with
       | zero => exact absurd h hd0
@@ -130,11 +138,9 @@ theorem first_x_spec {τ π : Tm} {pre : List Tm} {R : Tm} {k P x : Tm} (hR : WN
     have hσF := hU.hσF
     have hσ0 := hreg.ne_zero
     have hz := hU.good.1 .zero WNF.zero (zero_lt hσ0)
-    by_cases hl : ltB σ τ = true
-    · rw [ite_eq_left hl]
-      exact ⟨hz.1, Or.inl rfl, fun _ _ _ _ h => h⟩
-    · rw [ite_eq_right hl]
-      obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := τ) (π := π) (pre := pre) (R := R) (r := (info R).seq) hσF hσ0 hk hP
+    rcases hx with rfl | rfl
+    · exact ⟨hz.1, Or.inl rfl, fun _ _ _ _ h => h⟩
+    · obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := τ) (π := π) (pre := pre) (R := R) (r := (info R).seq) hσF hσ0 hk hP
       generalize gam τ σ (.psi0 π) pre R (info R).seq k P 0 = γ at hγ hγσ
       by_cases hγ0 : γ = .zero
       · subst hγ0
@@ -142,6 +148,102 @@ theorem first_x_spec {τ π : Tm} {pre : List Tm} {R : Tm} {k P x : Tm} (hR : WN
       · have h0γ : Lt .zero γ := zero_lt hγ0
         exact ⟨(hU.good.1 γ hγ hγσ).1, Or.inr (hU.good.2 .zero γ WNF.zero hγ h0γ hγσ),
           fun g d hg hd h => hU.ub2 g d .zero γ hg hd WNF.zero hγ h0γ hγσ h (inC_zero _ _)⟩
+
+/-- 近似の 0 番目の `x` は `R` 未満 -/
+theorem first_x_lt {τ π : Tm} {pre : List Tm} {R : Tm} {k P x : Tm} (hR : WNF R)
+    (hd0 : dom R ≠ .zero) (hd1 : dom R ≠ .one) (hk : WNF k) (hP : WNF P)
+    (hx : ((∀ σ, (info R).seq.dom ≠ .big σ) ∧ x = (info R).seq.nat 0) ∨
+      ∃ σ, (info R).seq.dom = .big σ ∧
+        (x = (info R).seq.big .zero ∨ x = (info R).seq.big (gam τ σ (.psi0 π) pre R (info R).seq k P 0))) :
+    Lt x R := by
+  rcases hx with ⟨hnb, rfl⟩ | ⟨σ, hd, rfl | rfl⟩
+  · have hdo : dom R = .omega := by
+      cases h : dom R with
+      | zero => exact absurd h hd0
+      | one => exact absurd h hd1
+      | omega => rfl
+      | big σ => exact absurd h (hnb σ)
+    exact ((seqI_dom_nat hR hdo).1.good 0).2.1
+  · obtain ⟨hU, hreg⟩ := seqI_dom_big hR hd
+    exact (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).2
+  · obtain ⟨hU, hreg⟩ := seqI_dom_big hR hd
+    obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := τ) (π := π) (pre := pre) (R := R) (r := (info R).seq)
+      hU.hσF hreg.ne_zero hk hP
+    exact (hU.good.1 _ hγ hγσ).2
+
+/-- 0 番目の調整 `k'` は有効：`k` が有効で `k + R[0]` の近似が有効なら（切るときは `adjCut_spec`） -/
+theorem first_adj {π X P k k' x : Tm} {pre rest : List Tm} {R : Tm}
+    (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (hR1 : R ≠ .one)
+    (adj : AdjHyp π R k)
+    (hV : ∀ σ, (info R).seq.dom = .big σ → ∀ q, argR? π = some q →
+      Lt q (approx pre P (oadd k ((info R).seq.big .zero))))
+    (hk' : k' = k ∨ (k' = adjCut (.psi0 π) pre P ((info R).seq.big .zero) k ∧ x = (info R).seq.big .zero ∧
+      ∃ σ, (info R).seq.dom = .big σ)) :
+    AdjHyp π R k' ∧ (k' = k ∨ ((∃ σ, (info R).seq.dom = .big σ) ∧ x = (info R).seq.big .zero ∧
+      (∀ q, argR? π = some q → Lt q (approx pre P (oadd k' x))) ∧ Le (oadd k' x) (oadd k x))) := by
+  rcases hk' with rfl | ⟨rfl, rfl, σ, hd⟩
+  · exact ⟨adj, Or.inl rfl⟩
+  · have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
+    have hRN := hN.1 R (List.mem_append_right _ List.mem_cons_self)
+    obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
+    have hz := hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)
+    obtain ⟨A, V, L⟩ := adjCut_spec (genPsi0 π) ht hsum S hR1 hz.1 hz.2 adj (hV σ hd)
+    exact ⟨A, Or.inr ⟨⟨σ, hd⟩, rfl, V, L⟩⟩
+
+/-- 目標が `Ω_c` なら 0 番目の調整 `adjCut` は `0`（引数の下限がない） -/
+theorem adjCut_om {c P x k : Tm} {pre : List Tm} (hx : WNF x) (hk : WNF k) :
+    adjCut (.psi0 (.Om c)) pre P x k = .zero := by
+  have h0 : adj0 (.psi0 (.Om c)) pre P x = .zero := rfl
+  unfold adjCut
+  rw [h0, zero_oadd hx, ite_eq_left (le_leB (le_oadd_right hk hx))]
+
+/-- 調整なしの 0 番目の近似が有効なら 0 番目の調整 `adjCut` は `0` -/
+theorem adjCut_valid {π P x k : Tm} {pre : List Tm} (hx : WNF x) (hk : WNF k)
+    (hv : validR π (combine (.psi0 π) pre .zero P x) = true) :
+    adjCut (.psi0 π) pre P x k = .zero := by
+  have h0 : adj0 (.psi0 π) pre P x = .zero := by
+    unfold adj0
+    rw [(genPsi0 π).tgt]
+    dsimp only
+    cases tailRaw (argR? π) pre with
+    | none => rfl
+    | some rt =>
+      dsimp only
+      rw [ite_eq_left hv]
+  unfold adjCut
+  rw [h0, zero_oadd hx, ite_eq_left (le_leB (le_oadd_right hk hx))]
+
+/-- 目標が `Ω_c` の近似の 0 番目の調整は `k` か `0` -/
+theorem first_adj_om {c k k' x P : Tm} {pre : List Tm} {R : Tm} (hR : WNF R) (hk : WNF k)
+    (hk' : k' = k ∨ (k' = adjCut (.psi0 (.Om c)) pre P ((info R).seq.big .zero) k ∧
+      x = (info R).seq.big .zero ∧ ∃ σ, (info R).seq.dom = .big σ)) : k' = k ∨ k' = .zero := by
+  rcases hk' with h | ⟨rfl, -, σ, hd⟩
+  · exact Or.inl h
+  · obtain ⟨hU, hreg⟩ := seqI_dom_big hR hd
+    exact Or.inr (adjCut_om (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 hk)
+
+/-- big 型の `r` を一つずらしても近似の列の 0 番目は変わらない -/
+theorem first_app_shift {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} (hd : r.dom = .big σ) :
+    (SeqD.app τ g pre R (.shift r) P c).first = (SeqD.app τ g pre R r P c).first := by
+  by_cases hl : ltB σ τ = true
+  · have e1 : (SeqD.app τ g pre R (.shift r) P c).dom = .big σ := by simp [SeqD.dom, hd, hl]
+    have e2 : (SeqD.app τ g pre R r P c).dom = .big σ := by simp [SeqD.dom, hd, hl]
+    unfold SeqD.first
+    rw [e1, e2]
+    rfl
+  · have hlt : ltB σ τ = false := by simpa using hl
+    have e1 : (SeqD.app τ g pre R (.shift r) P c).dom = .omega := by simp [SeqD.dom, hd, hl]
+    have e2 : (SeqD.app τ g pre R r P c).dom = .omega := by simp [SeqD.dom, hd, hl]
+    unfold SeqD.first
+    rw [e1, e2]
+    show (SeqD.app τ g pre R (.shift r) P c).nat 0 = (SeqD.app τ g pre R r P c).nat 0
+    have hd' : (SeqD.shift r).dom = .big σ := hd
+    have hsc : startCut τ σ g pre R (.shift r) c P = startCut τ σ g pre R r c P := rfl
+    cases hcut : startCut τ σ g pre R r c P
+    · rw [app_nat_big hd' hlt 0 (Or.inl (hsc.trans hcut)), app_nat_big hd hlt 0 (Or.inl hcut)]
+      rfl
+    · rw [app_nat_cut hd' hlt (hsc.trans hcut), app_nat_cut hd hlt hcut]
+      rfl
 
 /-! ### 和の 0 番目 -/
 
@@ -225,10 +327,14 @@ theorem seed_lt_app_first {τ π p k : Tm} {pre : List Tm} {R : Tm}
     (hpre : WNF (ofSummands pre)) (hR : WNF R) (hd0 : dom R ≠ .zero) (hd1 : dom R ≠ .one)
     (hk : WNF k) (hp : WNF p) (hpfr : p ∈ fr π p) :
     Lt p (SeqD.app τ (.psi0 π) pre R (info R).seq p k).first := by
-  obtain ⟨x, hx, hxd⟩ := first_app_psi0 τ π pre R (info R).seq p k
+  obtain ⟨k', x, hx, hk', hxd⟩ := first_app_psi0 τ π pre R (info R).seq p k
   obtain ⟨hxF, -, -⟩ := first_x_spec hR hd0 hd1 hk hp hxd
   rw [hx] at hf ⊢
-  exact FWOrder.k2 hf p (fr_combine_psi0_of_P hpre hk hp hxF hpfr)
+  have hk'F : WNF k' := by
+    rcases hk' with rfl | ⟨rfl, -, -⟩
+    · exact hk
+    · exact wnf_adjCut (genPsi0 π) hf.psi.piF hk
+  exact FWOrder.k2 hf p (fr_combine_psi0_of_P hpre hk'F hp hxF hpfr)
 
 /-! ### 目標が `Ω_c`：`w = Ψ^0_{Ω_c}(W)` の 0 番目 -/
 
@@ -474,14 +580,32 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
   have hk0 := kAdj_spec (ceil := .Om c) (g := .psi0 (.Om c)) (pre := pre) (r := (info R).seq) hπ hR0 hRN.1
     fun σ hd => ⟨(seqI_dom_big hRN.1 hd).1.hσF, (seqI_dom_big hRN.1 hd).1.hσle⟩
   generalize hk0e : kAdj (.Om c) (.Om c) (.psi0 (.Om c)) pre R (info R).seq = k0 at hk0
-  -- 素の近似の 0 番目
-  obtain ⟨x, hx, hxd⟩ := first_app_psi0 (.Om c) (.Om c) pre R (info R).seq .zero k0
+  -- 素の近似の 0 番目（調整 `k'` は `k0` か、0 番目を切るとき `0`）
+  obtain ⟨k', x, hx, hk', hxd⟩ := first_app_psi0 (.Om c) (.Om c) pre R (info R).seq .zero k0
   obtain ⟨hxF, hRx, hxC⟩ := first_x_spec hRN.1 hd0 hd1 hk0.hF WNF.zero hxd
+  have hk0n : NodeOrZero k0 := hk0e ▸ kAdj_node _ _ _ _ _ _
+  have hk'0 : k' = k0 ∨ k' = .zero := by
+    rcases hk' with h | ⟨rfl, -, σ, hd⟩
+    · exact Or.inl h
+    · obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
+      exact Or.inr (adjCut_om (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 hk0.hF)
+  have hk'F : WNF k' := by
+    rcases hk'0 with rfl | rfl
+    · exact hk0.hF
+    · exact WNF.zero
+  have hk'R : Lt k' R := by
+    rcases hk'0 with rfl | rfl
+    · exact hk0.hR
+    · exact zero_lt hR0
+  have hk'n : NodeOrZero k' := by
+    rcases hk'0 with rfl | rfl
+    · exact hk0n
+    · exact Or.inl rfl
   have hplain : (mkApp (.Om c) (.psi0 (.Om c)) (preT (info W).sums) (lastT (info W).sums)
       (lastS (info W).sums) .zero .zero).getD .none = .app (.Om c) (.psi0 (.Om c)) pre R (info R).seq .zero k0 := by
     rw [hr, ← hpre_def, ← hR_def, mkApp_om_plain, hk0e]
     rfl
-  have hqF : WNF (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) := by
+  have hqF : WNF (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) := by
     obtain ⟨hfw, -⟩ := plain_first_wnf hw hW0 hs (mkApp_om_plain _ _ _ _ _)
     have e : (SeqD.app (.Om c) (.psi0 (.Om c)) (preT (info W).sums) (lastT (info W).sums)
         (lastS (info W).sums) .zero (kAdj (.Om c) (.Om c) (.psi0 (.Om c)) (preT (info W).sums)
@@ -489,38 +613,24 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
       rw [hr, ← hpre_def, ← hR_def, hk0e]
     rw [e, hx] at hfw
     exact hfw
-  have hkx : WNF (oadd k0 x) := wnf_oadd hk0.hF hxF
-  have hVe : combine (.psi0 (.Om c)) pre k0 .zero x = oadd (ofSummands pre) (oadd k0 x) := by
-    show oadd (ofSummands pre) (nsum (oadd k0 x) .zero) = _
+  have hkx : WNF (oadd k' x) := wnf_oadd hk'F hxF
+  have hVe : combine (.psi0 (.Om c)) pre k' .zero x = oadd (ofSummands pre) (oadd k' x) := by
+    show oadd (ofSummands pre) (nsum (oadd k' x) .zero) = _
     rw [nsum_zero _ hkx]
   -- `x < R`
-  have hxR : Lt x R := by
-    rcases hxd with ⟨hnb, rfl⟩ | ⟨σ, hd, rfl⟩
-    · have hdo : dom R = .omega := by
-        cases h : dom R with
-        | zero => exact absurd h hd0
-        | one => exact absurd h hd1
-        | omega => rfl
-        | big σ => exact absurd h (hnb σ)
-      exact ((seqI_dom_nat hRN.1 hdo).1.good 0).2.1
-    · obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
-      split
-      · exact (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).2
-      · obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := .Om c) (π := .Om c) (pre := pre) (R := R) (r := (info R).seq)
-          hU.hσF hreg.ne_zero hk0.hF WNF.zero
-        exact (hU.good.1 _ hγ hγσ).2
-  have hkxR : Lt (oadd k0 x) R := oadd_lt_prin hk0.hF hxF hRN.2 hk0.hR hxR
+  have hxR : Lt x R := first_x_lt hRN.1 hd0 hd1 hk0.hF WNF.zero hxd
+  have hkxR : Lt (oadd k' x) R := oadd_lt_prin hk'F hxF hRN.2 hk'R hxR
   have hW0e := fund_of_summands_last pre hWF hsum
   have hfRF := fund_wnf hRN.1 WNF.zero
   -- `W[0] ≤ V` と `W[0] ∈ C(V, q)`
-  have hle : Le (fund W .zero) (combine (.psi0 (.Om c)) pre k0 .zero x) := by
+  have hle : Le (fund W .zero) (combine (.psi0 (.Om c)) pre k' .zero x) := by
     rw [hW0e, hVe]
-    exact oadd_le_oadd hpreF hfRF hkx (le_transY hfRF hxF hkx hRx (le_oadd_right hk0.hF hxF))
-  have hC : inC (fund W .zero) (combine (.psi0 (.Om c)) pre k0 .zero x)
-      (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) = true := by
+    exact oadd_le_oadd hpreF hfRF hkx (le_transY hfRF hxF hkx hRx (le_oadd_right hk'F hxF))
+  have hC : inC (fund W .zero) (combine (.psi0 (.Om c)) pre k' .zero x)
+      (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) = true := by
     have hV := inC_arg_psi hqF
-    have hV' : inC (oadd (ofSummands pre) (oadd k0 x)) (combine (.psi0 (.Om c)) pre k0 .zero x)
-        (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) = true := by
+    have hV' : inC (oadd (ofSummands pre) (oadd k' x)) (combine (.psi0 (.Om c)) pre k' .zero x)
+        (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) = true := by
       rw [← hVe]; exact hV
     obtain ⟨h1, h2⟩ := inC_oadd_parts hNs hkx hkxR hV'
     have h3 : inC x _ _ = true := (inC_iff_summands hxF).mpr fun s hs => by
@@ -528,17 +638,20 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
       cases hsx : summands x with
       | nil => rw [hsx] at hs; cases hs
       | cons h t =>
-        rw [summands_oadd hsx (nfl_principal (nfl_summands hk0.hF)) (nfl_principal (nfl_summands hxF))]
+        rw [summands_oadd hsx (nfl_principal (nfl_summands hk'F)) (nfl_principal (nfl_summands hxF))]
         exact List.mem_append_right _ (hsx ▸ hs)
     rw [hW0e]
     exact inC_oadd hpreF hfRF h1 (hxC _ _ hqF.psi.aF hqF h3)
   -- `V` は `W[0]` そのものか、後者でない
-  have hVd : combine (.psi0 (.Om c)) pre k0 .zero x = fund W .zero ∨
-      ¬ isSucc (combine (.psi0 (.Om c)) pre k0 .zero x) = true := by
+  have hVd : combine (.psi0 (.Om c)) pre k' .zero x = fund W .zero ∨
+      ¬ isSucc (combine (.psi0 (.Om c)) pre k' .zero x) = true := by
     rw [hVe]
     rcases hxd with ⟨hnb, hxe⟩ | ⟨σ, hd, hxe⟩
     · left
-      have hk00 : k0 = .zero := by rw [← hk0e]; exact kAdj_nat hnb
+      have hk00 : k' = .zero := by
+        rcases hk' with rfl | ⟨-, -, σ, hd⟩
+        · rw [← hk0e]; exact kAdj_nat hnb
+        · exact absurd hd (hnb σ)
       have hdo : (info R).seq.dom = .omega := by
         cases h : (info R).seq.dom with
         | zero => exact absurd h hd0
@@ -546,46 +659,38 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
         | omega => rfl
         | big σ => exact absurd h (hnb σ)
       rw [hk00, zero_oadd hxF, hW0e, hxe, fund_zero_first hd0 hd1, first_of_nat hdo]
-    · by_cases hl : ltB σ (.Om c) = true
-      · left
-        have hk00 : k0 = .zero := by
-          rw [← hk0e]
-          unfold kAdj
-          rw [hd]
-          cases σ <;> simp [hl]
-        rw [ite_eq_left hl] at hxe
-        rw [hk00, zero_oadd hxF, hW0e, hxe, fund_zero_first hd0 hd1, first_of_big hd]
-      · rw [ite_eq_right hl] at hxe
-        obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
-        have hγns := gam0_ns (τ := .Om c) (π := .Om c) (pre := pre) (R := R) (r := (info R).seq)
-          hU.hσF hreg.ne_zero hk0.hF WNF.zero
-        obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := .Om c) (π := .Om c) (pre := pre) (R := R) (r := (info R).seq)
-          hU.hσF hreg.ne_zero hk0.hF WNF.zero
-        have hxns : ¬ isSucc x = true := by rw [hxe]; exact hU.ns hRN.2 _ hγ hγσ hγns
-        have hk0n : NodeOrZero k0 := hk0e ▸ kAdj_node _ _ _ _ _ _
-        by_cases hx0 : x = .zero
-        · by_cases hk00 : k0 = .zero
-          · left
-            have hR00 : fund R .zero = .zero := by
-              rcases hRx with e | h
-              · rw [e, hx0]
-              · rw [hx0] at h
-                exact absurd h (not_lt_zero _)
-            rw [hk00, hx0, hW0e, hR00]
-            rfl
-          · right
-            rw [hx0, oadd_zero]
-            exact not_succ_oadd hpreF hk0.hF hk00 hk0n.ns
+    · obtain ⟨hU, hreg⟩ := seqI_dom_big hRN.1 hd
+      obtain ⟨γ, hγ, hγσ, hγns, hxγ⟩ : ∃ γ, WNF γ ∧ Lt γ σ ∧ ¬ isSucc γ = true ∧ x = (info R).seq.big γ := by
+        rcases hxe with h | h
+        · exact ⟨.zero, WNF.zero, zero_lt hreg.ne_zero, by simp [isSucc, summands], h⟩
+        · obtain ⟨hγ, hγσ⟩ := gam0_spec (τ := .Om c) (π := .Om c) (pre := pre) (R := R) (r := (info R).seq)
+            hU.hσF hreg.ne_zero hk0.hF WNF.zero
+          exact ⟨_, hγ, hγσ, gam0_ns (τ := .Om c) (π := .Om c) (pre := pre) (R := R) (r := (info R).seq)
+            hU.hσF hreg.ne_zero hk0.hF WNF.zero, h⟩
+      have hxns : ¬ isSucc x = true := by rw [hxγ]; exact hU.ns hRN.2 _ hγ hγσ hγns
+      by_cases hx0 : x = .zero
+      · by_cases hk00 : k' = .zero
+        · left
+          have hR00 : fund R .zero = .zero := by
+            rcases hRx with e | h
+            · rw [e, hx0]
+            · rw [hx0] at h
+              exact absurd h (not_lt_zero _)
+          rw [hk00, hx0, hW0e, hR00]
+          rfl
         · right
-          have hkx0 : oadd k0 x ≠ .zero := fun e => by
-            have h1 := le_oadd_right hk0.hF hxF
-            rw [e] at h1
-            rcases h1 with h1 | h1
-            · exact hx0 h1
-            · exact not_lt_zero _ h1
-          exact not_succ_oadd hpreF hkx hkx0 (not_succ_oadd hk0.hF hxF hx0 hxns)
+          rw [hx0, oadd_zero]
+          exact not_succ_oadd hpreF hk'F hk00 hk'n.ns
+      · right
+        have hkx0 : oadd k' x ≠ .zero := fun e => by
+          have h1 := le_oadd_right hk'F hxF
+          rw [e] at h1
+          rcases h1 with h1 | h1
+          · exact hx0 h1
+          · exact not_lt_zero _ h1
+        exact not_succ_oadd hpreF hkx hkx0 (not_succ_oadd hk'F hxF hx0 hxns)
   suffices key : (∀ f, f ∈ fr (.Om c) W → Le f (fund (.Psi .zero (.Om c) W) .zero)) ∧
-      Le (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) (fund (.Psi .zero (.Om c) W) .zero) from
+      Le (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) (fund (.Psi .zero (.Om c) W) .zero) from
     ⟨key.1, _, hqF, key.2, hle, hC, hVd⟩
   have hlim : cs (.Om c) W = limitSeq (.Om c) .om (.Om c) W (info W).sums none := by
     unfold cs cseq
@@ -626,7 +731,7 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
     · -- 素の近似：種は 0 番目未満
       rw [ite_eq_left h1]
       rw [hx]
-      have hpq : Lt p (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) := by
+      have hpq : Lt p (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) := by
         rw [hx] at h1
         exact ltB_iff.mp h1
       exact ⟨fun f hf' => le_transY (hWF.of_mem_subs (fr_spec hf').1) hpF hqF (hfp f hf')
@@ -636,17 +741,25 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
     · -- 一つずらした素の近似
       rw [ite_eq_left h2] at hf ⊢
       rw [hr, ← hpre_def, ← hR_def, mkApp_om_plain, Option.getD_some, kAdj_shift, hk0e] at hf ⊢
-      obtain ⟨x', hx', hxd'⟩ := first_app_psi0 (.Om c) (.Om c) pre R (.shift (info R).seq) .zero k0
+      obtain ⟨k'', x', hx', hk'', hxd'⟩ := first_app_psi0 (.Om c) (.Om c) pre R (.shift (info R).seq) .zero k0
       rw [hx'] at hf ⊢
-      have hqle : Le (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x))
-          (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x')) := by
-        rcases hxd' with ⟨hnb', hx'e⟩ | ⟨σ, hd', hx'e⟩
+      have hqle : Le (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x))
+          (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k'' .zero x')) := by
+        rcases hxd' with ⟨hnb', hx'e⟩ | ⟨σ, hd', -⟩
         · have hnb : ∀ σ, (info R).seq.dom ≠ .big σ := fun σ e => hnb' σ e
           have hxe : x = (info R).seq.nat 0 := by
             rcases hxd with ⟨-, h⟩ | ⟨σ, hd, -⟩
             · exact h
             · exact absurd hd (hnb σ)
           have hk00 : k0 = .zero := by rw [← hk0e]; exact kAdj_nat hnb
+          have hk'e : k' = k0 := by
+            rcases hk' with h | ⟨-, -, σ, hd⟩
+            · exact h
+            · exact absurd hd (hnb σ)
+          have hk''e : k'' = k0 := by
+            rcases hk'' with h | ⟨-, -, σ, hd⟩
+            · exact h
+            · exact absurd hd (hnb' σ)
           have hdo : dom R = .omega := by
             cases h : dom R with
             | zero => exact absurd h hd0
@@ -655,7 +768,9 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
             | big σ => exact absurd h (hnb σ)
           have hU := (seqI_dom_nat hRN.1 hdo).1
           have hx'e' : x' = (info R).seq.nat 1 := hx'e
-          subst hxe hx'e' hk00
+          obtain rfl : k' = .zero := hk'e.trans hk00
+          obtain rfl : k'' = .zero := hk''e.trans hk00
+          subst hxe hx'e'
           have h0F := (hU.good 0).1
           have h1F := (hU.good 1).1
           have h1R : Lt ((info R).seq.nat 1) R := (hU.good 1).2.1
@@ -679,17 +794,10 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
             rw [hV0]
             exact inC_oadd hpreF h0F h1 (hU.ub2 _ _ 0 hf.psi.aF hf h2)
         · have hd : (info R).seq.dom = .big σ := hd'
-          have hxe : x = x' := by
-            rcases hxd with ⟨hnb, -⟩ | ⟨σ', hd2, h⟩
-            · exact absurd hd (hnb σ)
-            · rw [hd] at hd2
-              cases hd2
-              rw [h, hx'e]
-              rfl
-          rw [hxe]
-          exact Or.inl rfl
+          refine Or.inl ?_
+          rw [← hx, ← hx', first_app_shift hd]
       refine ⟨fun f hf' => ?_, hqle⟩
-      have hpq : p = .Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x) := by rw [← h2, hx]
+      have hpq : p = .Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x) := by rw [← h2, hx]
       exact le_transY (hWF.of_mem_subs (fr_spec hf').1) hqF hf (hpq ▸ hfp f hf') hqle
     · -- 種の挿入
       rw [ite_eq_right h2] at hf ⊢
@@ -697,7 +805,7 @@ theorem zside_om_lim {c W : Tm} (hw : WNF (.Psi .zero (.Om c) W)) (hW0 : W ≠ .
         rcases fr_node hpm with ⟨m, a, e'⟩ | ⟨s, q, a, e'⟩ <;> rw [e'] at e <;> cases e
       have hpfr : p ∈ fr (.Om c) p := mem_fr_self (fr_node hpm) (fr_spec hpm).2
       have hlt := seed_lt_insertAtL hw hpF hp0 hpfr hf
-      have hqp : Lt (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k0 .zero x)) p := by
+      have hqp : Lt (.Psi .zero (.Om c) (combine (.psi0 (.Om c)) pre k' .zero x)) p := by
         rw [hx] at h1 h2
         rcases le_of_not_ltY hpF hqF (fun h => h1 (ltB_iff.mpr h)) with e | h
         · exact absurd e h2

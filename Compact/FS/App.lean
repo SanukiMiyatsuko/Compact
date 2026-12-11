@@ -85,7 +85,11 @@ theorem app_nat_of_not_big {τ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : Seq
     (hdom : ∀ σ, r.dom ≠ .big σ) (n : Nat) :
     (SeqD.app τ g pre R r P c).nat n = g.ap (combine g pre c P (r.nat n)) := by
   show (match r.dom with
-    | .big σ => if ltB σ τ then zero else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+    | .big σ =>
+      if ltB σ τ then zero
+      else if n = 0 ∧ startCut τ σ g pre R r c P = true then
+        g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
+      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
     | _ => g.ap (combine g pre c P (r.nat n))) = _
   split
   · rename_i σ h; exact absurd h (hdom σ)

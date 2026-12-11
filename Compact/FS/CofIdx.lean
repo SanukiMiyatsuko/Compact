@@ -236,7 +236,7 @@ theorem idx_K_data {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : Li
       rw [ih, hA' hw.1 hw.2, h3, h4]
       rfl
   refine ⟨hl, htow, fun n => ?_⟩
-  rw [app_nat_big hd hlt, hgam n, hA' (htow n).1 (htow n).2]
+  rw [app_nat_big hd hlt n (Or.inl (startCut_noseed rfl)), hgam n, hA' (htow n).1 (htow n).2]
   rfl
 
 /-- `K_m` 型の加数（値の帰還の塔） -/
@@ -342,7 +342,7 @@ theorem idxS_out {π τ Y μ P σ t : Tm} {pre rest : List Tm} {R : Tm} {r : Seq
     | succ k => exact (H.tower (k + 1)).2.2.hx
   have he : ∀ k, (SeqD.app π (.idx τ Y) pre R r P .zero).nat k =
       .Psi (approx pre P (xT .zero σ pre r .zero .zero k)) τ Y := fun k => by
-    rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt k, combine_idx (hxTF k) G.hPF]
+    rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt k (Or.inl rfl), combine_idx (hxTF k) G.hPF]
     rfl
   intro z N hz _ hzT _
   have hP := hz.psi

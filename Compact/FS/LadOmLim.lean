@@ -222,10 +222,14 @@ theorem app_first_psi (τ π : Tm) (pre : List Tm) (R : Tm) (r : SeqD) (P c : Tm
       exact ⟨combine (.psi0 π) pre c P (r.big .zero), rfl⟩
     · have e : (SeqD.app τ (.psi0 π) pre R r P c).dom = .omega := by simp [SeqD.dom, hd, hl]
       rw [e]
-      refine ⟨argOf τ σ (.psi0 π) pre R r c P (gam τ σ (.psi0 π) pre R r c P 0), ?_⟩
-      show SeqD.nat (.app τ (.psi0 π) pre R r P c) 0 = _
-      simp only [SeqD.nat, hd, ite_eq_right hl]
-      rfl
+      have hlt : ltB σ τ = false := by simpa using hl
+      cases hcut : startCut τ σ (.psi0 π) pre R r c P
+      · refine ⟨argOf τ σ (.psi0 π) pre R r c P (gam τ σ (.psi0 π) pre R r c P 0), ?_⟩
+        show SeqD.nat (.app τ (.psi0 π) pre R r P c) 0 = _
+        exact app_nat_big hd hlt 0 (Or.inl hcut)
+      · refine ⟨combine (.psi0 π) pre (adjCut (.psi0 π) pre P (r.big .zero) c) P (r.big .zero), ?_⟩
+        show SeqD.nat (.app τ (.psi0 π) pre R r P c) 0 = _
+        exact app_nat_cut hd hlt hcut
   | zero =>
     have e : (SeqD.app τ (.psi0 π) pre R r P c).dom = .omega := by simp [SeqD.dom, hd]
     rw [e]

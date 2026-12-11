@@ -378,7 +378,7 @@ theorem xi_K_data {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r :
       rw [hgam n]
       simp only [argOf, canonK, outsideMode, seedOut, Bool.false_eq_true, ↓reduceIte, Bool.false_and]
       rfl
-    rw [app_nat_big hd hlt, hA]
+    rw [app_nat_big hd hlt n (Or.inl (startCut_noseed rfl)), hA]
     rfl
   exact ⟨htow, he⟩
 
@@ -526,7 +526,7 @@ theorem xi_app {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r : Se
           hI := IdxHyp.zero htσ, hξ := zero_le _ }
       refine xi_nat_out ht hc G hc0 (H.inner_out (c := .zero) WNF.zero G.hPF hPs (fun _ _ _ _ _ => inC_zero _ _))
         (fun n => ?_) (app_dom_big_ge hd hlt') hPπ hPA hPfr
-      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt']
+      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n (Or.inl rfl)]
       rfl
     · have hm := G.hm
       have hm' : 1 ≤ m' := hB.1.hσF.k

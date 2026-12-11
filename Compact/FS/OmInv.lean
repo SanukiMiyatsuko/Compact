@@ -1,4 +1,4 @@
-import Compact.FS.Start
+import Compact.FS.Adj0
 
 /-! 崩壊 `t = Ψ^0_π(X)` の、`app` 型の列の不変量。加数の種類をまとめて扱う。
 
@@ -15,47 +15,6 @@ namespace RTKA.Fund
 
 open Tm W
 
-/-- `C(g, d)` は `d` について単調 -/
-theorem inC_mono_d {g d d' : Tm} (hd : WNF d) (hd' : WNF d') (hle : Le d d') :
-    ∀ {x : Tm}, WNF x → inC x g d = true → inC x g d' = true
-  | .zero, _, _ => inC_zero _ _
-  | .one, _, _ => inC_one _ _
-  | .K _, _, _ => inC_K _ _ _
-  | .plus a b, hx, h => by
-    obtain ⟨ha, hb, -, -⟩ := hx.plus
-    rw [inC_plus, Bool.and_eq_true] at h ⊢
-    exact ⟨inC_mono_d hd hd' hle ha h.1, inC_mono_d hd hd' hle hb h.2⟩
-  | .Om a, hx, h => by
-    rw [inC_om] at h ⊢
-    exact inC_mono_d hd hd' hle hx.om.1 h
-  | .Xi n a, hx, h => by
-    rcases inC_xi_iff.mp h with h1 | ⟨h1, h2⟩
-    · exact inC_xi_iff.mpr (Or.inl (lt_of_lt_of_leY hx hd hd' h1 hle))
-    · exact inC_xi_iff.mpr (Or.inr ⟨inC_mono_d hd hd' hle hx.xi.2.1 h1, h2⟩)
-  | .Psi s k a, hx, h => by
-    rcases inC_psi_iff.mp h with h1 | ⟨h1, h2, h3, h4⟩
-    · exact inC_psi_iff.mpr (Or.inl (lt_of_lt_of_leY hx hd hd' h1 hle))
-    · have hP := hx.psi
-      exact inC_psi_iff.mpr (Or.inr ⟨inC_mono_d hd hd' hle hP.piF h1,
-        inC_mono_d hd hd' hle hP.xiF h2, inC_mono_d hd hd' hle hP.aF h3, h4⟩)
-
-/-- 引数の下限のある項が `d` 未満でなく `C(g, d)` に入るなら、引数は `C(g, d)` に入り `g` 未満 -/
-theorem arg_of_inC {σ q g d : Tm} (hq : argR? σ = some q) (h : inC σ g d = true) (hnd : ¬ Lt σ d) :
-    inC q g d = true ∧ Lt q g := by
-  cases σ with
-  | Xi n p =>
-    simp only [argR?, Option.some.injEq] at hq
-    subst hq
-    rcases inC_xi_iff.mp h with h' | h'
-    · exact absurd h' hnd
-    · exact h'
-  | Psi ζ κ b =>
-    simp only [argR?, Option.some.injEq] at hq
-    subst hq
-    rcases inC_psi_iff.mp h with h' | ⟨-, -, h1, h2⟩
-    · exact absurd h' hnd
-    · exact ⟨h1, h2⟩
-  | _ => simp [argR?] at hq
 
 /-- 近似の 1 点が `t` 未満の部分項を越える -/
 theorem gap_point {ξ π X P : Tm} {pre rest : List Tm} {R x v : Tm}
@@ -163,6 +122,52 @@ theorem appPack_of_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : N
         rw [he n]
         exact (F.A n).hseed hp }
 
+/-- 近似の族から近似の列の族 -/
+theorem appPack_of_fam {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {y : Nat → Tm} {s : SeqD}
+    (F : AFam ξ π X P pre rest R y)
+    (hz : ∀ n, y n = .zero → ∀ v, v ∈ subs R → v = R)
+    (hgap : ∀ n v, v ∈ subs R → v ≠ R → Lt v R → Lt v (y n))
+    (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (y n))) :
+    AppPack ξ π X P pre rest R s where
+  L := natL_of_fam F he
+  ubC g d n hg hd hle hk hRC hpre hT hP hz' := F.ubC he hg hd hle hk hRC hpre hT hP hz' n
+  ex := ⟨P, y, Or.inl rfl, he, F.A, hz, hgap⟩
+  hseed hp n := by
+    rw [he n]
+    exact (F.A n).hseed hp
+
+/-- 0 番目だけ別の調整 `c₀` と別の内側の族 `x'` の 0 番目に差し替えた近似の列（塔の始点が 0 でない対角化）。
+    1 番目以降は `c + x_n`、0 番目は `c₀ + x'_0` -/
+theorem appPack_cut {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x' : Nat → Tm} {s : SeqD}
+    (I : Inner P c pre R x) (I0 : Inner P c₀ pre R x') (ht : WNF (.Psi .zero π X))
+    (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (adj : AdjHyp π R c)
+    (adj0 : AdjHyp π R c₀)
+    (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
+    (hV0 : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c₀ (x' 0))))
+    (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre))
+    (hmono : Lt (oadd c₀ (x' 0)) (oadd c (x 1)))
+    (hstep : ∀ g d, WNF g → WNF d → inC (x 1) g d = true → inC (x' 0) g d = true)
+    (he0 : s.nat 0 = .Psi ξ π (approx pre P (oadd c₀ (x' 0))))
+    (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre P (oadd c (x (k + 1))))) :
+    AppPack ξ π X P pre rest R s := by
+  have F := fam_inner I ht hsum S adj hV hI hξ
+  have F0 := fam_inner I0 ht hsum S adj0 hV0 hI hξ
+  have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
+  have hRF : WNF R := (hN.1 R (List.mem_append_right _ List.mem_cons_self)).1
+  have Fc := F.cut (F0.A 0) hmono (fun g d => F0.ub g d 0)
+    (fun g d hg hd hle h1 hπ _ _ _ => inC_oadd adj0.hF (I0.hx 0) (adj0.hU g d hd hle hπ)
+      (hstep g d hg hd (inC_of_oadd_right adj.hF (I.hx 1) h1)))
+  refine appPack_of_fam Fc (fun n => ?_) (fun n => ?_) (fun n => ?_)
+  · cases n with
+    | zero => exact adj_zero adj0.hF (I0.hx 0) (I0.zero 0)
+    | succ k => exact adj_zero adj.hF (I.hx (k + 1)) (I.zero (k + 1))
+  · cases n with
+    | zero => exact adj_gap adj0.hF (I0.hx 0) hRF (I0.gap 0)
+    | succ k => exact adj_gap adj.hF (I.hx (k + 1)) hRF (I.gap (k + 1))
+  · cases n with
+    | zero => exact he0
+    | succ k => exact he k
+
 /-- 共終数 `ω` の加数 -/
 theorem appPack_nat {ξ π X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (hg : GenPsi g ξ π) (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
@@ -212,8 +217,50 @@ theorem appPack_diag {ξ π σ X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {
         (wnf_oadd hpreF (wnf_nsum (wnf_oadd adj.hF hxG) S.hPF)) (hV q hq)
         (approx_mono hpreF (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) S.hPF
           (oadd_lt_oadd adj.hF h0F hxG h1))
-  exact appPack_of_inner (H.inner_out adj.hF S.hPF S.hPs hGC) ht hsum S adj hV' hI hξ
-    (app_nat_out (P := P) (c := c) hg H hne rfl hd hlt)
+  by_cases hG0 : sStart σ (oadd (ofSummands pre) R) c P = .zero
+  · exact appPack_of_inner (H.inner_out adj.hF S.hPF S.hPs hGC) ht hsum S adj hV' hI hξ
+      (fun n => app_nat_out (P := P) (c := c) hg H hne rfl hd hlt n (Or.inl hG0))
+  -- 塔の始点が 0 でない：0 番目は始点を使わない素の近似
+  have hcut : startCut ceil σ g pre R r c P = true :=
+    startCut_outG H (by rw [hg.tgt]; exact hne) (by rw [hg.seed]; rfl) hG0
+  have h0F := (hR.1.good.1 .zero WNF.zero (zero_lt hσt.ne_zero)).1
+  have h0R := (hR.1.good.1 .zero WNF.zero (zero_lt hσt.ne_zero)).2
+  have hxG := (hR.1.good.1 _ hGF hGσ).1
+  have hR1 : R ≠ .one := by
+    intro e
+    have h := hR.1.hσs
+    rw [e] at h
+    simp only [subs, List.mem_singleton] at h
+    subst h
+    rcases hσt with ⟨_, e', -⟩ | ⟨_, _, e'⟩ | ⟨_, _, _, e', -⟩ <;> cases e'
+  obtain ⟨adj0, hV0, hle0⟩ := adjCut_spec hg ht hsum S hR1 h0F h0R adj hV
+  have H0 : DiagHyp .zero σ X .zero .zero pre rest R r :=
+    { ht := htσ, hsum, hRU := hR.1, hRG := hR.2, hGF := WNF.zero, hGσ := zero_lt hσt.ne_zero
+      hGs := by simp [isSucc, summands], hQF := WNF.zero, hQR := hR0, hQσ := zero_lt hσt.ne_zero
+      hI := IdxHyp.zero htσ, hξ := zero_le _ }
+  have ex0 : xT .zero σ pre r .zero .zero 0 = r.big .zero := nsum_zero _ h0F
+  have exG : xT .zero σ pre r (sStart σ (oadd (ofSummands pre) R) c P) .zero 0 =
+      r.big (sStart σ (oadd (ofSummands pre) R) c P) := H.xT_eq 0
+  refine appPack_cut (H.inner_out adj.hF S.hPF S.hPs hGC)
+    (H0.inner_out adj0.hF S.hPF S.hPs fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV'
+    (by rw [ex0]; exact hV0) hI hξ ?_ ?_ ?_ fun k => app_nat_out (P := P) (c := c) hg H hne rfl hd hlt (k + 1)
+      (Or.inr (Nat.succ_ne_zero k))
+  · -- 0 番目は 1 番目未満：`c₀ + R[0] ≤ c + R[0] < c + R[G] < c + x_1`
+    rw [ex0]
+    have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (sStart σ (oadd (ofSummands pre) R) c P))) :=
+      oadd_lt_oadd adj.hF h0F hxG (hR.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGσ)
+    have h2 := oadd_lt_oadd adj.hF (H.tower 0).2.2.hx (H.tower 1).2.2.hx (H.xT_mono 0)
+    rw [exG] at h2
+    exact lt_of_le_of_ltY (wnf_oadd adj0.hF h0F) (wnf_oadd adj.hF h0F)
+      (wnf_oadd adj.hF (H.tower 1).2.2.hx) hle0
+      (lt_transY (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) (wnf_oadd adj.hF (H.tower 1).2.2.hx) h1 h2)
+  · -- 1 番目が `C(g, d)` に入るなら `R[0]` も入る
+    intro g' d hg' hd h
+    rw [ex0]
+    have h' := H.out_step hg' hd 0 h
+    rw [exG] at h'
+    exact hR.1.ub2 g' d .zero _ hg' hd WNF.zero hGF (zero_lt hG0) hGσ h' (inC_zero _ _)
+  · rw [app_nat_cut hd hlt hcut, hg.comb, hg.ap, ex0]
 
 /-- 共終数 `σ > π`（`K_m` でない）の加数：種を外に足す対角化 -/
 theorem appPack_out {ξ π σ X P c ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}

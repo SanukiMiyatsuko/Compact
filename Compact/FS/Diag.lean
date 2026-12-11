@@ -561,15 +561,69 @@ theorem gam_succ_tgt (hσ : IsTgt σ) (k : Nat) :
 
 end Tgt
 
+/-- 塔の始点が 0 なら、0 番目も塔の添字の近似 -/
+theorem startCut_of_gam {τ σ c P : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (h : gam τ σ g pre R r c P 0 = .zero) : startCut τ σ g pre R r c P = false := by
+  unfold startCut
+  rw [h]
+  simp
+
+/-- K の正準な塔でも種を外に足す型でもなければ、0 番目も塔の添字の近似 -/
+theorem startCut_of_modes {τ σ c P : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hc : canonK σ g pre R = false) (ho : outsideMode τ σ g pre R = false) :
+    startCut τ σ g pre R r c P = false := by
+  unfold startCut
+  rw [hc, ho]
+  rfl
+
+/-- 種を外に足さない生成（Ξ・添字の生成）では塔の始点は 0 -/
+theorem startCut_noseed {τ σ c P : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hs : seedOut g = false) : startCut τ σ g pre R r c P = false := by
+  have hc : canonK σ g pre R = false := by
+    cases g <;> simp [seedOut] at hs <;> cases σ <;> rfl
+  cases ho : outsideMode τ σ g pre R
+  · exact startCut_of_modes hc ho
+  · apply startCut_of_gam
+    unfold gam
+    rw [hc, ho]
+    cases σ <;> simp [hs]
+
 theorem app_nat_big {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
-    (hd : r.dom = .big σ) (hlt : ltB σ τ = false) (n : Nat) :
+    (hd : r.dom = .big σ) (hlt : ltB σ τ = false) (n : Nat)
+    (hcut : startCut τ σ g pre R r c P = false ∨ n ≠ 0) :
     (SeqD.app τ g pre R r P c).nat n =
       g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n)) := by
+  have hn : ¬ (n = 0 ∧ startCut τ σ g pre R r c P = true) := by
+    rintro ⟨h0, h1⟩
+    rcases hcut with h | h
+    · rw [h] at h1
+      cases h1
+    · exact h h0
   show (match r.dom with
-    | .big σ => if ltB σ τ then zero else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
+    | .big σ =>
+      if ltB σ τ then zero
+      else if n = 0 ∧ startCut τ σ g pre R r c P = true then
+        g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
+      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P n))
     | _ => g.ap (combine g pre c P (r.nat n))) = _
   rw [hd]
-  simp [hlt]
+  simp only [hlt, Bool.false_eq_true, ↓reduceIte]
+  rw [ite_eq_right hn]
+
+/-- 塔の始点が 0 でない対角化の 0 番目は、始点を使わない素の近似 -/
+theorem app_nat_cut {τ σ P c : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
+    (hd : r.dom = .big σ) (hlt : ltB σ τ = false) (hcut : startCut τ σ g pre R r c P = true) :
+    (SeqD.app τ g pre R r P c).nat 0 =
+      g.ap (combine g pre (adjCut g pre P (r.big .zero) c) P (r.big .zero)) := by
+  show (match r.dom with
+    | .big σ =>
+      if ltB σ τ then zero
+      else if 0 = 0 ∧ startCut τ σ g pre R r c P = true then
+        g.ap (combine g pre (adjCut g pre P (r.big zero) c) P (r.big zero))
+      else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P 0))
+    | _ => g.ap (combine g pre c P (r.nat 0))) = _
+  rw [hd]
+  simp only [hlt, hcut, Bool.false_eq_true, ↓reduceIte, and_self]
 
 theorem approx_zero_eq {pre : List Tm} {x : Tm} (hx : WNF x) :
     approx pre .zero x = oadd (ofSummands pre) x := by
@@ -600,19 +654,36 @@ theorem gam_outG {τ σ c P X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r
 theorem app_nat_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
     (hG : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero)
-    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) :
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hcut : G = .zero ∨ n ≠ 0) :
     (SeqD.app ceil g pre R r P c).nat n = g.ap (combine g pre c P (xT .zero σ pre r G .zero n)) := by
-  rw [app_nat_big hd hlt, gam_outG H hne hG n, argOf_tgt H.ht.psi.tgt, H.xT_eq n]
+  have hc : startCut ceil σ g pre R r c P = false ∨ n ≠ 0 := by
+    rcases hcut with h | h
+    · exact Or.inl (startCut_of_gam (by rw [gam_outG H hne hG 0]; exact h))
+    · exact Or.inr h
+  rw [app_nat_big hd hlt n hc, gam_outG H hne hG n, argOf_tgt H.ht.psi.tgt, H.xT_eq n]
   simp only [hne, ite_false]
+
+/-- 種を外に足す型で塔の始点が 0 でなければ、0 番目は始点を使わない素の近似 -/
+theorem startCut_outG {σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
+    (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ g.tgt?.getD ceil)
+    (hG : G = if seedOut g then sStart σ (oadd (ofSummands pre) R) c P else .zero) (hG0 : G ≠ .zero) :
+    startCut ceil σ g pre R r c P = true := by
+  have ho : outsideMode ceil σ g pre R = true := by
+    rw [outsideMode_tgt H.ht.psi.tgt]
+    simp [hne]
+  unfold startCut
+  rw [ho, Bool.or_true, Bool.true_and, gam_outG H hne hG 0]
+  show (G != .zero) = true
+  simp [hG0]
 
 /-- 種を外に足す型の列の項 -/
 theorem app_nat_out {ξ' π σ P c ceil X G : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}
     (hg : GenPsi g ξ' π) (H : DiagHyp .zero σ X G .zero pre rest R r) (hne : σ ≠ π)
     (hG : G = sStart σ (oadd (ofSummands pre) R) c P)
-    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) :
+    (hd : r.dom = .big σ) (hlt : ltB σ ceil = false) (n : Nat) (hcut : G = .zero ∨ n ≠ 0) :
     (SeqD.app ceil g pre R r P c).nat n =
       .Psi ξ' π (approx pre P (oadd c (xT .zero σ pre r G .zero n))) := by
-  rw [app_nat_outG H (by rw [hg.tgt]; exact hne) (by rw [hg.seed]; exact hG) hd hlt, hg.comb, hg.ap]
+  rw [app_nat_outG H (by rw [hg.tgt]; exact hne) (by rw [hg.seed]; exact hG) hd hlt n hcut, hg.comb, hg.ap]
 
 /-- 目標そのものへの対角化の近似 -/
 theorem argOf_in {τ ξ π c P γ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
@@ -712,6 +783,6 @@ theorem app_nat_in {ξ π P ceil X : Tm} {g : Gen} {pre rest : List Tm} {R : Tm}
         cases e
       rw [ite_eq_right hne, zero_oadd hx]
       rfl
-  rw [app_nat_big hd hlt, hA, hg.ap, gamT_succ]
+  rw [app_nat_big hd hlt n (Or.inl (startCut_of_gam (by rw [gam_in hg H 0]; rfl))), hA, hg.ap, gamT_succ]
 
 end RTKA.Fund

@@ -912,7 +912,7 @@ theorem idx_K_out {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : Lis
       rw [ih, hA' hw.1 hw.2, h3, h4]
       rfl
   have he : ∀ n, (SeqD.app π (.idx τ Y) pre R r P .zero).nat n = idxT τ Y pre r P (n + 1) := fun n => by
-    rw [app_nat_big hd hlt, hgam n, hA' (htow n).1 (htow n).2]
+    rw [app_nat_big hd hlt n (Or.inl (startCut_noseed rfl)), hgam n, hA' (htow n).1 (htow n).2]
     rfl
   have hdt := app_dom_big_ge (P := P) (c := .zero) (g := .idx τ Y) (pre := pre) (R := R) hd hlt
   have L : NatL τ (.app π (.idx τ Y) pre R r P .zero) := by
@@ -1006,7 +1006,7 @@ theorem idx_app {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : List 
           hI := IdxHyp.zero htσ, hξ := zero_le _ }
       refine idx_nat_out C G (H.inner_out (c := .zero) WNF.zero G.hPF hPs (fun _ _ _ _ _ => inC_zero _ _))
         (fun n => ?_) (app_dom_big_ge hd hlt') hPπ hPA hPfr
-      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt',
+      rw [app_nat_outG H (by simpa [Gen.tgt?] using hne) rfl hd hlt' n (Or.inl rfl),
         combine_idx (H.tower n).2.2.hx G.hPF]
       rfl
     · exact idx_K_out C G hd hlt' hB hPπ hPA
