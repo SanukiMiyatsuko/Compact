@@ -1483,12 +1483,12 @@ theorem ladderLB_of_leaves (hA : AdjCaseGen) (hD : DiagRestGen) (hS : SeedLimCas
 /-- 塞がる挿入の場合のうち、目標が `Ω_c`・`Ξ_m(1)` の場合を除いたもの -/
 def SuccDeadRest : Prop :=
   ∀ π X ξ, WNF (.Psi .zero π X) → isSucc X = true → validR π (pred X) = true → SeedIdx π ξ →
-    (info (.Psi .zero π X)).seq = deadSeqM π (info π).fam π (.Psi ξ π (pred X)) (pred X) (info (pred X)).sums →
+    SeedRoute π X → DeadRoute π X ξ → (info (.Psi .zero π X)).seq = deadSeqM π (info π).fam π (.Psi ξ π (pred X)) (pred X) (info (pred X)).sums →
     SubLad (.Psi .zero π X) → ¬ ((∃ c, π = .Om c) ∨ ∃ m, π = .Xi m .one) → LadL (info (.Psi .zero π X)).seq
 
 /-- 目標が `Ω_c`・`Ξ_m(1)` なら Mahlo 添字に種を持てないので、塞がる挿入は族の閉包（種の倍数・`Ω` の塔） -/
 theorem succDeadCase_of (h : SuccDeadRest) : SuccDeadCase := by
-  intro π X ξ ht hs hval hξ he hIH
+  intro π X ξ ht hs hval hξ hro hdr he hIH
   by_cases hc : (∃ c, π = .Om c) ∨ ∃ m, π = .Xi m .one
   · have hmi : mi π = .one := by rcases hc with ⟨c, rfl⟩ | ⟨m, rfl⟩ <;> rfl
     have hξ0 : ξ = .zero := by
@@ -1519,7 +1519,7 @@ theorem succDeadCase_of (h : SuccDeadRest) : SuccDeadCase := by
       exact ladL_tower (wnf_maxO hpF (wnf_floorLev m))
         (fixZ_maxO (Or.inr (Or.inr (Or.inr ⟨.zero, .Xi m .one, pred X, rfl, hpF, fun c e => by cases e⟩)))
           (fixZ_floorLev m))
-  · exact h π X ξ ht hs hval hξ he hIH hc
+  · exact h π X ξ ht hs hval hξ hro hdr he hIH hc
 
 /-- 全体の帰着（塞がる挿入を `SuccDeadRest` に狭めたもの） -/
 theorem ladderLB_of_leaves2 (hA : AdjCaseGen) (hD : DiagRestGen) (hS : SeedLimCaseGen) (hSA : SuccAppRest4)

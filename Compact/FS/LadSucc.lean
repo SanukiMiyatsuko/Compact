@@ -68,9 +68,22 @@ def SuccAppCase : Prop :=
     mkApp π (.psi0 π) pre R r (.Psi ξ π (pred X)) .zero = some s →
     (info (.Psi .zero π X)).seq = s → SubLad (.Psi .zero π X) → LadL s
 
+/-- 種の挿入に来る Mahlo 添字の経路（`mi π = 1`、後者で添字の生成が起きない） -/
+def SeedRoute (π X : Tm) : Prop :=
+  mi π = .one ∨ (isSucc (mi π) = true ∧ (splitPosD π (info (mi π)).sums.dropLast = none ∨
+    ∃ pre R r, splitPosD π (info (mi π)).sums.dropLast = some (pre, R, r) ∧
+      mkApp π (.idx π (pred X)) pre R r (maxO none (.Psi (pred (mi π)) π (pred X))) .zero = none))
+
+/-- 挿入が塞がる経路：種より大きい加数があり、Mahlo 添字に種を持てるか、近似が作れない -/
+def DeadRoute (π X ξ : Tm) : Prop :=
+  ∃ pre R r, splitGtD (.Psi ξ π (pred X)) (info (pred X)).sums = some (pre, R, r) ∧
+    ((!ltB (.Psi ξ π (pred X)) (lastT (info (pred X)).sums) && idxOK π (.Psi ξ π (pred X))) = true ∨
+      mkApp π (.psi0 π) pre R r (.Psi ξ π (pred X)) .zero = none)
+
 /-- 後者の引数の種の挿入が塞がる（`deadSeqM`）場合の仮定 -/
 def SuccDeadCase : Prop :=
   ∀ π X ξ, WNF (.Psi .zero π X) → isSucc X = true → validR π (pred X) = true → SeedIdx π ξ →
+    SeedRoute π X → DeadRoute π X ξ →
     (info (.Psi .zero π X)).seq = deadSeqM π (info π).fam π (.Psi ξ π (pred X)) (pred X) (info (pred X)).sums →
     SubLad (.Psi .zero π X) → LadL (info (.Psi .zero π X)).seq
 
@@ -105,7 +118,7 @@ def SuccMahloFamCase : Prop :=
 /-- 種 `Ψ^ξ_π(X - 1)` の挿入の列の振り分け -/
 theorem ladL_succ_ins (hA : SuccAppCase) (hD : SuccDeadCase) (hX : SuccXiCase) (hM : SuccMahloFamCase)
     {π X ξ : Tm} (ht : WNF (.Psi .zero π X)) (hs : isSucc X = true) (hval : validR π (pred X) = true)
-    (hξ : SeedIdx π ξ) (hpF : WNF (.Psi ξ π (pred X)))
+    (hξ : SeedIdx π ξ) (hroute : SeedRoute π X) (hpF : WNF (.Psi ξ π (pred X)))
     (he : (info (.Psi .zero π X)).seq =
       insertAtM π (info π).fam π (.Psi ξ π (pred X)) (pred X) (info (pred X)).sums)
     (hIH : SubLad (.Psi .zero π X)) : LadL (info (.Psi .zero π X)).seq := by
@@ -118,7 +131,7 @@ theorem ladL_succ_ins (hA : SuccAppCase) (hD : SuccDeadCase) (hX : SuccXiCase) (
     dsimp only at he'
     by_cases hC : (!ltB (.Psi ξ π (pred X)) (lastT (info (pred X)).sums) && idxOK π (.Psi ξ π (pred X))) = true
     · rw [ite_eq_left hC] at he'
-      exact hD π X ξ ht hs hval hξ he' hIH
+      exact hD π X ξ ht hs hval hξ hroute ⟨pre, R, r, hsp, Or.inl hC⟩ he' hIH
     · rw [ite_eq_right hC] at he'
       cases hm : mkApp π (.psi0 π) pre R r (.Psi ξ π (pred X)) .zero with
       | some s =>
@@ -127,7 +140,7 @@ theorem ladL_succ_ins (hA : SuccAppCase) (hD : SuccDeadCase) (hX : SuccXiCase) (
         exact hA π X ξ pre R r s ht hs hval hξ hsp (by simpa using hC) hm he' hIH
       | none =>
         rw [hm] at he'
-        exact hD π X ξ ht hs hval hξ he' hIH
+        exact hD π X ξ ht hs hval hξ hroute ⟨pre, R, r, hsp, Or.inr hm⟩ he' hIH
   | none =>
     rw [hsp] at he'
     dsimp only at he'
@@ -209,7 +222,7 @@ theorem succCaseGen_of (hA : SuccAppCase) (hD : SuccDeadCase) (hI : SuccIdxCase)
   unfold mahloSeq at he'
   by_cases h1 : mi π = .one
   · rw [ite_eq_left h1] at he'
-    exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inl ⟨h1, rfl⟩) C.hw0 he' hIH
+    exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inl ⟨h1, rfl⟩) (Or.inl h1) C.hw0 he' hIH
   · rw [ite_eq_right h1] at he'
     by_cases hμs : isSucc (mi π) = true
     · rw [ite_eq_left hμs] at he'
@@ -229,11 +242,12 @@ theorem succCaseGen_of (hA : SuccAppCase) (hD : SuccDeadCase) (hI : SuccIdxCase)
           exact hI π X s ht hs hval h1 (Or.inl ⟨hμs, pre, R, r, hsp, hm⟩) he' hIH
         | none =>
           rw [hm] at he'
-          exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inr ⟨h1, hμs, rfl⟩) hy₁ he' hIH
+          exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inr ⟨h1, hμs, rfl⟩)
+            (Or.inr ⟨hμs, Or.inr ⟨pre, R, r, hsp, hm⟩⟩) hy₁ he' hIH
       | none =>
         rw [hsp] at he'
         dsimp only at he'
-        exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inr ⟨h1, hμs, rfl⟩) hy₁ he' hIH
+        exact ladL_succ_ins hA hD hX hM ht hs hval (Or.inr ⟨h1, hμs, rfl⟩) (Or.inr ⟨hμs, Or.inl hsp⟩) hy₁ he' hIH
     · rw [ite_eq_right hμs] at he'
       dsimp only at he'
       rw [he']

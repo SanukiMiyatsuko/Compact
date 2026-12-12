@@ -94,4 +94,5 @@ import Compact.FS.LadIdxGr
 import Compact.FS.LadIdxOm
 import Compact.FS.LadIdxOmL
 import Compact.FS.LadMahloFam
+import Compact.FS.LadDeadSeed
 import Compact.FS.NotNF
