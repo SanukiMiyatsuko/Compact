@@ -54,7 +54,7 @@ theorem bigOK_of_summand {π Y d R : Tm} (hπF : WNF π) (hYF : WNF Y) (hRm : R 
 /-- 種つきの近似から種のない近似への区間の極小な崩壊の z 側（`zle_seed_hgt` の上の項に種がない形） -/
 theorem zle_seed_top {π Vp R r r' : Tm} {H : List Tm}
     (hq : WNF (.Psi .zero π Vp)) (hNR : NFL (H ++ [R]))
-    (hrF : WNF r) (hr'F : WNF r') (hr0 : r ≠ .zero) (hrR : Lt r R) (hr'R : Lt r' R)
+    (hrF : WNF r) (hr'F : WNF r') (hr0 : r ≠ .zero ∨ H ≠ []) (hrR : Lt r R) (hr'R : Lt r' R)
     (hPR : Lt (.Psi .zero π Vp) R) (hVp : Le (oadd (ofSummands H) R) Vp)
     (hfrH : ∀ f, f ∈ fr π (ofSummands H) → Lt f (.Psi .zero π Vp))
     (hfrr : ∀ f, f ∈ fr π r → Lt f (.Psi .zero π Vp))
@@ -262,11 +262,14 @@ theorem zle_seed_top {π Vp R r r' : Tm} {H : List Tm}
       cases e : summands (oadd (ofSummands H) r) with
       | nil =>
         exfalso
-        have := le_oadd_right hHF hrF
-        rw [eq_zero_of_summands_nil e] at this
-        rcases this with e' | h'
-        · exact hr0 e'
-        · exact not_lt_zero _ h'
+        rcases hr0 with hr0 | hH0
+        · have := le_oadd_right hHF hrF
+          rw [eq_zero_of_summands_nil e] at this
+          rcases this with e' | h'
+          · exact hr0 e'
+          · exact not_lt_zero _ h'
+        · rw [hsB] at e
+          exact hH0 (List.append_eq_nil_iff.mp e).1
       | cons a l => exact ⟨a, l, rfl⟩
     have hbm : b ∈ summands (oadd (ofSummands H) r) := by rw [hsb]; exact List.mem_cons_self
     have hbN := (nfl_summands hBF).1 b hbm
@@ -480,7 +483,7 @@ theorem zle_seed_top {π Vp R r r' : Tm} {H : List Tm}
 /-- 種つきの近似から種のない近似への区間の下界（`lbi_seed_hgt` の上の項に種がない形。`r'` の前線は `y` 以下） -/
 theorem lbi_seed_top {π Vp R r r' : Tm} {H : List Tm}
     (hq : WNF (.Psi .zero π Vp)) (hNR : NFL (H ++ [R]))
-    (hrF : WNF r) (hr'F : WNF r') (hr0 : r ≠ .zero) (hrR : Lt r R) (hr'R : Lt r' R)
+    (hrF : WNF r) (hr'F : WNF r') (hr0 : r ≠ .zero ∨ H ≠ []) (hrR : Lt r R) (hr'R : Lt r' R)
     (hPR : Lt (.Psi .zero π Vp) R) (hVp : Le (oadd (ofSummands H) R) Vp)
     (hfrH : ∀ f, f ∈ fr π (ofSummands H) → Lt f (.Psi .zero π Vp))
     (hfrr : ∀ f, f ∈ fr π r → Lt f (.Psi .zero π Vp))
@@ -844,7 +847,7 @@ theorem lbi_seed_in_nonreg {π X R : Tm} {pre rest : List Tm} (ht : WNF (.Psi .z
         exact hT 1
       show LBI ((info (.Psi .zero π X)).seq.nat 0) ((info (.Psi .zero π X)).seq.nat 1)
       rw [e0, e1]
-      refine lbi_seed_top hP hN hR0F hr'.1 (ne_zero_of_lt hPR0) (hRU.good.1 .zero WNF.zero hπ0).2 hr'.2 hPR
+      refine lbi_seed_top hP hN hR0F hr'.1 (Or.inl (ne_zero_of_lt hPR0)) (hRU.good.1 .zero WNF.zero hπ0).2 hr'.2 hPR
         (top_le hYF hsumY) hfrH hfr0 ?_ ?_ ?_ hy hy' ?_ hmi
       · intro f hf
         rw [← hT1]
