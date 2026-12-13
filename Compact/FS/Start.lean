@@ -108,21 +108,108 @@ theorem closedPt_lt {m : Nat} (hm : 1 ≤ m) : ∀ {G : Tm}, WNF G → closedPt 
     have hP := hG.psi
     exact lt_transY hG hP.piF (WNF.K' hm) (lt_psi_targetY hG) (closedPt_lt hm hP.piF h)
 
-/-- 始点の性質 -/
-theorem start_spec {m : Nat} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (hP : WNF P) :
-    WNF (kStart m c P) ∧ Lt (kStart m c P) (.K m) ∧
-      ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC (kStart m c P) g d = true := by
-  unfold kStart
+/-- 閉じた点・調整・種の中の閉じた点の最大のもの -/
+theorem start0_spec {m : Nat} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (hP : WNF P) :
+    WNF (kStart0 m c P) ∧ Lt (kStart0 m c P) (.K m) ∧
+      (kStart0 m c P ≠ .zero → closedPt m (kStart0 m c P) = true) ∧
+      ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC (kStart0 m c P) g d = true := by
+  unfold kStart0
   cases h : maxOpt (maxXiClosed m c c) (maxXiClosed m P P) with
-  | none => exact ⟨WNF.zero, zero_lt (by intro e; cases e), fun _ _ _ _ _ => inC_zero _ _⟩
+  | none => exact ⟨WNF.zero, zero_lt (by intro e; cases e), fun h => absurd rfl h,
+      fun _ _ _ _ _ => inC_zero _ _⟩
   | some G =>
     rcases maxOpt_cases h with h' | h'
     · obtain ⟨h1, h2, h3⟩ := maxXiClosed_spec h'
       have hG := hc.of_mem_subs h1
-      exact ⟨hG, closedPt_lt hm hG h2, fun g d hd hC _ => inC_of_selfVis hG hd hc h3 hC⟩
+      exact ⟨hG, closedPt_lt hm hG h2, fun _ => h2, fun g d hd hC _ => inC_of_selfVis hG hd hc h3 hC⟩
     · obtain ⟨h1, h2, h3⟩ := maxXiClosed_spec h'
       have hG := hP.of_mem_subs h1
-      exact ⟨hG, closedPt_lt hm hG h2, fun g d hd _ hC => inC_of_selfVis hG hd hP h3 hC⟩
+      exact ⟨hG, closedPt_lt hm hG h2, fun _ => h2, fun g d hd _ hC => inC_of_selfVis hG hd hP h3 hC⟩
+
+/-- 閉じた点の目標は閉じている -/
+theorem seedTgt_spec {m : Nat} (hm : 1 ≤ m) {P : Tm} (hP : WNF P) (hcl : closedPt m P = true) :
+    WNF (seedTgt P) ∧ Lt (seedTgt P) (.K m) := by
+  cases P with
+  | Psi s ρ a =>
+    have hρ := hP.psi.piF
+    show WNF ρ ∧ Lt ρ (.K m)
+    exact ⟨hρ, closedPt_lt hm hρ (by simpa [closedPt] using hcl)⟩
+  | Xi n w => exact ⟨hP, closedPt_lt hm hP hcl⟩
+  | _ => simp [closedPt] at hcl
+
+/-- 始点の性質 -/
+theorem start_spec {m : Nat} {gn : Gen} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (hP : WNF P) :
+    WNF (kStart m gn c P) ∧ Lt (kStart m gn c P) (.K m) ∧
+      ∀ g d, WNF d → inC c g d = true → inC P g d = true → (∀ π, gn.tgt? = some π → inC π g d = true) →
+        inC (kStart m gn c P) g d = true := by
+  obtain ⟨h1, h2, h3, h4⟩ := start0_spec hm hc hP
+  unfold kStart
+  cases ht : gn.tgt? with
+  | none => exact ⟨h1, h2, fun g d hd hcC hPC _ => h4 g d hd hcC hPC⟩
+  | some π =>
+    by_cases e : kStart0 m c P = P ∧ seedTgt P = π
+    · have eb : (kStart0 m c P == P && seedTgt P == π) = true := by simp [e.1, e.2]
+      simp only [eb, ↓reduceIte]
+      refine ⟨?_, ?_, fun _ _ _ _ _ h => h π rfl⟩
+      all_goals
+        by_cases h0 : kStart0 m c P = .zero
+        · have hP0 : P = .zero := e.1 ▸ h0
+          rw [← e.2, hP0]
+          first | exact WNF.zero | exact zero_lt (by intro e; cases e)
+        · have hcl := h3 h0
+          rw [e.1] at hcl
+          obtain ⟨hT1, hT2⟩ := seedTgt_spec hm hP hcl
+          rw [← e.2]
+          first | exact hT1 | exact hT2
+    · have eb : (kStart0 m c P == P && seedTgt P == π) = false := by
+        simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+        by_cases e1 : kStart0 m c P = P
+        · exact Or.inr fun e2 => e ⟨e1, e2⟩
+        · exact Or.inl e1
+      simp only [eb, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨h1, h2, fun g d hd hcC hPC _ => h4 g d hd hcC hPC⟩
+
+/-- 始点は、閉じた点の最大のものか、生成子の目標（それが種の目標で、最大のものが種のとき） -/
+theorem kStart_cases (m : Nat) (gn : Gen) (c P : Tm) :
+    kStart m gn c P = kStart0 m c P ∨
+      (kStart0 m c P = P ∧ gn.tgt? = some (seedTgt P) ∧ kStart m gn c P = seedTgt P) := by
+  unfold kStart
+  cases ht : gn.tgt? with
+  | none => exact Or.inl rfl
+  | some π =>
+    by_cases e : kStart0 m c P = P ∧ seedTgt P = π
+    · have eb : (kStart0 m c P == P && seedTgt P == π) = true := by simp [e.1, e.2]
+      simp only [eb, ↓reduceIte]
+      exact Or.inr ⟨e.1, by rw [e.2], e.2.symm⟩
+    · have eb : (kStart0 m c P == P && seedTgt P == π) = false := by
+        simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+        by_cases e1 : kStart0 m c P = P
+        · exact Or.inr fun e2 => e ⟨e1, e2⟩
+        · exact Or.inl e1
+      simp only [eb, Bool.false_eq_true, ↓reduceIte]
+      simp
+
+/-- 始点は閉じた点の最大のもの以上 -/
+theorem kStart0_le {m : Nat} {gn : Gen} {c P : Tm} (hP : WNF P) : Le (kStart0 m c P) (kStart m gn c P) := by
+  rcases kStart_cases m gn c P with e | ⟨e0, -, e⟩
+  · rw [e]
+    exact Or.inl rfl
+  · rw [e, e0]
+    cases P with
+    | Psi s ρ a => exact Or.inr (lt_psi_targetY hP)
+    | _ => exact Or.inl rfl
+
+/-- 種も調整も 0 なら始点は 0（生成子の目標は 0 でない） -/
+theorem kStart_zero_zero {m : Nat} {gn : Gen} (h : ∀ π, gn.tgt? = some π → π ≠ .zero) :
+    kStart m gn .zero .zero = .zero := by
+  unfold kStart
+  cases e : gn.tgt? with
+  | none => rfl
+  | some π =>
+    have hb : (Tm.zero == π) = false := beq_eq_false_iff_ne.mpr (Ne.symm (h π e))
+    have e1 : seedTgt .zero = .zero := rfl
+    have e2 : kStart0 m .zero .zero = .zero := rfl
+    simp [e1, e2, hb]
 
 /-! ### `col` -/
 
@@ -244,11 +331,11 @@ theorem sStart_eq_P {σ T c P : Tm} (hc : WNF c) (hP : WNF P)
     · have hG := hP.of_mem_subs (maxCl_spec h').1
       exact le_antisymmY hG hP (le_of_ne_gtY hG hP (leB_iff.mp (maxCl_le h'))) hle
 
-/-- `kStart` 版 -/
-theorem kStart_eq_P {m : Nat} {c P : Tm} (hc : WNF c) (hP : WNF P)
+/-- `kStart0` 版 -/
+theorem kStart0_eq_P {m : Nat} {c P : Tm} (hc : WNF c) (hP : WNF P)
     (hcl : ∀ G, maxXiClosed m c c = some G → Lt G P)
-    (hle : Le P (kStart m c P)) : kStart m c P = P := by
-  unfold kStart at hle ⊢
+    (hle : Le P (kStart0 m c P)) : kStart0 m c P = P := by
+  unfold kStart0 at hle ⊢
   cases h : maxOpt (maxXiClosed m c c) (maxXiClosed m P P) with
   | none =>
     rw [h] at hle

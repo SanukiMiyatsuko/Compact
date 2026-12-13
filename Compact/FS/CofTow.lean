@@ -338,6 +338,9 @@ theorem start_ge {cl : Tm → Bool} {k c P : Tm} (hn : (∃ m a, k = .Xi m a) �
 def CF (cl : Tm → Bool) (G z : Tm) : Prop :=
   ∀ w, WNF w → cl w = true → Le w z → selfVis w z = true → Le w G
 
+theorem CF.mono {cl : Tm → Bool} {G G' z : Tm} (h : CF cl G z) (hGF : WNF G) (hG'F : WNF G')
+    (hle : Le G G') : CF cl G' z := fun w hw hc hl hv => le_transY hw hGF hG'F (h w hw hc hl hv) hle
+
 theorem CF.par {cl : Tm → Bool} {G z w' : Tm} (h : CF cl G z) (hz : WNF z) (hw' : w' ∈ parF z) :
     CF cl G w' := by
   intro w hwF hc hle hv

@@ -213,9 +213,6 @@ theorem tgtOK_maxOpt_getD {S : Tm → Prop} {P Q : Option Tm} (hP : ∀ x, P = s
 theorem tgtOK_maxCl {S : Tm → Prop} {cl : Tm → Bool} {ub e : Tm} (he : TgtOK S e) :
     ∀ x, maxCl cl ub e = some x → TgtOK S x := fun _ h => he.sub (maxCl_spec h).1
 
-theorem tgtOK_kStart {S : Tm → Prop} (m : Nat) {c P : Tm} (hc : TgtOK S c) (hP : TgtOK S P) :
-    TgtOK S (kStart m c P) :=
-  tgtOK_maxOpt_getD (tgtOK_maxCl hc) (tgtOK_maxCl hP)
 
 theorem tgtOK_sStart {S : Tm → Prop} (σ T : Tm) {c P : Tm} (hc : TgtOK S c) (hP : TgtOK S P) :
     TgtOK S (sStart σ T c P) :=
@@ -234,6 +231,28 @@ theorem tgtOK_argOf {S : Tm → Prop} (τ σ : Tm) {g : Gen} {pre : List Tm} {R 
       · exact hP
       · exact tgtOK_zero S
 
+theorem genOK_tgt {S : Tm → Prop} {g : Gen} {τ : Tm} (hg : GenOK S g) (h : g.tgt? = some τ) :
+    S τ ∧ TgtOK S τ := by
+  cases g with
+  | psi0 π =>
+    simp only [Gen.tgt?, Option.some.injEq] at h
+    subst h
+    exact hg
+  | mahlo ζ π =>
+    simp only [Gen.tgt?, Option.some.injEq] at h
+    subst h
+    exact ⟨hg.1, hg.2.1⟩
+  | xi m => simp [Gen.tgt?] at h
+  | idx κ γ => simp [Gen.tgt?] at h
+
+theorem tgtOK_kStart {S : Tm → Prop} (m : Nat) {g : Gen} {c P : Tm} (hg : GenOK S g) (hc : TgtOK S c)
+    (hP : TgtOK S P) : TgtOK S (kStart m g c P) := by
+  rcases kStart_cases m g c P with e | ⟨-, ht, e⟩
+  · rw [e]
+    exact tgtOK_maxOpt_getD (tgtOK_maxCl hc) (tgtOK_maxCl hP)
+  · rw [e]
+    exact (genOK_tgt hg ht).2
+
 /-- 対角化の添字の目標 -/
 theorem tgtOK_gam {S : Tm → Prop} {τ σ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {c P : Tm}
     (hσ : S σ) (hσt : TgtOK S σ) (hg : GenOK S g) (hpre : ∀ y, y ∈ pre → TgtOK S y)
@@ -243,7 +262,7 @@ theorem tgtOK_gam {S : Tm → Prop} {τ σ : Tm} {g : Gen} {pre : List Tm} {R : 
     simp only [gam]
     split
     · split
-      · exact tgtOK_kStart _ hc hP
+      · exact tgtOK_kStart _ hg hc hP
       · exact tgtOK_zero S
     · split
       · split
@@ -599,20 +618,6 @@ theorem tgtOK_kAdj {S : Tm → Prop} (τ ceil : Tm) (g : Gen) (pre : List Tm) (R
     · exact tgtOK_frCl _ h
     · exact tgtOK_zero S
   · exact tgtOK_zero S
-
-theorem genOK_tgt {S : Tm → Prop} {g : Gen} {τ : Tm} (hg : GenOK S g) (h : g.tgt? = some τ) :
-    S τ ∧ TgtOK S τ := by
-  cases g with
-  | psi0 π =>
-    simp only [Gen.tgt?, Option.some.injEq] at h
-    subst h
-    exact hg
-  | mahlo ζ π =>
-    simp only [Gen.tgt?, Option.some.injEq] at h
-    subst h
-    exact ⟨hg.1, hg.2.1⟩
-  | xi m => simp [Gen.tgt?] at h
-  | idx κ γ => simp [Gen.tgt?] at h
 
 theorem mkApp_OK {S : Tm → Prop} {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
     {s : SeqD} (h : mkApp ceil g pre R r P c = some s) (hg : GenOK S g) (hpre : ∀ x, x ∈ pre → TgtOK S x)

@@ -436,16 +436,16 @@ theorem plain_valid_homog {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ 
         refine lt_of_gtY (WNF.succK hm) (wnf_oadd hpreF hRN.1) ?_
         rw [leB_iff] at h1
         simpa using h1
-      have H : KCanon m W pre [] R (info R).seq (kStart m c .zero) :=
+      have H : KCanon m W pre [] R (info R).seq (kStart m (.psi0 π) c .zero) :=
         ⟨hm, hWF, inC_mono_d hπ hKF (Or.inr hπK) hWF hw.psi.Ca, hsum', ⟨hU, hRG⟩, hT, hGF, hGK⟩
       have hx1F := H.x_F 1
-      have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) R :=
+      have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) R :=
         H.hxR (H.tower 1).1 (H.tower 1).2
-      have hkx : WNF (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1))) :=
+      have hkx : WNF (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1))) :=
         wnf_oadd adj.hF hx1F
       have hfirst : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq .zero c)).first =
           .Psi .zero π (oadd (ofSummands pre)
-            (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)))) := by
+            (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)))) := by
         have hdt : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq .zero c)).dom = .omega := by
           show (SeqD.app π (.psi0 π) pre R (info R).seq .zero c).dom = .omega
           simp only [SeqD.dom, hd, hlt]
@@ -462,28 +462,28 @@ theorem plain_valid_homog {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ 
       have hR0e : fund R .zero = (info R).seq.big .zero := by
         rw [fund_zero_first hd0 hd1, first_of_big hd]
       have h01 : Le ((info R).seq.big .zero)
-          ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) := by
+          ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) := by
         refine le_transY (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 (H.x_F 0) hx1F ?_
           (Or.inr (H.x_mono 0))
-        show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m c .zero))
-        rcases zero_le (kStart m c .zero) with e | h
+        show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m (.psi0 π) c .zero))
+        rcases zero_le (kStart m (.psi0 π) c .zero) with e | h
         · rw [← e]
           exact Or.inl rfl
         · exact Or.inr (hU.good.2 _ _ WNF.zero hGF h hGK)
       obtain ⟨D, eD, hyD, -⟩ := H.form 0
-      have hHom : Homog ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) := by
+      have hHom : Homog ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) := by
         rw [eD]
         exact homog_of_principal (big_K_principal hRN.2 hd hyD)
       refine ⟨c, _, adj.hF, hx1F, hHom, hR0e ▸ h01, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R,
         hV ▸ Or.inl rfl, ?_⟩
       intro q hq
       have h1 := validR_lt hv1 hq
-      have e1 : kTow m pre (info R).seq (kStart m c .zero) 1 =
-          col (.K m) (oadd (ofSummands pre) ((info R).seq.big (kStart m c .zero))) 0 := rfl
+      have e1 : kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1 =
+          col (.K m) (oadd (ofSummands pre) ((info R).seq.big (kStart m (.psi0 π) c .zero))) 0 := rfl
       rw [← e1] at h1
-      show Lt q (oadd (ofSummands pre) (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1))))
-      have e2 : combine (.psi0 π) pre c .zero ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) =
-          oadd (ofSummands pre) (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)))
+      show Lt q (oadd (ofSummands pre) (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1))))
+      have e2 : combine (.psi0 π) pre c .zero ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) =
+          oadd (ofSummands pre) (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)))
             .zero) := rfl
       rw [e2, nsum_zero _ hkx] at h1
       exact h1

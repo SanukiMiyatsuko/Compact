@@ -361,7 +361,7 @@ def SeedLimRest6 : Prop :=
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) H R (info R).seq p .zero) →
     ¬ (∃ (pre rest : List Tm) (m : Nat) (Vp : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi .zero π Vp ∧
       mi π = .one ∧ Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (∃ (H rest : List Tm) (σ Vp : Tm), summands X = H ++ σ :: rest ∧ p = .Psi .zero π Vp ∧ mi π = .one ∧
@@ -375,7 +375,7 @@ def SeedLimRest6 : Prop :=
     ¬ (∃ (pre rest : List Tm) (m : Nat) (Vp : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi .zero π Vp ∧
       (∀ c, π ≠ .Om c) ∧ Lt (mi π) (.Psi .zero π Vp) ∧ Le X Vp ∧
       Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (∃ (H rest : List Tm) (σ Vp : Tm), summands X = H ++ σ :: rest ∧ p = .Psi .zero π Vp ∧
@@ -588,7 +588,7 @@ theorem lbi_seedlim_KGM {π X Vp ζ : Tm} {m : Nat} {pre rest : List Tm} (ht : W
     (hsumY : summands X = pre ++ .K m :: rest) (hVp : Le (oadd (ofSummands pre) (.K m)) Vp)
     (hfrH : ∀ f, f ∈ fr π (ofSummands pre) → Lt f (.Psi ζ π Vp)) (hlt : ltB (.K m) π = false)
     (hcan : canonK (.K m) (.psi0 π) pre (.K m) = true)
-    (hk0 : kStart m .zero (.Psi ζ π Vp) = .zero)
+    (hk0 : kStart m (.psi0 π) .zero (.Psi ζ π Vp) = .zero)
     (he : (info (.Psi .zero π X)).seq =
       .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi ζ π Vp) .zero)
     (hgtN : ∃ N, Lt (.Psi ζ π Vp) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) :
@@ -1174,7 +1174,7 @@ def SeedLimRest7 : Prop :=
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) H R (info R).seq p .zero) →
     ¬ (∃ (pre rest : List Tm) (m : Nat) (Vp : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi .zero π Vp ∧
       mi π = .one ∧ Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (∃ (H rest : List Tm) (σ Vp : Tm), summands X = H ++ σ :: rest ∧ p = .Psi .zero π Vp ∧ mi π = .one ∧
@@ -1188,7 +1188,7 @@ def SeedLimRest7 : Prop :=
     ¬ (∃ (pre rest : List Tm) (m : Nat) (Vp : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi .zero π Vp ∧
       (∀ c, π ≠ .Om c) ∧ Lt (mi π) (.Psi .zero π Vp) ∧ Le X Vp ∧
       Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (∃ (H rest : List Tm) (σ Vp : Tm), summands X = H ++ σ :: rest ∧ p = .Psi .zero π Vp ∧
@@ -1208,7 +1208,7 @@ def SeedLimRest7 : Prop :=
     ¬ (∃ (pre rest : List Tm) (m : Nat) (Vp ζ : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi ζ π Vp ∧
       Lt ζ π ∧ (∀ c, π ≠ .Om c) ∧ Lt (mi π) (.Psi ζ π Vp) ∧ Le X Vp ∧
       Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (∃ (H rest : List Tm) (σ Vp ζ : Tm), summands X = H ++ σ :: rest ∧ p = .Psi ζ π Vp ∧
@@ -1233,7 +1233,7 @@ theorem seedLimRest6_of (h : SeedLimRest7) : SeedLimRest6 := by
   by_cases hk'' : ∃ (pre rest : List Tm) (m : Nat) (Vp ζ : Tm), summands X = pre ++ .K m :: rest ∧ p = .Psi ζ π Vp ∧
       Lt ζ π ∧ (∀ c, π ≠ .Om c) ∧ Lt (mi π) (.Psi ζ π Vp) ∧ Le X Vp ∧
       Le (oadd (ofSummands pre) (.K m)) Vp ∧ (∀ f, f ∈ fr π (ofSummands pre) → Lt f p) ∧
-      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero p = .zero ∧
+      ltB (.K m) π = false ∧ canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero p = .zero ∧
       (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre (.K m) (info (.K m)).seq p .zero ∧
       ∃ N, Lt p ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))
   · obtain ⟨pre, rest, m, Vp, ζ, hsum, rfl, hζπ, hπ, hmiP, hXV, hVp, hfrH, hlt, hcan, hk0, hse, hgtN⟩ := hk''

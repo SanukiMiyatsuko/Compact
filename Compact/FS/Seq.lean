@@ -162,8 +162,24 @@ def maxCl (cl : Tm → Bool) (ub : Tm) : Tm → Option Tm
 /-- `t` の中の Ξ_m で閉じた節点の最大のもの。`Ξ_m(z)` の降下列は z を通るので、塔の始点にできる -/
 def maxXiClosed (m : Nat) (ub : Tm) : Tm → Option Tm := maxCl (closedPt m) ub
 
-/-- K の塔の始点：調整 `c`・種 `P` の中の Ξ_m で閉じた点の最大のもの -/
-def kStart (m : Nat) (c P : Tm) : Tm := (maxOpt (maxXiClosed m c c) (maxXiClosed m P P)).getD zero
+/-- 調整 `c`・種 `P` の中の Ξ_m で閉じた点の最大のもの -/
+def kStart0 (m : Nat) (c P : Tm) : Tm := (maxOpt (maxXiClosed m c c) (maxXiClosed m P P)).getD zero
+
+/-- 種の目標（`Ψ^ξ_ρ(a)` の `ρ`） -/
+def seedTgt : Tm → Tm
+  | Psi _ ρ _ => ρ
+  | t => t
+
+/-- K の塔の始点：調整 `c`・種 `P` の中の Ξ_m で閉じた点の最大のもの。ただしそれが種 `P` そのもの
+    （`P = Ψ^ξ_π(Y)` の目標 `π` が閉じている）で、`π` が生成子 `g` の目標でもあるなら、`π` にする。種は `π[0] < P < π` の
+    `π` への崩壊の途中にあり、`P` から始めた塔 `Ξ_m(pre ⊕ P)` は `π` を含む項に越えられる
+    （反例：`π = Ψ^1_{Ξ_1(K_1+1)}(K_1+Ω_1)`、`P = Ψ^0_π(K_1+K_1)`、`t = Ψ^0_π(K_1+K_1+1)` で
+    `t[1] = Ψ^0_π(K_1+Ξ_1(K_1+P))`、`u = Ψ^0_{Ξ_1(K_1+π)}(K_1+π+1)`、`b = Ψ^0_π(K_1+u+P)` は
+    `t[1] < b < t[2]`、`b[0] = Ψ^0_π(K_1+Ξ_1(K_1+π[0]+1)+P) < t[1]`） -/
+def kStart (m : Nat) (g : Gen) (c P : Tm) : Tm :=
+  match g.tgt? with
+  | some π => if kStart0 m c P == P && seedTgt P == π then π else kStart0 m c P
+  | none => kStart0 m c P
 
 /-- `σ` への崩壊の塔（上端 `T`）で閉じた点：`Ψ^z_σ(w)`（`w ≥ T`）と、その族を目標に持つ崩壊 -/
 def closedS (σ T : Tm) : Tm → Bool
@@ -245,7 +261,7 @@ def argOf (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P γ : T
     そうでなければ種を始点に入れ、値の帰還（`col` と値の大きい方）で進める -/
 def gam (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Nat → Tm
   | 0 =>
-    if canonK σ g pre R then (match σ with | K m => kStart m c P | _ => zero)
+    if canonK σ g pre R then (match σ with | K m => kStart m g c P | _ => zero)
     else if outsideMode τ σ g pre R then
       (match σ with
        | K _ => zero
@@ -338,7 +354,7 @@ def canonSecondValid (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD
   match r.dom with
   | .big (K m) =>
     !ltB (K m) ceil && canonK (K m) g pre R &&
-      validR τ (combine g pre k P (r.big (col (K m) (oadd (ofSummands pre) (r.big (kStart m k P))) 0)))
+      validR τ (combine g pre k P (r.big (col (K m) (oadd (ofSummands pre) (r.big (kStart m g k P))) 0)))
   | _ => false
 
 /-- 対角化の調整：目標の前線の中の、塔で閉じた点の最大のもの。目標の前線は `t` 未満で、

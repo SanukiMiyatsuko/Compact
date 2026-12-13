@@ -13,7 +13,7 @@ theorem lbi_seed_K2 {π X : Tm} {m : Nat} {pre rest : List Tm} (ht : WNF (.Psi .
     (hd : dom (.Psi .zero π X) = .omega) (hs : isSucc X = true) (hP : WNF (.Psi .zero π (pred X)))
     (hmi : mi π = .one) (hsumY : summands (pred X) = pre ++ .K m :: rest) (hlt : ltB (.K m) π = false)
     (hcan : canonK (.K m) (.psi0 π) pre (.K m) = true)
-    (hk0 : kStart m .zero (.Psi .zero π (pred X)) = .zero)
+    (hk0 : kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero)
     (he : (info (.Psi .zero π X)).seq =
       .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero)
     (hgtN : ∃ N, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) :
@@ -204,7 +204,7 @@ def SuccAppRest20 : Prop :=
     ¬ (mi π = .one ∧ dom R = .omega ∧ s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))) →
     ¬ (mi π = .one ∧ ∃ (σ : Tm) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧ dom R = .big σ ∧ IsTgt σ ∧
       Lt π σ ∧ R ≠ σ ∧ PSpine σ R ∧ Lt π (base σ) ∧
@@ -220,7 +220,7 @@ def SuccAppRest20 : Prop :=
       s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ ∃ (m : Nat) (rest : List Tm), R = .K m ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi ξ π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero (.Psi ξ π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
       ∃ N, Lt (.Psi ξ π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ IsTgt R ∧ R ≠ π ∧ ltB R π = false ∧
       (∀ rest, summands (pred X) = pre ++ R :: rest → ∀ s, s ∈ rest → ∀ w, w ∈ subs s → Lt w (base R)) ∧
@@ -241,11 +241,11 @@ def SuccAppRest20 : Prop :=
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) →
     ¬ (mi π = .one ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m .zero (.Psi .zero π (pred X)) = .zero ∧
+      kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m .zero (.Psi ξ π (pred X)) = .zero ∧
+      kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) →
     ¬ (mi π = .one ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧ dom R = .big (.K m) ∧
       kOld m pre R = true ∧ PSpine (.K m) R ∧ (∀ f, f ∈ fr (.K m) R → Lt f (.Xi m (succK m))) ∧
@@ -266,7 +266,7 @@ def SuccAppRest20 : Prop :=
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) →
     ¬ (∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∃ N, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     LadL s
 
@@ -275,7 +275,7 @@ theorem succAppRest19_of (h : SuccAppRest20) : SuccAppRest19 := by
     hn14 hn15 hn16 hn17 hn18 hn19 hn20
   by_cases hK : ∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∃ N, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))
   · obtain ⟨m, rest, rfl, hmi, hsumY, hse, hcan, hk0, hgt⟩ := hK
     have hξ0 : ξ = .zero := by

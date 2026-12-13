@@ -134,7 +134,7 @@ theorem arg_mkApp {ξ τ X P ceil t : Tm} {g : Gen} {pre rest : List Tm} {R : Tm
       rw [ltB_iff.mpr h'] at hlt
       cases hlt
   have hKC : ∀ {m : Nat} {c' : Tm}, AdjHyp τ R c' → ltB (.K m) ceil = false →
-      canonK (.K m) g pre R = true → BigInv R (.K m) r → KCanon m X pre rest R r (kStart m c' P) := by
+      canonK (.K m) g pre R = true → BigInv R (.K m) r → KCanon m X pre rest R r (kStart m g c' P) := by
     intro m c' adj' hlt hcan hB
     have hm : 1 ≤ m := hB.1.hσF.k
     obtain ⟨hGF, hGK, -⟩ := start_spec (c := c') (P := P) hm adj'.hF S.hPF

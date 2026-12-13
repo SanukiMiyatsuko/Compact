@@ -103,16 +103,16 @@ theorem plain_V_gen {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero)
         refine lt_of_gtY (WNF.succK hm) (wnf_oadd hpreF hRN.1) ?_
         rw [leB_iff] at h1
         simpa using h1
-      have H : KCanon m W pre [] R (info R).seq (kStart m c .zero) :=
+      have H : KCanon m W pre [] R (info R).seq (kStart m (.psi0 π) c .zero) :=
         ⟨hm, hWF, inC_mono_d hπ hKF (Or.inr hπK) hWF hw.psi.Ca, hsum', ⟨hU, hRG⟩, hT, hGF, hGK⟩
       have hx1F := H.x_F 1
-      have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) R :=
+      have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) R :=
         H.hxR (H.tower 1).1 (H.tower 1).2
-      have hkx : WNF (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1))) :=
+      have hkx : WNF (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1))) :=
         wnf_oadd adj.hF hx1F
       have hfirst : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq .zero c)).first =
           .Psi .zero π (oadd (ofSummands pre)
-            (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)))) := by
+            (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)))) := by
         have hdt : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq .zero c)).dom = .omega := by
           show (SeqD.app π (.psi0 π) pre R (info R).seq .zero c).dom = .omega
           simp only [SeqD.dom, hd, hlt]
@@ -130,11 +130,11 @@ theorem plain_V_gen {π W : Tm} (hw : WNF (.Psi .zero π W)) (hW0 : W ≠ .zero)
       · -- `R[0] ≤ R[γ_0] < R[γ_1]`
         have hR0e : fund R .zero = (info R).seq.big .zero := by
           rw [fund_zero_first hd0 hd1, first_of_big hd]
-        have h01 : Le ((info R).seq.big .zero) ((info R).seq.big (kTow m pre (info R).seq (kStart m c .zero) 1)) := by
+        have h01 : Le ((info R).seq.big .zero) ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c .zero) 1)) := by
           refine le_transY (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 (H.x_F 0) hx1F ?_
             (Or.inr (H.x_mono 0))
-          show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m c .zero))
-          rcases zero_le (kStart m c .zero) with e | h
+          show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m (.psi0 π) c .zero))
+          rcases zero_le (kStart m (.psi0 π) c .zero) with e | h
           · rw [← e]
             exact Or.inl rfl
           · exact Or.inr (hU.good.2 _ _ WNF.zero hGF h hGK)
@@ -197,14 +197,14 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
       refine lt_of_gtY (WNF.succK hm) (wnf_oadd hpreF hRN.1) ?_
       rw [leB_iff] at h1
       simpa using h1
-    have H : KCanon m X pre rest R (info R).seq (kStart m c P) :=
+    have H : KCanon m X pre rest R (info R).seq (kStart m (.psi0 π) c P) :=
       ⟨hm, hXF, inC_mono_d hπ hKF (Or.inr hπK) hXF ht.psi.Ca, hsum, ⟨hU, hRG⟩, hT, hGF, hGK⟩
     have hx1F := H.x_F 1
-    have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1)) R :=
+    have hx1R : Lt ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1)) R :=
       H.hxR (H.tower 1).1 (H.tower 1).2
     have hfirst : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq P c)).first =
         .Psi .zero π (oadd (ofSummands pre)
-          (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1)))
+          (nsum (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1)))
             (seedN π (.K m) (.psi0 π) pre R (info R).seq c P))) := by
       have hdt : (SeqD.shift (.app π (.psi0 π) pre R (info R).seq P c)).dom = .omega := by
         show (SeqD.app π (.psi0 π) pre R (info R).seq P c).dom = .omega
@@ -219,8 +219,8 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
       rw [fund_zero_first hd0 hd1, first_of_big hd]
     have hQ : seedN π (.K m) (.psi0 π) pre R (info R).seq c P = P ∨
         (seedN π (.K m) (.psi0 π) pre R (info R).seq c P = .zero ∧
-          Lt (fund R .zero) ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1)) ∧
-          ∃ H z, summands (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m c P) 1))) = H ++ [z] ∧
+          Lt (fund R .zero) ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1)) ∧
+          ∃ H z, summands (oadd c ((info R).seq.big (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1))) = H ++ [z] ∧
             Lt P z) := by
       by_cases hsP : seedN π (.K m) (.psi0 π) pre R (info R).seq c P = P
       · exact Or.inl hsP
@@ -229,20 +229,20 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
         rcases seedN_cases π (.K m) (.psi0 π) pre R (info R).seq c P with h | h
         · exact absurd h hsP
         · exact h
-      have hGP : kStart m c P = P := by
+      have hGP : kStart m (.psi0 π) c P = P := by
         have h := (seedN_eq_zero hsP).2
         rwa [gam_canon hcan 0] at h
-      have hPG : Le P (kStart m c P) := by rw [hGP]; exact Or.inl rfl
+      have hPG : Le P (kStart m (.psi0 π) c P) := by rw [hGP]; exact Or.inl rfl
       obtain ⟨h1F, h1K⟩ := H.tower 1
-      have hG1 : Lt (kStart m c P) (kTow m pre (info R).seq (kStart m c P) 1) := H.mono 0
-      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre (info R).seq (kStart m c P) 0
-      have hpr : isPrincipal (kTow m pre (info R).seq (kStart m c P) 1) = true := by rw [ha1]; rfl
-      have h0s : inC (kTow m pre (info R).seq (kStart m c P) 1) .zero
-          (kTow m pre (info R).seq (kStart m c P) 1) = false := by rw [ha1]; exact inC_self_xi _ _
+      have hG1 : Lt (kStart m (.psi0 π) c P) (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1) := H.mono 0
+      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre (info R).seq (kStart m (.psi0 π) c P) 0
+      have hpr : isPrincipal (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1) = true := by rw [ha1]; rfl
+      have h0s : inC (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1) .zero
+          (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1) = false := by rw [ha1]; exact inC_self_xi _ _
       obtain ⟨Hl, z, hsz, hηz⟩ := hU.tl _ h1F h1K hpr h0s
       obtain ⟨H', hsz'⟩ := tl_oadd_gen adj.hF hx1F hsz
       have hzF : WNF z := (summands_WNF _ hx1F z (by rw [hsz]; simp)).1
-      have h01 : Lt .zero (kTow m pre (info R).seq (kStart m c P) 1) :=
+      have h01 : Lt .zero (kTow m pre (info R).seq (kStart m (.psi0 π) c P) 1) :=
         lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) hG1
       refine ⟨hs0, ?_, H', z, hsz', ?_⟩
       · rw [hR0e]
@@ -251,8 +251,8 @@ theorem app_first_gen {π X P : Tm} {pre rest : List Tm} {R : Tm} {s : SeqD}
     refine ⟨c, _, _, hQ, hfirst, adj.hF, hx1F, ?_, oadd_lt_prin adj.hF hx1F hRN.2 adj.hR hx1R⟩
     rw [hR0e]
     refine le_transY (hU.good.1 .zero WNF.zero (zero_lt hreg.ne_zero)).1 (H.x_F 0) hx1F ?_ (Or.inr (H.x_mono 0))
-    show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m c P))
-    rcases zero_le (kStart m c P) with e | h
+    show Le ((info R).seq.big .zero) ((info R).seq.big (kStart m (.psi0 π) c P))
+    rcases zero_le (kStart m (.psi0 π) c P) with e | h
     · rw [← e]
       exact Or.inl rfl
     · exact Or.inr (hU.good.2 _ _ WNF.zero hGF h hGK)

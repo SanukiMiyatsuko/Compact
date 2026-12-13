@@ -215,16 +215,16 @@ theorem hone (H : KCanon m X pre rest R r G) : Lt .one R := by
 end KCanon
 
 /-- 正準な塔の内側の族 -/
-theorem KCanon.innerQ {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
+theorem KCanon.innerQ {m : Nat} {X P c E : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
     (H : KCanon m X pre rest R r G) (Q : Tm) (hc : WNF c) (hQ : WNF Q)
-    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
-    InnerQ P Q c pre R (fun n => r.big (kTow m pre r G n)) where
+    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC E g d = true → inC G g d = true) :
+    InnerQ P Q c pre R (fun n => r.big (kTow m pre r G n)) E where
   hx := H.x_F
   hxR n := H.hxR (H.tower n).1 (H.tower n).2
   mono := H.x_mono
   zero n := H.hB.1.pos _ (H.tower n).1 (H.tower n).2
   gap n := H.hB.2 _ (H.tower n).1 (H.tower n).2
-  ub g d n hg hd hRC hpre hcC hPC hor := by
+  ub g d n hg hd hRC hpre hcC hPC hor hEC := by
     by_cases hx0 : r.big (kTow m pre r G n) = .zero
     · simp only [hx0]
       exact inC_zero _ _
@@ -266,7 +266,7 @@ theorem KCanon.innerQ {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : 
     have hall : ∀ k, k ≤ n → inC (kTow m pre r G k) g d = true := by
       intro k
       induction k with
-      | zero => exact fun _ => hGC g d hd hcC hPC
+      | zero => exact fun _ => hGC g d hd hcC hPC hEC
       | succ k ih =>
         intro hk
         have hk' := ih (by omega)
@@ -293,10 +293,10 @@ theorem KCanon.innerQ {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : 
         exact inC_zero _ _
       · exact inC_of_oadd_right H.hpreF (H.hxF hγ hγK) h1
 
-theorem KCanon.inner {m : Nat} {X P c : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
+theorem KCanon.inner {m : Nat} {X P c E : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD} {G : Tm}
     (H : KCanon m X pre rest R r G) (hc : WNF c) (hP : WNF P)
-    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC G g d = true) :
-    Inner P c pre R (fun n => r.big (kTow m pre r G n)) :=
+    (hGC : ∀ g d, WNF d → inC c g d = true → inC P g d = true → inC E g d = true → inC G g d = true) :
+    InnerQ P P c pre R (fun n => r.big (kTow m pre r G n)) E :=
   H.innerQ P hc hP hGC
 
 /-- 塔を一段下る：`R[γ_{n+1}]` が `C(g, d)` に入れば `R[γ_n]` も入る -/
@@ -329,7 +329,7 @@ theorem outsideMode_psi {τ : Tm} {g : Gen} {ξ π : Tm} {m : Nat} {pre : List T
 /-- 正準な塔の添字 -/
 theorem gam_canon {τ c P : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
     (hc : canonK (.K m) g pre R = true) :
-    ∀ n, gam τ (.K m) g pre R r c P n = kTow m pre r (kStart m c P) n
+    ∀ n, gam τ (.K m) g pre R r c P n = kTow m pre r (kStart m g c P) n
   | 0 => by simp only [gam, hc, ↓reduceIte, kTow]
   | k + 1 => by
     have ih := gam_canon (τ := τ) (c := c) (P := P) (r := r) hc k
@@ -344,7 +344,7 @@ theorem argOf_canon {τ c P γ : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm
 
 /-- K の正準な塔で始点が `0` なら 0 番目は切らない -/
 theorem startCut_canon0 {τ c P : Tm} {g : Gen} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
-    (hc : canonK (.K m) g pre R = true) (hk0 : kStart m c P = .zero) :
+    (hc : canonK (.K m) g pre R = true) (hk0 : kStart m g c P = .zero) :
     startCut τ (.K m) g pre R r c P = false :=
   startCut_of_gam (by rw [gam_canon hc 0]; exact hk0)
 
@@ -369,7 +369,10 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands hX
   have hRF := (hN.1 R (List.mem_append_right _ List.mem_cons_self)).1
   have hpreF := wnf_ofSummands (nfl_append_left hN)
-  obtain ⟨hGF, hGK, hGC⟩ := start_spec hm adj.hF S.hPF
+  obtain ⟨hGF, hGK, hGC0⟩ := start_spec (gn := g) hm adj.hF S.hPF
+  have hGC : ∀ g' d, WNF d → inC c g' d = true → inC P g' d = true → inC π g' d = true →
+      inC (kStart m g c P) g' d = true := fun g' d hd hc hP hπ =>
+    hGC0 g' d hd hc hP fun π' e => by rw [hg.tgt] at e; cases e; exact hπ
   have hT : Lt (oadd (ofSummands pre) R) (succK m) := by
     rw [canonK_psi hg] at hcan
     have h1 : ¬ leB (succK m) (oadd (ofSummands pre) R) = true := by
@@ -380,15 +383,15 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
     refine lt_of_gtY (WNF.succK hm) (wnf_oadd hpreF hRF) ?_
     rw [leB_iff] at h1
     simpa using h1
-  have H : KCanon m X pre rest R r (kStart m c P) :=
+  have H : KCanon m X pre rest R r (kStart m g c P) :=
     ⟨hm, hX, inC_mono_d hP.piF hKF (Or.inr hπK) hX hP.Ca, hsum, hB, hT, hGF, hGK⟩
   have I := H.inner adj.hF S.hPF hGC
   have h0F := (hB.1.good.1 .zero WNF.zero (zero_lt (by intro e; cases e))).1
   have hV' : ∀ q, argR? π = some q →
-      Lt q (approx pre P (oadd c (r.big (kTow m pre r (kStart m c P) 0)))) := by
+      Lt q (approx pre P (oadd c (r.big (kTow m pre r (kStart m g c P) 0)))) := by
     intro q hq
-    show Lt q (approx pre P (oadd c (r.big (kStart m c P))))
-    by_cases hG0 : kStart m c P = .zero
+    show Lt q (approx pre P (oadd c (r.big (kStart m g c P))))
+    by_cases hG0 : kStart m g c P = .zero
     · rw [hG0]
       exact hV q hq
     · have h1 := hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK
@@ -399,9 +402,9 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
           (oadd_lt_oadd adj.hF h0F hxG h1))
   have hsc : ∀ n, startCut ceil (.K m) g pre R r c P = false ∨
       (n ≠ 0 ∧ seedN ceil (.K m) g pre R r c P = P) → (SeqD.app ceil g pre R r P c).nat n =
-      .Psi ξ π (approx pre P (oadd c (r.big (kTow m pre r (kStart m c P) n)))) := fun n hn => by
+      .Psi ξ π (approx pre P (oadd c (r.big (kTow m pre r (kStart m g c P) n)))) := fun n hn => by
     rw [app_nat_big hd hlt n hn, gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
-  by_cases hG0 : kStart m c P = .zero
+  by_cases hG0 : kStart m g c P = .zero
   · exact appPack_of_inner I ht hsum S adj hV' hI hξ fun n =>
       hsc n (Or.inl (startCut_of_gam (by rw [gam_canon hcan 0]; exact hG0)))
   -- 塔の始点が 0 でない：0 番目は始点を使わない素の近似
@@ -409,7 +412,7 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
   have hcut : startCut ceil (.K m) g pre R r c P = true := by
     unfold startCut
     rw [hcan, Bool.true_or, Bool.true_and, gam_canon hcan 0]
-    show (kStart m c P != .zero) = true
+    show (kStart m g c P != .zero) = true
     simp [hG0]
   have h0R := (hB.1.good.1 .zero WNF.zero hK0).2
   have hxG := (hB.1.good.1 _ hGF hGK).1
@@ -428,26 +431,26 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
       rcases seedN_cases ceil (.K m) g pre R r c P with h | h
       · exact absurd h hsP
       · exact h
-    have hGP : kStart m c P = P := by
+    have hGP : kStart m g c P = P := by
       have h := (seedN_eq_zero hsP).2
       rwa [gam_canon hcan 0] at h
     have hx1F := H.x_F 1
     obtain ⟨h1F, h1K⟩ := H.tower 1
-    have hG1 : Lt (kStart m c P) (kTow m pre r (kStart m c P) 1) := H.mono 0
+    have hG1 : Lt (kStart m g c P) (kTow m pre r (kStart m g c P) 1) := H.mono 0
     refine appPack_cut0 (H.innerQ .zero adj.hF WNF.zero hGC)
-      (H0.inner adj0.hF S.hPF fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV0 hI hξ ?_ ?_ ?_ ?_ ?_
+      (H0.inner adj0.hF S.hPF (E := .zero) fun _ _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV0 hI hξ ?_ ?_ ?_ ?_ ?_
     · -- 0 番目（種込み）< 1 番目：`R[γ_1]` の最後の加数 `z ≥ γ_1 > G = P`
-      have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m c P))) :=
+      have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m g c P))) :=
         oadd_lt_oadd adj.hF h0F hxG (hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK)
-      have h2 : Lt (oadd c (r.big (kStart m c P))) (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+      have h2 : Lt (oadd c (r.big (kStart m g c P))) (oadd c (r.big (kTow m pre r (kStart m g c P) 1))) :=
         oadd_lt_oadd adj.hF hxG hx1F (H.x_mono 0)
       have hmono0 : Lt (oadd (adjCut g pre P (r.big .zero) c) (r.big .zero))
-          (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+          (oadd c (r.big (kTow m pre r (kStart m g c P) 1))) :=
         lt_of_le_of_ltY (wnf_oadd adj0.hF h0F) (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hx1F) hle0
           (lt_transY (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) (wnf_oadd adj.hF hx1F) h1 h2)
-      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre r (kStart m c P) 0
-      have hpr : isPrincipal (kTow m pre r (kStart m c P) 1) = true := by rw [ha1]; rfl
-      have h0s : inC (kTow m pre r (kStart m c P) 1) .zero (kTow m pre r (kStart m c P) 1) = false := by
+      obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre r (kStart m g c P) 0
+      have hpr : isPrincipal (kTow m pre r (kStart m g c P) 1) = true := by rw [ha1]; rfl
+      have h0s : inC (kTow m pre r (kStart m g c P) 1) .zero (kTow m pre r (kStart m g c P) 1) = false := by
         rw [ha1]; exact inC_self_xi _ _
       obtain ⟨Hl, z, hs1, hηz⟩ := hB.1.tl _ h1F h1K hpr h0s
       obtain ⟨H', hs'⟩ := tl_oadd_gen adj.hF hx1F hs1
@@ -459,7 +462,7 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
         (summands_lt_prin S.hPF hzN.1 hzN.2 hGz) hmono0
     · -- 1 番目が `C(g, d)` に入るなら `R[0]` も入る
       intro g' d hg' hd h
-      have hpos : Lt .zero (kTow m pre r (kStart m c P) 1) :=
+      have hpos : Lt .zero (kTow m pre r (kStart m g c P) 1) :=
         lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) hG1
       exact hB.1.ub2 g' d .zero _ hg' hd WNF.zero h1F hpos h1K h (inC_zero _ _)
     · -- 1 番目が入るなら種（= 始点）も入る
@@ -472,19 +475,19 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
     · intro k
       rw [app_nat_bigS hd hlt (k + 1) (Or.inr (Nat.succ_ne_zero k)), hsz, gam_canon hcan, argOf_canon hcan,
         hg.comb, hg.ap]
-  refine appPack_cut I (H0.inner adj0.hF S.hPF fun _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV'
+  refine appPack_cut I (H0.inner adj0.hF S.hPF (E := .zero) fun _ _ _ _ _ _ => inC_zero _ _) ht hsum S adj adj0 hV'
     hV0 hI hξ ?_ ?_ ?_ fun k => hsc (k + 1) (Or.inr ⟨Nat.succ_ne_zero k, hsP⟩)
   · -- 0 番目は 1 番目未満：`c₀ + R[0] ≤ c + R[0] < c + R[G] < c + R[γ₁]`
-    have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m c P))) :=
+    have h1 : Lt (oadd c (r.big .zero)) (oadd c (r.big (kStart m g c P))) :=
       oadd_lt_oadd adj.hF h0F hxG (hB.1.good.2 .zero _ WNF.zero hGF (zero_lt hG0) hGK)
-    have h2 : Lt (oadd c (r.big (kStart m c P))) (oadd c (r.big (kTow m pre r (kStart m c P) 1))) :=
+    have h2 : Lt (oadd c (r.big (kStart m g c P))) (oadd c (r.big (kTow m pre r (kStart m g c P) 1))) :=
       oadd_lt_oadd adj.hF hxG (H.x_F 1) (H.x_mono 0)
     exact lt_of_le_of_ltY (wnf_oadd adj0.hF h0F) (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF (H.x_F 1)) hle0
       (lt_transY (wnf_oadd adj.hF h0F) (wnf_oadd adj.hF hxG) (wnf_oadd adj.hF (H.x_F 1)) h1 h2)
   · -- 1 番目が `C(g, d)` に入るなら `R[0]` も入る
     intro g' d hg' hd h
     obtain ⟨h1F, h1K⟩ := H.tower 1
-    have hpos : Lt .zero (kTow m pre r (kStart m c P) 1) :=
+    have hpos : Lt .zero (kTow m pre r (kStart m g c P) 1) :=
       lt_of_le_of_ltY WNF.zero hGF h1F (zero_le _) (H.mono 0)
     exact hB.1.ub2 g' d .zero _ hg' hd WNF.zero h1F hpos h1K h (inC_zero _ _)
   · rw [app_nat_cut hd hlt hcut, hg.comb, hg.ap]
@@ -494,7 +497,7 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
 theorem canonSecond_spec {τ ceil P k : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
     (h : canonSecondValid τ ceil g pre R r P k = true) :
     ∃ m, r.dom = .big (.K m) ∧ ltB (.K m) ceil = false ∧ canonK (.K m) g pre R = true ∧
-      validR τ (combine g pre k P (r.big (col (.K m) (oadd (ofSummands pre) (r.big (kStart m k P))) 0))) = true := by
+      validR τ (combine g pre k P (r.big (col (.K m) (oadd (ofSummands pre) (r.big (kStart m g k P))) 0))) = true := by
   unfold canonSecondValid at h
   split at h
   · rename_i m hd
@@ -565,7 +568,10 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
   have hπK' : Lt π (.K m) := hπK m hm fun h => by
     rw [ltB_iff.mpr h] at hlt
     cases hlt
-  obtain ⟨hGF, hGK, hGC⟩ := start_spec hm adj.hF S.hPF
+  obtain ⟨hGF, hGK, hGC0⟩ := start_spec (gn := g) hm adj.hF S.hPF
+  have hGC : ∀ g' d, WNF d → inC k g' d = true → inC P g' d = true → inC π g' d = true →
+      inC (kStart m g k P) g' d = true := fun g' d hd hc hP hπ =>
+    hGC0 g' d hd hc hP fun π' e => by rw [hg.tgt] at e; cases e; exact hπ
   have hT : Lt (oadd (ofSummands pre) R) (succK m) := by
     rw [canonK_psi hg] at hcan
     have h1 : ¬ leB (succK m) (oadd (ofSummands pre) R) = true := by
@@ -576,12 +582,12 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
     refine lt_of_gtY (WNF.succK hm) (wnf_oadd hpreF hRF) ?_
     rw [leB_iff] at h1
     simpa using h1
-  have H : KCanon m X pre rest R r (kStart m k P) :=
+  have H : KCanon m X pre rest R r (kStart m g k P) :=
     ⟨hm, hX, inC_mono_d hP.piF hKF (Or.inr hπK') hX hP.Ca, hsum, hB, hT, hGF, hGK⟩
   have I := (H.inner adj.hF S.hPF hGC).shift
   have hdt := app_dom_big_ge (P := P) (c := k) (g := g) (pre := pre) (R := R) hd hlt
   have hvP : ∀ q, argR? π = some q →
-      Lt q (approx pre P (oadd k (r.big (kTow m pre r (kStart m k P) (0 + 1))))) := fun q hq => by
+      Lt q (approx pre P (oadd k (r.big (kTow m pre r (kStart m g k P) (0 + 1))))) := fun q hq => by
     have := validR_lt' hv hq
     rwa [hg.comb] at this
   by_cases hsP : seedN ceil (.K m) g pre R r k P = P
@@ -595,7 +601,7 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
     rcases seedN_cases ceil (.K m) g pre R r k P with h | h
     · exact absurd h hsP
     · exact h
-  have hGP : kStart m k P = P := by
+  have hGP : kStart m g k P = P := by
     have h := (seedN_eq_zero hsP).2
     rwa [gam_canon hcan 0] at h
   have hP0 : P ≠ .zero := fun e => by
@@ -605,23 +611,23 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
   have hπF := hP.piF
   have hpreN : NFL pre := nfl_append_left hN
   have IQ := (H.innerQ .zero adj.hF WNF.zero hGC).shift
-  have hx1F : WNF (r.big (kTow m pre r (kStart m k P) 1)) := H.x_F 1
-  have hDF : WNF (oadd k (r.big (kTow m pre r (kStart m k P) 1))) := wnf_oadd adj.hF hx1F
+  have hx1F : WNF (r.big (kTow m pre r (kStart m g k P) 1)) := H.x_F 1
+  have hDF : WNF (oadd k (r.big (kTow m pre r (kStart m g k P) 1))) := wnf_oadd adj.hF hx1F
   -- 1 番目（ずらした 0 番目）は種がなくても有効：さもなくば目標の引数が塔を含み、種が `C(a, u)` に入る
   have hV1 : ∀ q, argR? π = some q →
-      Lt q (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) (0 + 1))))) := by
+      Lt q (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) (0 + 1))))) := by
     intro q hq
     have hqF := wnf_of_argR hπF hq
-    have hA1F : WNF (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) 1)))) :=
+    have hA1F : WNF (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) 1)))) :=
       wnf_oadd hpreF (wnf_nsum hDF WNF.zero)
     refine Classical.byContradiction fun hlt => ?_
     have hle := le_of_not_ltY hqF hA1F hlt
     have hqP := hvP q hq
     -- `D` の最後の加数 `z > P`
     obtain ⟨h1F, h1K⟩ := H.tower 1
-    obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre r (kStart m k P) 0
-    have hpr : isPrincipal (kTow m pre r (kStart m k P) 1) = true := by rw [ha1]; rfl
-    have h0s : inC (kTow m pre r (kStart m k P) 1) .zero (kTow m pre r (kStart m k P) 1) = false := by
+    obtain ⟨a1, ha1⟩ := kTow_succ_xi m pre r (kStart m g k P) 0
+    have hpr : isPrincipal (kTow m pre r (kStart m g k P) 1) = true := by rw [ha1]; rfl
+    have h0s : inC (kTow m pre r (kStart m g k P) 1) .zero (kTow m pre r (kStart m g k P) 1) = false := by
       rw [ha1]; exact inC_self_xi _ _
     obtain ⟨Hl, z, hs1, hηz⟩ := hB.1.tl _ h1F h1K hpr h0s
     obtain ⟨H', hs'⟩ := tl_oadd_gen adj.hF hx1F hs1
@@ -631,8 +637,8 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
       exact lt_of_lt_of_leY hGF h1F hzN.1 (H.mono 0) hηz
     have hPz := summands_lt_prin S.hPF hzN.1 hzN.2 hGz
     have hDN := nfl_summands hDF
-    have hmerge : merge (summands (oadd k (r.big (kTow m pre r (kStart m k P) 1)))) (summands P) =
-        summands (oadd k (r.big (kTow m pre r (kStart m k P) 1))) ++ summands P := by
+    have hmerge : merge (summands (oadd k (r.big (kTow m pre r (kStart m g k P) 1)))) (summands P) =
+        summands (oadd k (r.big (kTow m pre r (kStart m g k P) 1))) ++ summands P := by
       apply merge_of_ge
       intro w hw y hy
       have hwN := hDN.1 w hw
@@ -647,22 +653,22 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
         have := lt_of_lt_of_leY hyN.1 hzN.1 hwN.1 (hPz y hy) hzw
         unfold Lt at this
         rw [this]; decide)
-    have hD0 : nsum (oadd k (r.big (kTow m pre r (kStart m k P) 1))) .zero =
-        oadd k (r.big (kTow m pre r (kStart m k P) 1)) := nsum_zero _ hDF
-    obtain ⟨h₀, r₀, hD⟩ : ∃ h₀ r₀, summands (oadd k (r.big (kTow m pre r (kStart m k P) 1))) = h₀ :: r₀ := by
+    have hD0 : nsum (oadd k (r.big (kTow m pre r (kStart m g k P) 1))) .zero =
+        oadd k (r.big (kTow m pre r (kStart m g k P) 1)) := nsum_zero _ hDF
+    obtain ⟨h₀, r₀, hD⟩ : ∃ h₀ r₀, summands (oadd k (r.big (kTow m pre r (kStart m g k P) 1))) = h₀ :: r₀ := by
       rw [hs']
       cases H' with
       | nil => exact ⟨z, [], rfl⟩
       | cons x xs => exact ⟨x, xs ++ [z], rfl⟩
-    have hDP : summands (nsum (oadd k (r.big (kTow m pre r (kStart m k P) 1))) P) = h₀ :: (r₀ ++ summands P) := by
+    have hDP : summands (nsum (oadd k (r.big (kTow m pre r (kStart m g k P) 1))) P) = h₀ :: (r₀ ++ summands P) := by
       rw [summands_nsum hDF S.hPF, hmerge, hD]; rfl
     have hpp : ∀ s, s ∈ summands (ofSummands pre) → isPrincipal s = true :=
       fun s hs => ((nfl_summands hpreF).1 s hs).2
-    have hA1 : summands (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) 1)))) =
+    have hA1 : summands (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) 1)))) =
         (summands (ofSummands pre)).takeWhile (fun s => leB h₀ s) ++ h₀ :: r₀ := by
       unfold approx
       rw [hD0, summands_oadd hD hpp fun s hs => (hDN.1 s hs).2, hD]
-    have hAP : summands (approx pre P (oadd k (r.big (kTow m pre r (kStart m k P) 1)))) =
+    have hAP : summands (approx pre P (oadd k (r.big (kTow m pre r (kStart m g k P) 1)))) =
         ((summands (ofSummands pre)).takeWhile (fun s => leB h₀ s) ++ h₀ :: r₀) ++ summands P := by
       unfold approx
       have hNP := nfl_summands (wnf_nsum hDF S.hPF)
@@ -684,7 +690,7 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
     -- 目標の引数は `C(a, u)` に入るので、近似も入り、種も入る
     have hqC := argR_inCG hu hq
     have hauF : WNF a := hu.psi.aF
-    have hA1C : inC (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) 1)))) a
+    have hA1C : inC (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) 1)))) a
         (.Psi ξ' π a) = true := by
       rw [inC_iff_summands hA1F, hA1]
       intro w hw
@@ -698,7 +704,7 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
     exact Lt.irrefl _ (lt_of_lt_of_leY S.hPF hu S.hPF hPu huP)
   have F := fam_innerQ IQ ht hsum (seed_zero ht.psi.tgt.ne_zero hR0) S.hPF S.hPπ adj hV1 hI hξ
   have he : ∀ n, (SeqD.shift (.app ceil g pre R r P k)).nat n =
-      .Psi ξ π (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) (n + 1))))) := fun n => by
+      .Psi ξ π (approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) (n + 1))))) := fun n => by
     show (SeqD.app ceil g pre R r P k).nat (n + 1) = _
     rw [app_nat_bigS hd hlt (n + 1) (Or.inr (Nat.succ_ne_zero n)), hsz, gam_canon hcan, argOf_canon hcan,
       hg.comb, hg.ap]
@@ -711,11 +717,11 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
   rw [he n] at hyF ⊢
   have hAC : inC _ _ _ = true := inC_arg_of_k2 hyF fun w hw => FWOrder.k2 hyF w hw
   have hxnF := H.x_F (n + 1)
-  have hDnF : WNF (oadd k (r.big (kTow m pre r (kStart m k P) (n + 1)))) := wnf_oadd adj.hF hxnF
-  generalize hAe : approx pre .zero (oadd k (r.big (kTow m pre r (kStart m k P) (n + 1)))) = A at hyF hAC ⊢
-  have hAe' : A = oadd (ofSummands pre) (oadd k (r.big (kTow m pre r (kStart m k P) (n + 1)))) := by
+  have hDnF : WNF (oadd k (r.big (kTow m pre r (kStart m g k P) (n + 1)))) := wnf_oadd adj.hF hxnF
+  generalize hAe : approx pre .zero (oadd k (r.big (kTow m pre r (kStart m g k P) (n + 1)))) = A at hyF hAC ⊢
+  have hAe' : A = oadd (ofSummands pre) (oadd k (r.big (kTow m pre r (kStart m g k P) (n + 1)))) := by
     rw [← hAe]; unfold approx; rw [nsum_zero _ hDnF]
-  have hAC' : inC (oadd (ofSummands pre) (oadd k (r.big (kTow m pre r (kStart m k P) (n + 1))))) A
+  have hAC' : inC (oadd (ofSummands pre) (oadd k (r.big (kTow m pre r (kStart m g k P) (n + 1))))) A
       (.Psi ξ π A) = true := by rw [← hAe']; exact hAC
   have hxC := inC_of_oadd_right adj.hF hxnF (inC_of_oadd_right hpreF hDnF hAC')
   have hGC' := H.start_inC hyF.psi.aF hyF (n + 1) hxC
@@ -1063,7 +1069,7 @@ theorem inner (H : KOld m X c P pre rest R r) : Inner P c pre R (fun n => r.big 
   mono := H.x_mono
   zero n := H.hB.1.pos _ (H.tower n).1 (H.tower n).2
   gap n := H.hB.2 _ (H.tower n).1 (H.tower n).2
-  ub g d n hg hd hRC _ _ _ hor := by
+  ub g d n hg hd hRC _ _ _ hor _ := by
     have hxn := H.x_F n
     have hA := H.hAF hxn
     have h0 : Lt .zero g := by

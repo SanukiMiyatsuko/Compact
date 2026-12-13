@@ -522,10 +522,10 @@ theorem idx_nat_out {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : L
     rw [zero_oadd (hx n)]
   have h1 : ∀ n, inC (x n) Y τ = true := fun n =>
     I.ub Y τ n G.hYF hτF (G.parts G.hμ1).1 (G.parts G.hμ1).2 (inC_zero _ _)
-      (hPC G.hPτ hτF) (Or.inl G.hTY)
+      (hPC G.hPτ hτF) (Or.inl G.hTY) (inC_zero _ _)
   have h2 : ∀ n, inC (x n) (mi τ) τ = true := fun n =>
     I.ub _ τ n (WFY.WNF.mi hτF) hτF (G.parts G.hμ2).1
-      (G.parts G.hμ2).2 (inC_zero _ _) (hPC G.hPτ hτF) (Or.inl G.hTm)
+      (G.parts G.hμ2).2 (inC_zero _ _) (hPC G.hPτ hτF) (Or.inl G.hTm) (inC_zero _ _)
   have hnf : ∀ n, WNF (.Psi (approx pre P (x n)) τ Y) := fun n => G.nf (hx n) (I.hxR n) (h1 n) (h2 n)
   have hm : ∀ n, Lt (.Psi (approx pre P (x n)) τ Y) (.Psi (approx pre P (x (n + 1))) τ Y) := fun n =>
     G.lt2 (hx n) (hx (n + 1)) (I.hxR (n + 1)) (I.mono n) (hnf n) (hnf (n + 1)) fun h hp hP => by
@@ -547,7 +547,7 @@ theorem idx_nat_out {π X τ Y μ P : Tm} {T : Tm → Tm → Prop} {pre rest : L
   have hz : ∀ g d n, WNF g → WNF d → inC μ g d = true → Le Y g →
       inC P g d = true → inC (approx pre P (x n)) g d = true := fun g d n hg hd hμC hYg hP =>
     G.inC_A (hx n) (G.parts hμC).2 (I.ub g d n hg hd (G.parts hμC).1 (G.parts hμC).2
-      (inC_zero _ _) hP (Or.inl (le_transY G.hTF G.hYF hg G.hTY hYg))) hP
+      (inC_zero _ _) hP (Or.inl (le_transY G.hTF G.hYF hg G.hTY hYg)) (inC_zero _ _)) hP
   have hlt : ∀ n, Lt (s.nat n) π := fun n => by
     rw [he n]
     refine C.ltI _ (hnf n) (G.hAlt (hx n) (I.hxR n) G.hμF G.hTμ) fun g d h => ?_

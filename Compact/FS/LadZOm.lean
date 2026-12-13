@@ -513,10 +513,29 @@ theorem frCl_node (cl : Tm → Bool) (τ : Tm) : NodeOrZero (frCl cl τ) := by
   obtain ⟨e, -, rfl⟩ := List.mem_map.mp ho
   exact maxCl_node hG'
 
-theorem kStart_node (m : Nat) (c P : Tm) : NodeOrZero (kStart m c P) := by
-  unfold kStart
-  refine getD_node fun G hG => ?_
-  rcases maxOpt_cases hG with h | h <;> exact maxCl_node h
+theorem kStart_node (m : Nat) (c P : Tm) : NodeOrZero (kStart m g c P) := by
+  have h0 : ∀ G, maxOpt (maxXiClosed m c c) (maxXiClosed m P P) = some G → closedPt m G = true :=
+    fun G hG => by rcases maxOpt_cases hG with h | h <;> exact (maxCl_spec h).2.1
+  rcases kStart_cases m g c P with e | ⟨e0, -, e⟩
+  · rw [e]
+    unfold kStart0
+    exact getD_node fun G hG => closedPt_node (h0 G hG)
+  · rw [e]
+    unfold kStart0 at e0
+    cases hG : maxOpt (maxXiClosed m c c) (maxXiClosed m P P) with
+    | none =>
+      rw [hG] at e0
+      rw [← e0]
+      exact Or.inl rfl
+    | some G =>
+      rw [hG] at e0
+      have hc := h0 G hG
+      simp only [Option.getD_some] at e0
+      subst e0
+      cases G with
+      | Psi s ρ a => exact Or.inr (closedPt_node (x := ρ) (by simpa [closedPt] using hc))
+      | Xi n w => exact Or.inr (Or.inl ⟨n, w, rfl⟩)
+      | _ => simp [closedPt] at hc
 
 theorem kAdj_node (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) :
     NodeOrZero (kAdj τ ceil g pre R r) := by

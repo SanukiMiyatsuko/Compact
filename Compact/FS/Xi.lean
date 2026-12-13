@@ -47,7 +47,7 @@ theorem xi_nat_out {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {x 
   have hA0F : ∀ n, WNF (approx pre P (x n)) := fun n => wnf_oadd G.hpreF (wnf_nsum (hx n) G.hPF)
   have hCK : ∀ n, inC (x n) (xA c pre P (x n)) (.K m) = true := fun n =>
     G.hCx (hx n) (I.hxR n) (I.zero n) (I.gap n) fun hR hp =>
-      I.ub _ _ n (hA0F n) hKF hR hp (inC_zero _ _) hPK' (Or.inr (by rw [hA0]))
+      I.ub _ _ n (hA0F n) hKF hR hp (inC_zero _ _) hPK' (Or.inr (by rw [hA0])) (inC_zero _ _)
   have hnf : ∀ n, WNF (.Xi m (xA c pre P (x n))) := fun n =>
     G.nf (G.hA_ne hc0 (hx n)) (hx n) (I.hxR n) (hCK n)
   have hA0lt : ∀ n, Lt (approx pre P (x n)) (xA c pre P (x (n + 1))) := fun n =>
@@ -58,7 +58,7 @@ theorem xi_nat_out {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {x 
       I.ub2 _ _ n (G.hAF (hx (n + 1))) (hnf (n + 1)) h hp (inC_zero _ _) hP (by rw [hA0]; exact hA0lt n)
   have hρlt : ∀ n, Lt (.Xi m (xA c pre P (x n))) (.Xi m q) := fun n =>
     G.ltρ (hx n) (I.hxR n) (I.ub q _ n G.hqF hρ (G.qparts G.hqρ).1 (G.qparts G.hqρ).2 (inC_zero _ _) hPρ
-      (Or.inl G.hTq)) hPρ
+      (Or.inl G.hTq) (inC_zero _ _)) hPρ
   have L : NatL (.Xi m q) s := by
     refine ⟨fun n => ?_, fun n => ?_, fun g d n hg hd h => ?_⟩
     · rw [he n, he (n + 1)]
@@ -73,7 +73,7 @@ theorem xi_nat_out {π X q P c : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {x 
   have hz : ∀ g d n, WNF g → WNF d → inC q g d = true → Le q g → inC P g d = true →
       inC (xA c pre P (x n)) g d = true := fun g d n hg hd hqC hqg hP =>
     G.inC_A (hx n) (G.qparts hqC).2 (I.ub g d n hg hd (G.qparts hqC).1 (G.qparts hqC).2 (inC_zero _ _) hP
-      (Or.inl (le_transY G.hTF G.hqF hg G.hTq hqg))) hP
+      (Or.inl (le_transY G.hTF G.hqF hg G.hTq hqg)) (inC_zero _ _)) hP
   have hyC : ∀ g d n, WNF g → WNF d → inC q g d = true → Lt q g → inC P g d = true →
       inC (.Xi m (xA c pre P (x n))) g d = true := fun g d n hg hd h1 h2 hP =>
     inC_xi_iff.mpr (Or.inr ⟨hz g d n hg hd h1 (Or.inr h2) hP,

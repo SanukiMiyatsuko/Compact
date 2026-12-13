@@ -102,14 +102,15 @@ theorem adj_zero {c y R : Tm} (hc : WNF c) (hy : WNF y)
   · exact absurd h1 (not_lt_zero _)
 
 /-- 内側の族から近似の列の族 -/
-theorem appPack_of_inner {ξ π X P c : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
-    (I : Inner P c pre R x) (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
+theorem appPack_of_inner {ξ π X P c E : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm} {s : SeqD}
+    (I : InnerQ P P c pre R x E) (ht : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
     (S : SeedHyp π X P R) (adj : AdjHyp π R c)
     (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
     (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre))
-    (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (oadd c (x n)))) :
+    (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (oadd c (x n))))
+    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
-  have F := fam_inner I ht hsum S adj hV hI hξ
+  have F := fam_inner I ht hsum S adj hV hI hξ hE
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
   have hRF : WNF R := (hN.1 R (List.mem_append_right _ List.mem_cons_self)).1
   exact
@@ -138,8 +139,8 @@ theorem appPack_of_fam {ξ π X P : Tm} {pre rest : List Tm} {R : Tm} {y : Nat �
 
 /-- 0 番目だけ別の調整 `c₀` と別の内側の族 `x'` の 0 番目に差し替えた近似の列（塔の始点が 0 でない対角化）。
     1 番目以降は `c + x_n`、0 番目は `c₀ + x'_0` -/
-theorem appPack_cut {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x' : Nat → Tm} {s : SeqD}
-    (I : Inner P c pre R x) (I0 : Inner P c₀ pre R x') (ht : WNF (.Psi .zero π X))
+theorem appPack_cut {ξ π X P c c₀ E : Tm} {pre rest : List Tm} {R : Tm} {x x' : Nat → Tm} {s : SeqD}
+    (I : InnerQ P P c pre R x E) (I0 : Inner P c₀ pre R x') (ht : WNF (.Psi .zero π X))
     (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (adj : AdjHyp π R c)
     (adj0 : AdjHyp π R c₀)
     (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
@@ -148,9 +149,10 @@ theorem appPack_cut {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x' 
     (hmono : Lt (oadd c₀ (x' 0)) (oadd c (x 1)))
     (hstep : ∀ g d, WNF g → WNF d → inC (x 1) g d = true → inC (x' 0) g d = true)
     (he0 : s.nat 0 = .Psi ξ π (approx pre P (oadd c₀ (x' 0))))
-    (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre P (oadd c (x (k + 1))))) :
+    (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre P (oadd c (x (k + 1)))))
+    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
-  have F := fam_inner I ht hsum S adj hV hI hξ
+  have F := fam_inner I ht hsum S adj hV hI hξ hE
   have F0 := fam_inner I0 ht hsum S adj0 hV0 hI hξ
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
   have hRF : WNF R := (hN.1 R (List.mem_append_right _ List.mem_cons_self)).1
@@ -170,8 +172,8 @@ theorem appPack_cut {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x' 
 
 /-- 0 番目は種 `P` を足した `c₀ + x'_0`、1 番目以降は種を足さない `c + x_n` の近似の列
     （塔の始点が種以上で切る対角化） -/
-theorem appPack_cut0 {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x' : Nat → Tm} {s : SeqD}
-    (I : InnerQ P .zero c pre R x) (I0 : Inner P c₀ pre R x') (ht : WNF (.Psi .zero π X))
+theorem appPack_cut0 {ξ π X P c c₀ E : Tm} {pre rest : List Tm} {R : Tm} {x x' : Nat → Tm} {s : SeqD}
+    (I : InnerQ P .zero c pre R x E) (I0 : Inner P c₀ pre R x') (ht : WNF (.Psi .zero π X))
     (hsum : summands X = pre ++ R :: rest) (S : SeedHyp π X P R) (adj : AdjHyp π R c)
     (adj0 : AdjHyp π R c₀)
     (hV0 : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c₀ (x' 0))))
@@ -181,7 +183,8 @@ theorem appPack_cut0 {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x'
     (hstepP : ∀ g d, WNF g → WNF d → Le d π → inC (x 1) g d = true → inC π g d = true →
       inC (ofSummands pre) g d = true → Lt (approx pre P (oadd c₀ (x' 0))) g → inC P g d = true)
     (he0 : s.nat 0 = .Psi ξ π (approx pre P (oadd c₀ (x' 0))))
-    (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre .zero (oadd c (x (k + 1))))) :
+    (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre .zero (oadd c (x (k + 1)))))
+    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
   have F0 := fam_inner I0 ht hsum S adj0 hV0 hI hξ
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
@@ -202,7 +205,7 @@ theorem appPack_cut0 {ξ π X P c c₀ : Tm} {pre rest : List Tm} {R : Tm} {x x'
     exact lt_transY (wnf_of_argR ht.psi.piF hq) (wnf_oadd hpreF (wnf_nsum hy0F WNF.zero))
       (wnf_oadd hpreF (wnf_nsum hx1F WNF.zero)) h1 (approx_mono hpreF hy0F hx1F WNF.zero hmono)
   have F1 : AFamQ ξ π X P .zero pre rest R (fun n => oadd c (x (n + 1))) :=
-    fam_innerQ I.shift ht hsum (seed_zero ht.psi.tgt.ne_zero hR0) S.hPF S.hPπ adj hV1 hI hξ
+    fam_innerQ I.shift ht hsum (seed_zero ht.psi.tgt.ne_zero hR0) S.hPF S.hPπ adj hV1 hI hξ hE
   have A0 : Approx1 ξ π X .zero pre rest R (nsum (oadd c₀ (x' 0)) P) :=
     Approx1.absorb (x := oadd c₀ (x' 0)) (F0.A 0)
   have Fc := AFamQ.cons (x := fun n => oadd c (x n)) F1 A0 hmono
