@@ -278,9 +278,12 @@ theorem pass_canon {τ X c P : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r : 
     le_transY hKF H.hRF H.hTF H.hB.1.hσle (le_oadd_right H.hpreF H.hRF)
   refine Tw.tgt_pass hτF hτt hτK hrT hTs hT0 fun e he => ?_
   have heF := hτF.of_mem_subs (fr_spec he).1
-  exact tow_pass_K Tw hKT H.hGF (H.mono 0) e heF (lt_transY heF hτF hKF (fr_spec he).2 hτK)
-    (CF.mono (cf_front (fun _ h => closedPt_node h) hτF he hcF hPF hck) (start0_spec H.hm hcF hPF).1 H.hGF
-      (kStart0_le hPF))
+  refine tow_pass_K Tw hKT H.hGF (H.mono 0) e heF (lt_transY heF hτF hKF (fr_spec he).2 hτK) ?_
+  rcases kStart_cases m g c P with e' | ⟨-, -, e'⟩
+  · rw [e']
+    exact cf_front (fun _ h => closedPt_node h) hτF he hcF hPF hck
+  · rw [e']
+    exact cf_front_c (fun _ h => closedPt_node h) hτF he hcF hck
 
 /-- 種を外に足す型 -/
 theorem argS_out {t ξ τ σ X G P c ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} {r : SeqD}

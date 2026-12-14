@@ -387,6 +387,47 @@ theorem CF.tgt {cl : Tm → Bool} {G s k a : Tm} (h : CF cl G (.Psi s k a)) (hz 
     simp only [selfVis, Bool.or_eq_true, Bool.and_eq_true]
     exact Or.inr ⟨le_leB (Or.inr hwz), Or.inl (Or.inr hv)⟩
 
+/-- 調整の中の閉じた点の最大のもの（種を使わない始点）について `start_ge` と同じ -/
+theorem start_ge_c {cl : Tm → Bool} {k c : Tm} (hn : (∃ m a, k = .Xi m a) ∨ ∃ s p a, k = .Psi s p a)
+    (hkF : WNF k) (hk : cl k = true) (hcF : WNF c)
+    (hc : c = k ∨ ∃ d, WNF d ∧ c = oadd d k) :
+    Le k ((maxCl cl c c).getD .zero) := by
+  have hkp : isPrincipal k = true := by
+    rcases hn with ⟨m, a, rfl⟩ | ⟨s, p, a, rfl⟩ <;> rfl
+  have hmem : k ∈ summands c ∧ Le k c := by
+    rcases hc with rfl | ⟨d, hd, rfl⟩
+    · rw [summands_principal hkp]
+      exact ⟨List.mem_singleton.mpr rfl, Or.inl rfl⟩
+    · have hs := summands_principal hkp
+      have e1 := summands_oadd hs (nfl_principal (nfl_summands hd)) (nfl_principal (nfl_summands hkF))
+      rw [e1, hs]
+      exact ⟨List.mem_append_right _ (List.mem_singleton.mpr rfl), le_oadd_right hd hkF⟩
+  obtain ⟨G₁, hG₁, hl⟩ := maxCl_ge hn hkF hk (le_leB hmem.2) (selfVis_summand hn hmem.1) hcF
+    (mem_subs_of_mem_summands hmem.1)
+  rw [hG₁]
+  exact hl
+
+/-- 目標の前線の元は閉じた点が調整の中の閉じた点の最大のもの以下 -/
+theorem cf_front_c {cl : Tm → Bool} {π e c : Tm}
+    (hnode : ∀ x, cl x = true → (∃ m a, x = .Xi m a) ∨ ∃ s p a, x = .Psi s p a)
+    (hπ : WNF π) (he : e ∈ fr π π) (hcF : WNF c)
+    (hc : c = frCl cl π ∨ ∃ d, WNF d ∧ c = oadd d (frCl cl π)) :
+    CF cl ((maxCl cl c c).getD .zero) e := by
+  intro w hwF hcw hle hv
+  have heF := hπ.of_mem_subs (fr_spec he).1
+  obtain ⟨G', hG', hl⟩ := maxCl_ge (hnode w hcw) hwF hcw (le_leB hle) hv heF (selfVis_mem hv)
+  obtain ⟨e', he', hf, hl'⟩ := frCl_ge hπ he hG'
+  have he'F := hπ.of_mem_subs (fr_spec he').1
+  obtain ⟨h1, h2, -⟩ := maxCl_spec hf
+  have hxF := he'F.of_mem_subs h1
+  have h3 := start_ge_c (hnode _ h2) hxF h2 hcF hc
+  have hG'F := maxCl_wnf heF G' hG'
+  have hsF : WNF ((maxCl cl c c).getD .zero) := by
+    cases hm : maxCl cl c c with
+    | none => exact WNF.zero
+    | some x => exact maxCl_wnf hcF x hm
+  exact le_transY hwF hxF hsF (le_transY hwF hG'F hxF hl hl') h3
+
 /-- 目標の前線の元は閉じた点が始点以下 -/
 theorem cf_front {cl : Tm → Bool} {π e c P : Tm}
     (hnode : ∀ x, cl x = true → (∃ m a, x = .Xi m a) ∨ ∃ s p a, x = .Psi s p a)

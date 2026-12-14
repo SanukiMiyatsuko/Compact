@@ -371,8 +371,8 @@ theorem appPack_canon {ξ π X P c ceil : Tm} {g : Gen} {m : Nat} {pre rest : Li
   have hpreF := wnf_ofSummands (nfl_append_left hN)
   obtain ⟨hGF, hGK, hGC0⟩ := start_spec (gn := g) hm adj.hF S.hPF
   have hGC : ∀ g' d, WNF d → inC c g' d = true → inC P g' d = true → inC (chainTop π) g' d = true →
-      inC (kStart m g c P) g' d = true := fun g' d hd hc hP hπ =>
-    hGC0 g' d hd hc hP fun π' e => by rw [hg.tgt] at e; cases e; exact hπ
+      inC (kStart m g c P) g' d = true := fun g' d hd hc hP _ =>
+    hGC0 g' d hd hc hP
   have hT : Lt (oadd (ofSummands pre) R) (succK m) := by
     rw [canonK_psi hg] at hcan
     have h1 : ¬ leB (succK m) (oadd (ofSummands pre) R) = true := by
@@ -570,8 +570,8 @@ theorem appPack_shift {ξ π X P ceil k : Tm} {g : Gen} {pre rest : List Tm} {R 
     cases hlt
   obtain ⟨hGF, hGK, hGC0⟩ := start_spec (gn := g) hm adj.hF S.hPF
   have hGC : ∀ g' d, WNF d → inC k g' d = true → inC P g' d = true → inC (chainTop π) g' d = true →
-      inC (kStart m g k P) g' d = true := fun g' d hd hc hP hπ =>
-    hGC0 g' d hd hc hP fun π' e => by rw [hg.tgt] at e; cases e; exact hπ
+      inC (kStart m g k P) g' d = true := fun g' d hd hc hP _ =>
+    hGC0 g' d hd hc hP
   have hT : Lt (oadd (ofSummands pre) R) (succK m) := by
     rw [canonK_psi hg] at hcan
     have h1 : ¬ leB (succK m) (oadd (ofSummands pre) R) = true := by
