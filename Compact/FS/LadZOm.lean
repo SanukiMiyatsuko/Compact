@@ -532,10 +532,7 @@ theorem kStart_node (m : Nat) (c P : Tm) : NodeOrZero (kStart m g c P) := by
       have hc := h0 G hG
       simp only [Option.getD_some] at e0
       subst e0
-      cases G with
-      | Psi s ρ a => exact Or.inr (closedPt_node (x := ρ) (by simpa [closedPt] using hc))
-      | Xi n w => exact Or.inr (Or.inl ⟨n, w, rfl⟩)
-      | _ => simp [closedPt] at hc
+      exact Or.inr (closedPt_node (closedPt_chainTop hc))
 
 theorem kAdj_node (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) :
     NodeOrZero (kAdj τ ceil g pre R r) := by

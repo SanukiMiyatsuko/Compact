@@ -170,15 +170,31 @@ def seedTgt : Tm → Tm
   | Psi _ ρ _ => ρ
   | t => t
 
+/-- 目標の鎖の頂点：`Ψ^ξ_ρ(a)` なら `ρ` の鎖の頂点、それ以外は自分自身 -/
+def chainTop : Tm → Tm
+  | Psi _ ρ _ => chainTop ρ
+  | t => t
+
+theorem chainTop_mem_subs : ∀ x : Tm, chainTop x ∈ subs x
+  | Psi s ρ a => by
+    show chainTop ρ ∈ subs (Psi s ρ a)
+    simp only [subs, List.mem_cons, List.mem_append]
+    exact Or.inr (Or.inl (Or.inr (chainTop_mem_subs ρ)))
+  | zero | one | K _ | plus _ _ | Om _ | Xi _ _ => self_mem_subs _
+
 /-- K の塔の始点：調整 `c`・種 `P` の中の Ξ_m で閉じた点の最大のもの。ただしそれが種 `P` そのもの
-    （`P = Ψ^ξ_π(Y)` の目標 `π` が閉じている）で、`π` が生成子 `g` の目標でもあるなら、`π` にする。種は `π[0] < P < π` の
-    `π` への崩壊の途中にあり、`P` から始めた塔 `Ξ_m(pre ⊕ P)` は `π` を含む項に越えられる
+    （`P = Ψ^ξ_π(Y)` の目標 `π` が閉じている）で、`π` が生成子 `g` の目標でもあるなら、`π` の目標の鎖の頂点
+    （`π = Ψ_{ρ}(…)` なら `ρ` を辿った先の Ξ_m）にする。
+    種は `π[0] < P < π` の `π` への崩壊の途中にあり、`P` から始めた塔 `Ξ_m(pre ⊕ P)` は `π` を含む項に越えられる
     （反例：`π = Ψ^1_{Ξ_1(K_1+1)}(K_1+Ω_1)`、`P = Ψ^0_π(K_1+K_1)`、`t = Ψ^0_π(K_1+K_1+1)` で
     `t[1] = Ψ^0_π(K_1+Ξ_1(K_1+P))`、`u = Ψ^0_{Ξ_1(K_1+π)}(K_1+π+1)`、`b = Ψ^0_π(K_1+u+P)` は
-    `t[1] < b < t[2]`、`b[0] = Ψ^0_π(K_1+Ξ_1(K_1+π[0]+1)+P) < t[1]`） -/
+    `t[1] < b < t[2]`、`b[0] = Ψ^0_π(K_1+Ξ_1(K_1+π[0]+1)+P) < t[1]`）。
+    `π` から始めても、`π` の目標 `ρ = Ξ_1(K_1+1)` が塔の段の間に見える
+    （同じ `π`・`P`・`t` で `γ_1 = Ξ_1(K_1+π)`、`κ = Ξ_1(K_1+ρ)`、`w = Ψ^0_κ(K_1+ρ+1)`、`b = Ψ^0_π(K_1+w+P)` は
+    `t[1] < b ≤ t[2]`、`b[0] < t[1]`）ので、鎖の頂点から始める -/
 def kStart (m : Nat) (g : Gen) (c P : Tm) : Tm :=
   match g.tgt? with
-  | some π => if kStart0 m c P == P && seedTgt P == π then π else kStart0 m c P
+  | some π => if kStart0 m c P == P && seedTgt P == π then chainTop P else kStart0 m c P
   | none => kStart0 m c P
 
 /-- `σ` への崩壊の塔（上端 `T`）で閉じた点：`Ψ^z_σ(w)`（`w ≥ T`）と、その族を目標に持つ崩壊 -/

@@ -250,8 +250,8 @@ theorem tgtOK_kStart {S : Tm → Prop} (m : Nat) {g : Gen} {c P : Tm} (hg : GenO
   rcases kStart_cases m g c P with e | ⟨-, ht, e⟩
   · rw [e]
     exact tgtOK_maxOpt_getD (tgtOK_maxCl hc) (tgtOK_maxCl hP)
-  · rw [e]
-    exact (genOK_tgt hg ht).2
+  · rw [e, ← chainTop_seedTgt]
+    exact (genOK_tgt hg ht).2.sub (chainTop_mem_subs _)
 
 /-- 対角化の添字の目標 -/
 theorem tgtOK_gam {S : Tm → Prop} {τ σ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {c P : Tm}

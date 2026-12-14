@@ -108,7 +108,7 @@ theorem appPack_of_inner {ξ π X P c E : Tm} {pre rest : List Tm} {R : Tm} {x :
     (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
     (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre))
     (he : ∀ n, s.nat n = .Psi ξ π (approx pre P (oadd c (x n))))
-    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
+    (hE : E = .zero ∨ E = chainTop π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
   have F := fam_inner I ht hsum S adj hV hI hξ hE
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF
@@ -150,7 +150,7 @@ theorem appPack_cut {ξ π X P c c₀ E : Tm} {pre rest : List Tm} {R : Tm} {x x
     (hstep : ∀ g d, WNF g → WNF d → inC (x 1) g d = true → inC (x' 0) g d = true)
     (he0 : s.nat 0 = .Psi ξ π (approx pre P (oadd c₀ (x' 0))))
     (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre P (oadd c (x (k + 1)))))
-    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
+    (hE : E = .zero ∨ E = chainTop π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
   have F := fam_inner I ht hsum S adj hV hI hξ hE
   have F0 := fam_inner I0 ht hsum S adj0 hV0 hI hξ
@@ -184,7 +184,7 @@ theorem appPack_cut0 {ξ π X P c c₀ E : Tm} {pre rest : List Tm} {R : Tm} {x 
       inC (ofSummands pre) g d = true → Lt (approx pre P (oadd c₀ (x' 0))) g → inC P g d = true)
     (he0 : s.nat 0 = .Psi ξ π (approx pre P (oadd c₀ (x' 0))))
     (he : ∀ k, s.nat (k + 1) = .Psi ξ π (approx pre .zero (oadd c (x (k + 1)))))
-    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
+    (hE : E = .zero ∨ E = chainTop π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AppPack ξ π X P pre rest R s := by
   have F0 := fam_inner I0 ht hsum S adj0 hV0 hI hξ
   have hN : NFL (pre ++ R :: rest) := hsum ▸ nfl_summands ht.psi.aF

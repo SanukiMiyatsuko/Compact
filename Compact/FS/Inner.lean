@@ -100,13 +100,33 @@ theorem InnerQ.shift {P Q c E : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I
 theorem Inner.shift {P c : Tm} {pre : List Tm} {R : Tm} {x : Nat → Tm} (I : Inner P c pre R x) :
     Inner P c pre R (fun n => x (n + 1)) := InnerQ.shift I
 
+/-- 目標の鎖の頂点は自分以上 -/
+theorem le_chainTop : ∀ {x : Tm}, WNF x → Le x (chainTop x)
+  | .Psi s ρ a, h => by
+    have hρ := h.psi.piF
+    exact Or.inr (lt_of_lt_of_leY h hρ (WNF.of_mem_subs hρ (chainTop_mem_subs ρ)) (lt_psi_targetY h)
+      (le_chainTop hρ))
+  | .zero, _ | .one, _ | .K _, _ | .plus _ _, _ | .Om _, _ | .Xi _ _, _ => Or.inl rfl
+
+/-- `d ≤ π` で `π ∈ C(g, d)` なら、`π` の目標の鎖の頂点も `C(g, d)` に入る -/
+theorem inC_chainTop {g : Tm} : ∀ {π d : Tm}, WNF π → WNF d → Le d π → inC π g d = true →
+    inC (chainTop π) g d = true
+  | .Psi s ρ a, d, hπ, hd, hle, h => by
+    have hρ := hπ.psi.piF
+    rcases inC_psi_iff.mp h with h1 | ⟨h1, -, -, -⟩
+    · exact absurd h1 (not_lt_of_leY hd hπ hle)
+    · have hlt : Lt d ρ := lt_of_le_of_ltY hd hπ hρ hle (lt_psi_targetY hπ)
+      exact inC_chainTop (π := ρ) hρ hd (Or.inr hlt) h1
+  | .zero, _, _, _, _, h | .one, _, _, _, _, h | .K _, _, _, _, _, h | .plus _ _, _, _, _, _, h
+  | .Om _, _, _, _, _, h | .Xi _ _, _, _, _, _, h => h
+
 /-- 内側の族から近似の族へ（形の種 `Q`・成分の種 `P`） -/
 theorem fam_innerQ {ξ π X P Q c E : Tm} {pre rest : List Tm} {R : Tm} {x : Nat → Tm}
     (I : InnerQ P Q c pre R x E) (htπ : WNF (.Psi .zero π X)) (hsum : summands X = pre ++ R :: rest)
     (S : SeedHyp π X Q R) (hPF : WNF P) (hPπ : Lt P π) (adj : AdjHyp π R c)
     (hV : ∀ q, argR? π = some q → Lt q (approx pre Q (oadd c (x 0))))
     (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre))
-    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
+    (hE : E = .zero ∨ E = chainTop π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AFamQ ξ π X P Q pre rest R (fun n => oadd c (x n)) := by
   have hπF := htπ.psi.piF
   have hX := htπ.psi.aF
@@ -160,11 +180,12 @@ theorem fam_innerQ {ξ π X P Q c E : Tm} {pre rest : List Tm} {R : Tm} {x : Nat
             have hcA := adj.hU _ π hπF (Or.inl rfl) hπA
             exact inC_oadd adj.hF (hxF n) hcA
               (I.ub _ π n hA hπF hRA hpreA hcA hPπC (Or.inr rfl)
-                (by rcases hE with e | e <;> subst e <;> first | exact inC_zero _ _ | exact hπA)))
+                (by rcases hE with e | e <;> subst e <;> first | exact inC_zero _ _ |
+                  exact inC_chainTop hπF hπF (Or.inl rfl) hπA)))
           (hgap n) }
   · have hcC := adj.hU g d hd hle' hk
     exact inC_oadd adj.hF (hxF n) hcC (I.ub g d n hg hd hRC hpre hcC hP (Or.inl hgT)
-      (by rcases hE with e | e <;> subst e <;> first | exact inC_zero _ _ | exact hk))
+      (by rcases hE with e | e <;> subst e <;> first | exact inC_zero _ _ | exact inC_chainTop hπF hd hle' hk))
   · have hcC := adj.hU g d hd hle' hk
     exact inC_oadd adj.hF (hxF n) hcC
       (I.ub2 g d n hg hd (inC_of_oadd_right adj.hF (hxF (n + 1)) h) hpre hcC hP hlt)
@@ -175,7 +196,7 @@ theorem fam_inner {ξ π X P c E : Tm} {pre rest : List Tm} {R : Tm} {x : Nat �
     (S : SeedHyp π X P R) (adj : AdjHyp π R c)
     (hV : ∀ q, argR? π = some q → Lt q (approx pre P (oadd c (x 0))))
     (hI : IdxHyp ξ π X) (hξ : Le ξ (ofSummands pre))
-    (hE : E = .zero ∨ E = π := by first | exact Or.inl rfl | exact Or.inr rfl) :
+    (hE : E = .zero ∨ E = chainTop π := by first | exact Or.inl rfl | exact Or.inr rfl) :
     AFam ξ π X P pre rest R (fun n => oadd c (x n)) :=
   fam_innerQ I htπ hsum S S.hPF S.hPπ adj hV hI hξ hE
 

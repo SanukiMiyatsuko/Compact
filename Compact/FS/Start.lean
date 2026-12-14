@@ -137,10 +137,26 @@ theorem seedTgt_spec {m : Nat} (hm : 1 ≤ m) {P : Tm} (hP : WNF P) (hcl : close
   | Xi n w => exact ⟨hP, closedPt_lt hm hP hcl⟩
   | _ => simp [closedPt] at hcl
 
+/-- 閉じた点の目標の鎖の頂点は閉じている -/
+theorem closedPt_chainTop {m : Nat} : ∀ {P : Tm}, closedPt m P = true → closedPt m (chainTop P) = true
+  | .Psi _ ρ _, h => closedPt_chainTop (P := ρ) (by simpa [closedPt] using h)
+  | .zero, h | .one, h | .K _, h | .plus _ _, h | .Om _, h | .Xi _ _, h => h
+
+/-- 種の鎖の頂点は種の目標の鎖の頂点 -/
+theorem chainTop_seedTgt : ∀ P : Tm, chainTop (seedTgt P) = chainTop P
+  | .Psi _ _ _ | .zero | .one | .K _ | .plus _ _ | .Om _ | .Xi _ _ => rfl
+
+/-- 閉じた点の目標の鎖の頂点 -/
+theorem chainTop_spec {m : Nat} (hm : 1 ≤ m) {P : Tm} (hP : WNF P) (hcl : closedPt m P = true) :
+    WNF (chainTop P) ∧ Lt (chainTop P) (.K m) := by
+  have h := WNF.of_mem_subs hP (chainTop_mem_subs P)
+  exact ⟨h, closedPt_lt hm h (closedPt_chainTop hcl)⟩
+
 /-- 始点の性質 -/
 theorem start_spec {m : Nat} {gn : Gen} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (hP : WNF P) :
     WNF (kStart m gn c P) ∧ Lt (kStart m gn c P) (.K m) ∧
-      ∀ g d, WNF d → inC c g d = true → inC P g d = true → (∀ π, gn.tgt? = some π → inC π g d = true) →
+      ∀ g d, WNF d → inC c g d = true → inC P g d = true →
+        (∀ π, gn.tgt? = some π → inC (chainTop π) g d = true) →
         inC (kStart m gn c P) g d = true := by
   obtain ⟨h1, h2, h3, h4⟩ := start0_spec hm hc hP
   unfold kStart
@@ -150,16 +166,15 @@ theorem start_spec {m : Nat} {gn : Gen} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (
     by_cases e : kStart0 m c P = P ∧ seedTgt P = π
     · have eb : (kStart0 m c P == P && seedTgt P == π) = true := by simp [e.1, e.2]
       simp only [eb, ↓reduceIte]
-      refine ⟨?_, ?_, fun _ _ _ _ _ h => h π rfl⟩
+      refine ⟨?_, ?_, fun _ _ _ _ _ h => by rw [← chainTop_seedTgt, e.2]; exact h π rfl⟩
       all_goals
         by_cases h0 : kStart0 m c P = .zero
         · have hP0 : P = .zero := e.1 ▸ h0
-          rw [← e.2, hP0]
+          rw [hP0]
           first | exact WNF.zero | exact zero_lt (by intro e; cases e)
         · have hcl := h3 h0
           rw [e.1] at hcl
-          obtain ⟨hT1, hT2⟩ := seedTgt_spec hm hP hcl
-          rw [← e.2]
+          obtain ⟨hT1, hT2⟩ := chainTop_spec hm hP hcl
           first | exact hT1 | exact hT2
     · have eb : (kStart0 m c P == P && seedTgt P == π) = false := by
         simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
@@ -169,10 +184,10 @@ theorem start_spec {m : Nat} {gn : Gen} {c P : Tm} (hm : 1 ≤ m) (hc : WNF c) (
       simp only [eb, Bool.false_eq_true, ↓reduceIte]
       exact ⟨h1, h2, fun g d hd hcC hPC _ => h4 g d hd hcC hPC⟩
 
-/-- 始点は、閉じた点の最大のものか、生成子の目標（それが種の目標で、最大のものが種のとき） -/
+/-- 始点は、閉じた点の最大のものか、種の目標の鎖の頂点（種の目標が生成子の目標で、最大のものが種のとき） -/
 theorem kStart_cases (m : Nat) (gn : Gen) (c P : Tm) :
     kStart m gn c P = kStart0 m c P ∨
-      (kStart0 m c P = P ∧ gn.tgt? = some (seedTgt P) ∧ kStart m gn c P = seedTgt P) := by
+      (kStart0 m c P = P ∧ gn.tgt? = some (seedTgt P) ∧ kStart m gn c P = chainTop P) := by
   unfold kStart
   cases ht : gn.tgt? with
   | none => exact Or.inl rfl
@@ -180,7 +195,7 @@ theorem kStart_cases (m : Nat) (gn : Gen) (c P : Tm) :
     by_cases e : kStart0 m c P = P ∧ seedTgt P = π
     · have eb : (kStart0 m c P == P && seedTgt P == π) = true := by simp [e.1, e.2]
       simp only [eb, ↓reduceIte]
-      exact Or.inr ⟨e.1, by rw [e.2], e.2.symm⟩
+      exact Or.inr ⟨e.1, by rw [e.2], by simp⟩
     · have eb : (kStart0 m c P == P && seedTgt P == π) = false := by
         simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
         by_cases e1 : kStart0 m c P = P
@@ -195,9 +210,7 @@ theorem kStart0_le {m : Nat} {gn : Gen} {c P : Tm} (hP : WNF P) : Le (kStart0 m 
   · rw [e]
     exact Or.inl rfl
   · rw [e, e0]
-    cases P with
-    | Psi s ρ a => exact Or.inr (lt_psi_targetY hP)
-    | _ => exact Or.inl rfl
+    exact le_chainTop hP
 
 /-- 種も調整も 0 なら始点は 0（生成子の目標は 0 でない） -/
 theorem kStart_zero_zero {m : Nat} {gn : Gen} (h : ∀ π, gn.tgt? = some π → π ≠ .zero) :
