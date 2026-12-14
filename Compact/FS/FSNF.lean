@@ -346,8 +346,29 @@ theorem nf_omega_bachmann (hL1 : LadderOmega) (hL2 : LadderBig) (a b : NF) (n : 
     (fun n => nf_omega_lt a n hd) (fun n => nf_omega_mono a n hd) (fun x hx => nf_omega_cof a x hd hx)
     (hL1 a hd) n b h1 h2
 
+/-! ### ocf-mahlo と揃えるために足した公理
+
+`zero_least`・`big_dom_le`・`big_le_fund` はここで示す。`big_regular`・`big_cont` はまだ証明しておらず、
+仮定 `RegularHyp`・`ContHyp` として `fsNF`・`fsNFLB` に渡す。 -/
+
+theorem nf_zero_least (a : NF) : zeroNF ≤ a := (nf_le).mpr (zero_le a.1)
+
+theorem nf_big_dom_le (a σ : NF) (h : domNF a = .big σ) : σ ≤ a :=
+  Well_Order.le_of_strictMono_lt (fundNF a) σ a (fun ξ η h1 h2 => nf_big_mono a σ ξ η h h1 h2)
+    (fun ξ hξ => nf_big_lt a σ ξ h hξ)
+
+theorem nf_big_le_fund (a σ ξ : NF) (h : domNF a = .big σ) (hξ : ξ < σ) : ξ ≤ fundNF a ξ :=
+  Well_Order.le_of_strictMono (fundNF a) σ (fun ξ η h1 h2 => nf_big_mono a σ ξ η h h1 h2) ξ hξ
+
+/-- 共終数は正則（共終数の共終数は自分自身）。未証明 -/
+def RegularHyp : Prop := ∀ a σ : NF, domNF a = .big σ → domNF σ = .big σ
+
+/-- 極限の添字での連続性（基本列 `a[·]` は添字の正規関数）。未証明 -/
+def ContHyp : Prop := ∀ a σ ξ x : NF, domNF a = .big σ → ξ < σ → domNF ξ ≠ .zero → domNF ξ ≠ .one →
+  x < fundNF a ξ → ∃ η, η < ξ ∧ x < fundNF a η
+
 /-- 梯子があれば `NF` は基本列の公理を満たす -/
-def fsNF (hL1 : LadderOmega) (hL2 : LadderBig) : FS NF where
+def fsNF (hL1 : LadderOmega) (hL2 : LadderBig) (hR : RegularHyp) (hC : ContHyp) : FS NF where
   fund := fundNF
   dom := domNF
   Z := zeroNF
@@ -367,5 +388,10 @@ def fsNF (hL1 : LadderOmega) (hL2 : LadderBig) : FS NF where
   big_lt := nf_big_lt
   big_mono := nf_big_mono
   big_cof := nf_big_cof
+  zero_least := nf_zero_least
+  big_regular := hR
+  big_dom_le := nf_big_dom_le
+  big_le_fund := nf_big_le_fund
+  big_cont := hC
 
 end RTKA

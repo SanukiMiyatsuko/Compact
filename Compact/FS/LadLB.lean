@@ -136,7 +136,7 @@ theorem nf_omega_bachmannLB (hL : LadderLB) (a b : NF) (n : Nat)
   exact h
 
 /-- 不等式版の梯子があれば `NF` は基本列の公理を満たす（`big` 型の梯子は要らない） -/
-def fsNFLB (hL : LadderLB) : FS NF where
+def fsNFLB (hL : LadderLB) (hR : RegularHyp) (hC : ContHyp) : FS NF where
   fund := fundNF
   dom := domNF
   Z := zeroNF
@@ -156,5 +156,10 @@ def fsNFLB (hL : LadderLB) : FS NF where
   big_lt := nf_big_lt
   big_mono := nf_big_mono
   big_cof := nf_big_cof
+  zero_least := nf_zero_least
+  big_regular := hR
+  big_dom_le := nf_big_dom_le
+  big_le_fund := nf_big_le_fund
+  big_cont := hC
 
 end RTKA
