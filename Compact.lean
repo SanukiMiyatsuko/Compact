@@ -79,6 +79,7 @@ import Compact.FS.LadSeedK2
 import Compact.FS.LadFloorKsp
 import Compact.FS.LadFloorKsp2
 import Compact.FS.LadXiLev
+import Compact.FS.LadKStart
 import Compact.FS.LadKOldLad
 import Compact.FS.LadKOldLeaf
 import Compact.FS.LadSeedLimK
