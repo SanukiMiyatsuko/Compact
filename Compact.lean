@@ -100,4 +100,5 @@ import Compact.FS.LadVis
 import Compact.FS.LadKTow
 import Compact.FS.LadKTowSeed
 import Compact.FS.LadKTowLeaf
+import Compact.FS.LadKTowDiag
 import Compact.FS.NotNF
