@@ -97,4 +97,7 @@ import Compact.FS.LadIdxOmL
 import Compact.FS.LadMahloFam
 import Compact.FS.LadDeadSeed
 import Compact.FS.LadVis
+import Compact.FS.LadKTow
+import Compact.FS.LadKTowSeed
+import Compact.FS.LadKTowLeaf
 import Compact.FS.NotNF
