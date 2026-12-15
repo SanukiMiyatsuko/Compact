@@ -588,7 +588,7 @@ theorem lbi_diag_K {π X : Tm} {m : Nat} (ht : WNF (.Psi .zero π X)) (hd : dom 
           rw [hxs k] at this
           exact this
   -- 主列
-  have hk00 : kStart m (.psi0 π) .zero .zero = .zero :=
+  have hk00 : kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero .zero = .zero :=
     kStart_zero_zero fun _ e => by cases e; exact ht.psi.tgt.ne_zero
   have hnat' : ∀ n, (info (.Psi .zero π X)).seq.nat n =
       .Psi .zero π (oadd (ofSummands pre) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + i)))) := by

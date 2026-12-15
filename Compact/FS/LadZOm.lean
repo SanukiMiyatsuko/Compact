@@ -513,10 +513,10 @@ theorem frCl_node (cl : Tm → Bool) (τ : Tm) : NodeOrZero (frCl cl τ) := by
   obtain ⟨e, -, rfl⟩ := List.mem_map.mp ho
   exact maxCl_node hG'
 
-theorem kStart_node (m : Nat) (c P : Tm) : NodeOrZero (kStart m g c P) := by
-  have h0 : ∀ G, maxOpt (maxXiClosed m c c) (maxXiClosed m P P) = some G → closedPt m G = true :=
+theorem kStart_node (m : Nat) (T : Tm) (c P : Tm) : NodeOrZero (kStart m T g c P) := by
+  have h0 : ∀ G, maxOpt (maxXiClosed m T c c) (maxXiClosed m T P P) = some G → closedPt m T G = true :=
     fun G hG => by rcases maxOpt_cases hG with h | h <;> exact (maxCl_spec h).2.1
-  rcases kStart_cases m g c P with e | ⟨-, -, e⟩
+  rcases kStart_cases m T g c P with e | ⟨-, -, e⟩
   · rw [e]
     unfold kStart0
     exact getD_node fun G hG => closedPt_node (h0 G hG)
@@ -542,7 +542,7 @@ theorem gam0_ns {τ σ π : Tm} {pre : List Tm} {R : Tm} {r : SeqD} {k P : Tm} (
   by_cases h1 : canonK σ (.psi0 π) pre R = true
   · rw [ite_eq_left h1]
     cases σ with
-    | K m => exact (kStart_node m k P).ns
+    | K m => exact (kStart_node m _ k P).ns
     | _ => simp [canonK] at h1
   · rw [ite_eq_right h1]
     by_cases h2 : outsideMode τ σ (.psi0 π) pre R = true

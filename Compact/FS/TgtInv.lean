@@ -245,13 +245,13 @@ theorem genOK_tgt {S : Tm → Prop} {g : Gen} {τ : Tm} (hg : GenOK S g) (h : g.
   | xi m => simp [Gen.tgt?] at h
   | idx κ γ => simp [Gen.tgt?] at h
 
-theorem tgtOK_kStart {S : Tm → Prop} (m : Nat) {g : Gen} {c P : Tm} (hg : GenOK S g) (hc : TgtOK S c)
-    (hP : TgtOK S P) : TgtOK S (kStart m g c P) := by
-  rcases kStart_cases m g c P with e | ⟨-, -, e⟩
+theorem tgtOK_kStart {S : Tm → Prop} (m : Nat) {T : Tm} {g : Gen} {c P : Tm} (hg : GenOK S g) (hc : TgtOK S c)
+    (hP : TgtOK S P) : TgtOK S (kStart m T g c P) := by
+  rcases kStart_cases m T g c P with e | ⟨-, -, e⟩
   · rw [e]
     exact tgtOK_maxOpt_getD (tgtOK_maxCl hc) (tgtOK_maxCl hP)
   · rw [e]
-    cases h : maxXiClosed m c c with
+    cases h : maxXiClosed m T c c with
     | none => exact tgtOK_zero S
     | some G => exact (tgtOK_maxCl hc) G h
 

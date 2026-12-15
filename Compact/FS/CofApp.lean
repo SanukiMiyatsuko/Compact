@@ -232,7 +232,7 @@ theorem closedS_node {σ T : Tm} : ∀ {x : Tm}, closedS σ T x = true →
   | .zero, h | .one, h | .K _, h | .plus _ _, h | .Om _, h | .Xi _ _, h => by simp [closedS] at h
   | .Psi s p a, _ => Or.inr ⟨s, p, a, rfl⟩
 
-theorem closedPt_node {m : Nat} : ∀ {x : Tm}, closedPt m x = true →
+theorem closedPt_node {m : Nat} {T : Tm} : ∀ {x : Tm}, closedPt m T x = true →
     (∃ m a, x = .Xi m a) ∨ ∃ s p a, x = .Psi s p a
   | .zero, h | .one, h | .K _, h | .plus _ _, h | .Om _, h => by simp [closedPt] at h
   | .Xi n a, _ => Or.inl ⟨n, a, rfl⟩
@@ -265,13 +265,13 @@ theorem pass_out {τ σ X G c P : Tm} {pre rest : List Tm} {R : Tm} {r : SeqD}
 
 /-- 目標 `τ` を越える K の塔 -/
 theorem pass_canon {τ X c P : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r : SeqD}
-    (H : KCanon m X pre rest R r (kStart m g c P)) (hd : r.dom = .big (.K m)) (hRC : SeqC R r)
+    (H : KCanon m X pre rest R r (kStart m (oadd (ofSummands pre) R) g c P)) (hd : r.dom = .big (.K m)) (hRC : SeqC R r)
     (hτF : WNF τ) (hτt : IsTgt τ) (hτK : Lt τ (.K m))
     (hrT : ∀ q, argR? τ = some q → Lt q (oadd (ofSummands pre) R))
     (hTs : ¬ isSucc (oadd (ofSummands pre) R) = true) (hT0 : oadd (ofSummands pre) R ≠ .zero)
     (hcF : WNF c) (hPF : WNF P)
-    (hck : c = frCl (closedPt m) τ ∨ ∃ d, WNF d ∧ c = oadd d (frCl (closedPt m) τ)) :
-    ∃ N, Lt τ (kTow m pre r (kStart m g c P) (N + 1)) := by
+    (hck : c = frCl (closedPt m (oadd (ofSummands pre) R)) τ ∨ ∃ d, WNF d ∧ c = oadd d (frCl (closedPt m (oadd (ofSummands pre) R)) τ)) :
+    ∃ N, Lt τ (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) (N + 1)) := by
   have Tw := H.tow hd hRC
   have hKF := H.hKF
   have hKT : Le (.K m) (oadd (ofSummands pre) R) :=
@@ -279,7 +279,7 @@ theorem pass_canon {τ X c P : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} {r : 
   refine Tw.tgt_pass hτF hτt hτK hrT hTs hT0 fun e he => ?_
   have heF := hτF.of_mem_subs (fr_spec he).1
   refine tow_pass_K Tw hKT H.hGF (H.mono 0) e heF (lt_transY heF hτF hKF (fr_spec he).2 hτK) ?_
-  rcases kStart_cases m g c P with e' | ⟨-, -, e'⟩
+  rcases kStart_cases m (oadd (ofSummands pre) R) g c P with e' | ⟨-, -, e'⟩
   · rw [e']
     exact cf_front (fun _ h => closedPt_node h) hτF he hcF hPF hck
   · rw [e']
@@ -334,23 +334,23 @@ theorem argS_in {t ξ τ X P ceil : Tm} {g : Gen} {pre rest : List Tm} {R : Tm} 
 
 /-- 正準な K の塔 -/
 theorem argS_canon {t ξ τ X P c ceil : Tm} {g : Gen} {m d : Nat} {pre rest : List Tm} {R : Tm} {r : SeqD}
-    (hg : GenPsi g ξ τ) (H : KCanon m X pre rest R r (kStart m g c P)) (hd : r.dom = .big (.K m))
+    (hg : GenPsi g ξ τ) (H : KCanon m X pre rest R r (kStart m (oadd (ofSummands pre) R) g c P)) (hd : r.dom = .big (.K m))
     (hlt : ltB (.K m) ceil = false) (hcan : canonK (.K m) g pre R = true) (hRC : SeqC R r) (hc : WNF c) (hP : WNF P)
-    (htF : WNF t) (hpass : ∃ N, Le t (kTow m pre r (kStart m g c P) (N + 1))) {s : SeqD}
+    (htF : WNF t) (hpass : ∃ N, Le t (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) (N + 1))) {s : SeqD}
     (hs : ∀ n, s.nat n = (SeqD.app ceil g pre R r P c).nat (n + d)) :
     ArgS t (oadd (ofSummands pre) R) ξ τ s := by
   intro a N ha haT hC _
   obtain ⟨M, hM⟩ := hpass
   have Tw := H.tow hd hRC
   obtain ⟨n, hn⟩ := Tw.arg (N := M) ha haT (inC_mono_d htF (Tw.hγF M) hM ha hC)
-  have hxF : ∀ k, WNF (r.big (kTow m pre r (kStart m g c P) k)) := H.x_F
-  have hxm : Lt (oadd (ofSummands pre) (r.big (kTow m pre r (kStart m g c P) (n + 1))))
-      (oadd (ofSummands pre) (r.big (kTow m pre r (kStart m g c P) (max (n + 2) N + d)))) := by
+  have hxF : ∀ k, WNF (r.big (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) k)) := H.x_F
+  have hxm : Lt (oadd (ofSummands pre) (r.big (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) (n + 1))))
+      (oadd (ofSummands pre) (r.big (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) (max (n + 2) N + d)))) := by
     refine oadd_lt_oadd H.hpreF (hxF _) (hxF _) (H.x_lt ?_)
     omega
   have hS := wnf_seedN (τ := ceil) (σ := .K m) (g := g) (pre := pre) (R := R) (r := r) (c := c) hP
   refine ⟨max (n + 2) N, approx pre (seedN ceil (.K m) g pre R r c P)
-      (oadd c (r.big (kTow m pre r (kStart m g c P) (max (n + 2) N + d)))), Nat.le_max_right _ _, ?_, ?_⟩
+      (oadd c (r.big (kTow m pre r (kStart m (oadd (ofSummands pre) R) g c P) (max (n + 2) N + d)))), Nat.le_max_right _ _, ?_, ?_⟩
   · rw [hs, app_nat_bigS hd hlt (max (n + 2) N + d) (Or.inr (by have := Nat.le_max_left (n + 2) N; omega)),
       gam_canon hcan, argOf_canon hcan, hg.comb, hg.ap]
   · exact lt_of_lt_of_leY ha (wnf_oadd H.hpreF (hxF _)) (wnf_oadd H.hpreF (wnf_nsum (wnf_oadd hc (hxF _)) hS))

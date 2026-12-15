@@ -1484,7 +1484,7 @@ theorem lbi_diag_K_nonreg {π X : Tm} {m : Nat} (ht : WNF (.Psi .zero π X)) (hd
     exact (mem_fr_iff hXF).mpr ⟨s, by rw [hsum]; exact List.mem_append_left _ hs, hfs⟩
   have hRX : ∀ ρ f, f ∈ fr ρ R → f ∈ fr ρ X := fun ρ f hf => (mem_fr_iff hXF).mpr ⟨R, hRm, hf⟩
   have hLad := ktow_lbi_nonreg hXF hsum hRK hsp hXC hT
-  have hk00 : kStart m (.psi0 π) .zero .zero = .zero :=
+  have hk00 : kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero .zero = .zero :=
     kStart_zero_zero fun _ e => by cases e; exact ht.psi.tgt.ne_zero
   -- 主列
   have hnat' : ∀ n, (info (.Psi .zero π X)).seq.nat n =
@@ -1692,7 +1692,7 @@ theorem lbi_seed_K_nonreg {π X : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} (h
     (hd : dom (.Psi .zero π X) = .omega) (hs : isSucc X = true) (hP : WNF (.Psi .zero π (pred X)))
     (hmi : mi π = .one) (hsumY : summands (pred X) = pre ++ R :: rest) (hdR : dom R = .big (.K m))
     (hlt : ltB (.K m) π = false) (hcan : canonK (.K m) (.psi0 π) pre R = true) (hRK : R ≠ .K m)
-    (hsp : PSpine (.K m) R) (hk0 : kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero)
+    (hsp : PSpine (.K m) R) (hk0 : kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero)
     (he : (info (.Psi .zero π X)).seq =
       .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) :
     ∀ n, LBI ((info (.Psi .zero π X)).seq.nat n) ((info (.Psi .zero π X)).seq.nat (n + 1)) := by
@@ -1768,7 +1768,7 @@ theorem lbi_seedM_K_nonreg {π X ξ : Tm} {m : Nat} {pre rest : List Tm} {R : Tm
     (hξ0 : ξ ≠ .zero) (hmiξ : mi π = succT ξ) (hξπ : Lt ξ π) (hπ : ∀ c, π ≠ .Om c)
     (hsumY : summands (pred X) = pre ++ R :: rest) (hdR : dom R = .big (.K m))
     (hlt : ltB (.K m) π = false) (hcan : canonK (.K m) (.psi0 π) pre R = true) (hRK : R ≠ .K m)
-    (hsp : PSpine (.K m) R) (hk0 : kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero)
+    (hsp : PSpine (.K m) R) (hk0 : kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero)
     (he : (info (.Psi .zero π X)).seq =
       .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) :
     ∀ n, LBI ((info (.Psi .zero π X)).seq.nat n) ((info (.Psi .zero π X)).seq.nat (n + 1)) := by
@@ -1880,7 +1880,7 @@ def SuccAppRest17 : Prop :=
     ¬ (mi π = .one ∧ dom R = .omega ∧ s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))) →
     ¬ (mi π = .one ∧ ∃ (σ : Tm) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧ dom R = .big σ ∧ IsTgt σ ∧
       Lt π σ ∧ R ≠ σ ∧ PSpine σ R ∧ Lt π (base σ) ∧
@@ -1896,7 +1896,7 @@ def SuccAppRest17 : Prop :=
       s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ ∃ (m : Nat) (rest : List Tm), R = .K m ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi ξ π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
       ∃ N, Lt (.Psi ξ π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N))) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ IsTgt R ∧ R ≠ π ∧ ltB R π = false ∧
       (∀ rest, summands (pred X) = pre ++ R :: rest → ∀ s, s ∈ rest → ∀ w, w ∈ subs s → Lt w (base R)) ∧
@@ -1917,11 +1917,11 @@ def SuccAppRest17 : Prop :=
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) →
     ¬ (mi π = .one ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (mi π ≠ .one ∧ Lt ξ π ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
+      kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero) →
     LadL s
 
@@ -1930,7 +1930,7 @@ theorem succAppRest16_of (h : SuccAppRest17) : SuccAppRest16 := by
     hn14
   by_cases hc : mi π = .one ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero
   · obtain ⟨hmi, m, rest, hsumY, hdR, hcan, hRK, hksp, hk0, hse⟩ := hc
     have hξ0 : ξ = .zero := by
@@ -1958,7 +1958,7 @@ theorem succAppRest16_of (h : SuccAppRest17) : SuccAppRest16 := by
       cases hd
   by_cases hc' : mi π ≠ .one ∧ Lt ξ π ∧ ∃ (m : Nat) (rest : List Tm), summands (pred X) = pre ++ R :: rest ∧
       dom R = .big (.K m) ∧ canonK (.K m) (.psi0 π) pre R = true ∧ R ≠ .K m ∧ PSpine (.K m) R ∧
-      kStart m (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
+      kStart m (oadd (ofSummands pre) R) (.psi0 π) .zero (.Psi ξ π (pred X)) = .zero ∧
       s = .app π (.psi0 π) pre R (info R).seq (.Psi ξ π (pred X)) .zero
   · obtain ⟨hmi, hξπ, m, rest, hsumY, hdR, hcan, hRK, hksp, hk0, hse⟩ := hc'
     obtain ⟨hmiξ, hξ0, hπ, hy₁⟩ := seedM_facts ht hs hval hξ hmi

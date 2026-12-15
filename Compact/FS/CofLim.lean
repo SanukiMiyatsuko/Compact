@@ -79,7 +79,7 @@ theorem kAdj_out {τ ceil σ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
 
 theorem kAdj_canon {τ ceil : Tm} {m : Nat} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD}
     (hd : r.dom = .big (.K m)) (hlt : ltB (.K m) ceil = false) (hcan : canonK (.K m) g pre R = true) :
-    kAdj τ ceil g pre R r = frCl (closedPt m) τ := by
+    kAdj τ ceil g pre R r = frCl (closedPt m (oadd (ofSummands pre) R)) τ := by
   unfold kAdj
   rw [hd]
   simp [hlt, hcan]
@@ -134,7 +134,7 @@ theorem arg_mkApp {ξ τ X P ceil t : Tm} {g : Gen} {pre rest : List Tm} {R : Tm
       rw [ltB_iff.mpr h'] at hlt
       cases hlt
   have hKC : ∀ {m : Nat} {c' : Tm}, AdjHyp τ R c' → ltB (.K m) ceil = false →
-      canonK (.K m) g pre R = true → BigInv R (.K m) r → KCanon m X pre rest R r (kStart m g c' P) := by
+      canonK (.K m) g pre R = true → BigInv R (.K m) r → KCanon m X pre rest R r (kStart m (oadd (ofSummands pre) R) g c' P) := by
     intro m c' adj' hlt hcan hB
     have hm : 1 ≤ m := hB.1.hσF.k
     obtain ⟨hGF, hGK, -⟩ := start_spec (c := c') (P := P) hm adj'.hF S.hPF
@@ -152,7 +152,7 @@ theorem arg_mkApp {ξ τ X P ceil t : Tm} {g : Gen} {pre rest : List Tm} {R : Tm
   -- `K` の正準な塔
   have hcanon : ∀ {m : Nat} {d : Nat} {s' : SeqD} {c' : Tm}, AdjHyp τ R c' → r.dom = .big (.K m) →
       ltB (.K m) ceil = false → canonK (.K m) g pre R = true → BigInv R (.K m) r →
-      (c' = frCl (closedPt m) τ ∨ ∃ d, WNF d ∧ c' = oadd d (frCl (closedPt m) τ)) →
+      (c' = frCl (closedPt m (oadd (ofSummands pre) R)) τ ∨ ∃ d, WNF d ∧ c' = oadd d (frCl (closedPt m (oadd (ofSummands pre) R)) τ)) →
       (∀ q, argR? τ = some q → Lt q (oadd (ofSummands pre) R)) →
       (∀ n, s'.nat n = (SeqD.app ceil g pre R r P c').nat (n + d)) →
       ArgS t (oadd (ofSummands pre) R) ξ τ s' := by

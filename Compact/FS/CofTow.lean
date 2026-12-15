@@ -546,7 +546,7 @@ theorem tow_pass_tgt {σ T G : Tm} {γ A : Nat → Tm} (H : Tow σ T γ A) (hσt
 /-- 閉じた点が始点以下の `K_m` 未満の項は塔の中 -/
 theorem tow_pass_K {m : Nat} {T G : Tm} {γ A : Nat → Tm} (H : Tow (.K m) T γ A) (hKT : Le (.K m) T)
     (hGF : WNF G) (hG : Lt G (γ 0)) :
-    ∀ z, WNF z → Lt z (.K m) → CF (closedPt m) G z → ∃ n, Lt z (γ n) := by
+    ∀ z, WNF z → Lt z (.K m) → CF (closedPt m T) G z → ∃ n, Lt z (γ n) := by
   have hKF := (H.hC 0).hT
   have hm : 1 ≤ m := hKF.k
   have hAF := fun n => (H.hC n).hA
@@ -564,7 +564,7 @@ theorem tow_pass_K {m : Nat} {T G : Tm} {γ A : Nat → Tm} (H : Tow (.K m) T γ
       ⟨max N m + 1, (H.hC (max N m)).lt hz hzσ (fun w hw => lt_of_lt_of_leY (hparF w hw) (H.hγF N) (H.hγF _)
         (hN w hw trivial) (mono_le H.hγF H.mono (by omega))) fun a e =>
         lt_of_lt_of_leY (wnf_of_argR hz e) (hAF m) (hAF _) (h a e) (mono_le' hAF H.hAm (Nat.le_max_right _ _))⟩
-    have hclosed : closedPt m z = true → ∃ k, Lt z (γ k) := fun hc => by
+    have hclosed : closedPt m T z = true → ∃ k, Lt z (γ k) := fun hc => by
       have h1 := hCF _ hz hc (Or.inl rfl) (by
         cases z with
         | Xi j b => exact selfVis_self (Or.inl ⟨j, b, rfl⟩)
@@ -577,22 +577,22 @@ theorem tow_pass_K {m : Nat} {T G : Tm} {γ A : Nat → Tm} (H : Tow (.K m) T γ
       have hl : j ≤ m := (lt_K_iffY hz hm).mp hzσ
       by_cases hj' : j = m
       · subst hj'
-        by_cases hb : Lt b (.K j)
-        · obtain ⟨k, hk⟩ := H.harg b hz.xi.2.1 (lt_of_lt_of_leY hz.xi.2.1 hKF H.hTF hb hKT) hpar
+        by_cases hb : Lt b T
+        · obtain ⟨k, hk⟩ := H.harg b hz.xi.2.1 hb hpar
           exact hlt k fun a' e => by
             cases e
             exact hk
         · refine hclosed ?_
           simp only [closedPt, Bool.and_eq_true, beq_iff_eq]
-          exact ⟨trivial, le_leB (le_of_not_ltY hz.xi.2.1 hKF hb)⟩
+          exact ⟨trivial, le_leB (le_of_not_ltY hz.xi.2.1 H.hTF hb)⟩
       · have hK1 : Lt (.K j) (.K m) := (lt_K_iffY (WNF.K' hj) hm).mpr (by simp only [lev]; omega)
         have h1 : Lt (.K j) (γ 1) := (H.hC 0).coll _ (WNF.K' hj) (inC_K _ _ _) hK1
         exact ⟨1, lt_transY hz (WNF.K' hj) (H.hγF 1) ((lt_K_iffY hz hj).mpr (Nat.le_refl _)) h1⟩
     | Psi s k a =>
       have hP := hz.psi
-      by_cases hc : closedPt m k = true
+      by_cases hc : closedPt m T k = true
       · exact hclosed hc
-      · have hkc : closedPt m k = false := by simpa using hc
+      · have hkc : closedPt m T k = false := by simpa using hc
         have hl : lev (.Psi s k a) ≤ m := (lt_K_iffY hz hm).mp hzσ
         have hkK : Lt k (.K m) := (lt_K_iffY hP.piF hm).mpr hl
         have hs : k.size < (Tm.Psi s k a).size := by

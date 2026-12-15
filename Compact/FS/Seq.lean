@@ -132,10 +132,15 @@ def outsideMode (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) : Bool :=
   | K _, _ => false
   | _, _ => if σ = g.tgt?.getD τ then false else true
 
-/-- Ξ_m で閉じた点（それ未満の ξ の `Ξ_m(ξ)` は全てそれ未満）：`Ξ_m(w)`（`w ≥ K_m`）と、その族を目標に持つ崩壊 -/
-def closedPt (m : Nat) : Tm → Bool
-  | Xi m' w => m' == m && leB (K m) w
-  | Psi _ ρ _ => closedPt m ρ
+/-- 塔（底 `T = pre ⊕ R`、`T ≥ K_m`）で閉じた点：`Ξ_m(w)`（`w ≥ T`）と、その族を目標に持つ崩壊。
+    塔の段 `x ↦ Ξ_m(T ⊕ x)` の値はどれも `Ξ_m(w)`（`w ≥ T`）の形なので、それ未満の点から始めた塔は
+    それ未満にとどまる。`w ≥ K_m` だけでは足りない
+    （反例：`w = Ψ^0_{Ω_1}(1)`、`π = Ω_{Ξ_1(K_1+w)+2}`、`P = Ψ^0_π(K_1+K_1+Ξ_1(K_1))`、
+    `t = Ψ^0_π(K_1+K_1+Ξ_1(K_1)+1)` で、`Ξ_1(K_1+w)` から始めると `v = Ψ^0_{Ξ_1(K_1+Ω_1)}(K_1+Ω_1+1)`、
+    `u = Ψ^0_{Ξ_1(K_1+v)}(K_1+v+1)`、`b = Ψ^0_π(K_1+u+P)` が `t[1] < b < t[2]`、`b[0] < t[1]`） -/
+def closedPt (m : Nat) (T : Tm) : Tm → Bool
+  | Xi m' w => m' == m && leB T w
+  | Psi _ ρ _ => closedPt m T ρ
   | _ => false
 
 /-- `x` が `e` の中に、`x` 以上の節点だけを通って現れる（`d ≤ x` の `C(g, d)` に `e` が入れば `x` も入る） -/
@@ -160,10 +165,10 @@ def maxCl (cl : Tm → Bool) (ub : Tm) : Tm → Option Tm
   | _ => none
 
 /-- `t` の中の Ξ_m で閉じた節点の最大のもの。`Ξ_m(z)` の降下列は z を通るので、塔の始点にできる -/
-def maxXiClosed (m : Nat) (ub : Tm) : Tm → Option Tm := maxCl (closedPt m) ub
+def maxXiClosed (m : Nat) (T ub : Tm) : Tm → Option Tm := maxCl (closedPt m T) ub
 
 /-- 調整 `c`・種 `P` の中の Ξ_m で閉じた点の最大のもの -/
-def kStart0 (m : Nat) (c P : Tm) : Tm := (maxOpt (maxXiClosed m c c) (maxXiClosed m P P)).getD zero
+def kStart0 (m : Nat) (T c P : Tm) : Tm := (maxOpt (maxXiClosed m T c c) (maxXiClosed m T P P)).getD zero
 
 /-- 種の目標（`Ψ^ξ_ρ(a)` の `ρ`） -/
 def seedTgt : Tm → Tm
@@ -200,10 +205,10 @@ theorem chainTop_mem_subs : ∀ x : Tm, chainTop x ∈ subs x
     0 から始めると、調整に閉じた点があるとき塔が `π` に届かず列が共終でない
     （例：`a = Ψ^0_{Ξ_1(K_1+K_1)}(K_1+K_1+1)`、`π = Ψ^1_{Ξ_1(K_1+a)}(K_1+a+1)`、`P = Ψ^0_π(K_1+K_1)`、
     `t = Ψ^0_π(K_1+K_1+1)` で調整は `a`、`t[n] = Ψ^0_π(K_1+P+a+γ_n)` は `Ψ^0_π(K_1+Ξ_1(K_1+a)+P) < t` を越えない） -/
-def kStart (m : Nat) (g : Gen) (c P : Tm) : Tm :=
+def kStart (m : Nat) (T : Tm) (g : Gen) (c P : Tm) : Tm :=
   match g.tgt? with
-  | some π => if kStart0 m c P == P && seedTgt P == π then (maxXiClosed m c c).getD zero else kStart0 m c P
-  | none => kStart0 m c P
+  | some π => if kStart0 m T c P == P && seedTgt P == π then (maxXiClosed m T c c).getD zero else kStart0 m T c P
+  | none => kStart0 m T c P
 
 /-- `σ` への崩壊の塔（上端 `T`）で閉じた点：`Ψ^z_σ(w)`（`w ≥ T`）と、その族を目標に持つ崩壊 -/
 def closedS (σ T : Tm) : Tm → Bool
@@ -285,7 +290,7 @@ def argOf (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P γ : T
     そうでなければ種を始点に入れ、値の帰還（`col` と値の大きい方）で進める -/
 def gam (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Nat → Tm
   | 0 =>
-    if canonK σ g pre R then (match σ with | K m => kStart m g c P | _ => zero)
+    if canonK σ g pre R then (match σ with | K m => kStart m (oadd (ofSummands pre) R) g c P | _ => zero)
     else if outsideMode τ σ g pre R then
       (match σ with
        | K _ => zero
@@ -378,7 +383,7 @@ def canonSecondValid (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD
   match r.dom with
   | .big (K m) =>
     !ltB (K m) ceil && canonK (K m) g pre R &&
-      validR τ (combine g pre k P (r.big (col (K m) (oadd (ofSummands pre) (r.big (kStart m g k P))) 0)))
+      validR τ (combine g pre k P (r.big (col (K m) (oadd (ofSummands pre) (r.big (kStart m (oadd (ofSummands pre) R) g k P))) 0)))
   | _ => false
 
 /-- 対角化の調整：目標の前線の中の、塔で閉じた点の最大のもの。目標の前線は `t` 未満で、
@@ -386,7 +391,7 @@ def canonSecondValid (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD
 def kAdj (τ ceil : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) : Tm :=
   match r.dom with
   | .big (K m) =>
-    if !ltB (K m) ceil && canonK (K m) g pre R then frCl (closedPt m) τ else zero
+    if !ltB (K m) ceil && canonK (K m) g pre R then frCl (closedPt m (oadd (ofSummands pre) R)) τ else zero
   | .big σ =>
     if !ltB σ ceil && outsideMode ceil σ g pre R then
       frCl (closedS σ (oadd (ofSummands pre) R)) τ

@@ -336,7 +336,7 @@ theorem lbi_seed_K {π X : Tm} {m : Nat} {pre rest : List Tm} (ht : WNF (.Psi .z
     (hd : dom (.Psi .zero π X) = .omega) (hs : isSucc X = true) (hP : WNF (.Psi .zero π (pred X)))
     (hmi : mi π = .one) (hsumY : summands (pred X) = pre ++ .K m :: rest) (hlt : ltB (.K m) π = false)
     (hcan : canonK (.K m) (.psi0 π) pre (.K m) = true)
-    (hk0 : kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero)
+    (hk0 : kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero)
     (he : (info (.Psi .zero π X)).seq =
       .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero)
     (hgt : ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))) :
@@ -533,7 +533,7 @@ def SuccAppRest5 : Prop :=
     ¬ (mi π = .one ∧ dom R = .omega ∧ s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (∃ m, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ [.K m] ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))) →
     LadL s
 
@@ -541,7 +541,7 @@ theorem succAppRest4_of (h : SuccAppRest5) : SuccAppRest4 := by
   intro π X ξ pre R r s ht hs hval hξ hsp hC hm he hIH hn1 hn2 hn3 hn4
   by_cases hK : ∃ m, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ [.K m] ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))
   · obtain ⟨m, rfl, hmi, hsumY, hse, hcan, hk0, hgt⟩ := hK
     have hξ0 : ξ = .zero := by
@@ -591,7 +591,7 @@ def SuccAppRest6 : Prop :=
     ¬ (mi π = .one ∧ dom R = .omega ∧ s = .app π (.psi0 π) pre R (info R).seq (.Psi .zero π (pred X)) .zero) →
     ¬ (∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))) →
     LadL s
 
@@ -599,7 +599,7 @@ theorem succAppRest5_of (h : SuccAppRest6) : SuccAppRest5 := by
   intro π X ξ pre R r s ht hs hval hξ hsp hC hm he hIH hn1 hn2 hn3 hn4 _
   by_cases hK : ∃ m rest, R = .K m ∧ mi π = .one ∧ summands (pred X) = pre ++ .K m :: rest ∧
       s = .app π (.psi0 π) pre (.K m) (info (.K m)).seq (.Psi .zero π (pred X)) .zero ∧
-      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
+      canonK (.K m) (.psi0 π) pre (.K m) = true ∧ kStart m (oadd (ofSummands pre) (.K m)) (.psi0 π) .zero (.Psi .zero π (pred X)) = .zero ∧
       ∀ n, Lt (.Psi .zero π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero (n + 1)))
   · obtain ⟨m, rest, rfl, hmi, hsumY, hse, hcan, hk0, hgt⟩ := hK
     have hξ0 : ξ = .zero := by
