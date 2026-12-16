@@ -105,4 +105,5 @@ import Compact.FS.LadAdjT
 import Compact.FS.LadKTowDiagA
 import Compact.FS.LadSeedLo
 import Compact.FS.LadDeadIdx
+import Compact.FS.LadDeadXi
 import Compact.FS.NotNF
