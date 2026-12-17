@@ -388,4 +388,63 @@ theorem ladderLB_of_leaves83 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : Seed
     (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves82 hI hD hS hSA (succDeadRest9_of hFC hSD) hFSF hFSS hSI hFS hFL hFM
 
+/-- 葉：`FSeedCFloor` に `FSeedFloor2` と同じ仮定を足したもの -/
+def FSeedCFloor2 : Prop :=
+  ∀ π X ξ κ ζπ γ (pre rest : List Tm) w, WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega →
+    isSucc X = true → validR π (pred X) = true → SeedIdx π ξ → Lt (mi π) π →
+    FSeedCCase π X ξ κ ζπ γ pre rest w →
+    ∀ n, (∀ f, f ∈ fr κ (fsAc pre w (.Psi ξ π (pred X)) n) → Le f (.Psi ξ π (pred X))) → (.Psi ξ π (pred X)) ∈ fr κ (fsAc pre w (.Psi ξ π (pred X)) n) → WNF (.Psi .zero κ (fsAc pre w (.Psi ξ π (pred X)) n)) →
+      ∀ ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero → Le (fsAc pre w (.Psi ξ π (pred X)) n) c → Lt c (fsAc pre w (.Psi ξ π (pred X)) (n + 1)) → (∀ f, f ∈ fr κ c → Lt f (.Psi ξ π (pred X))) →
+      Lt (.Psi .zero κ (fsAc pre w (.Psi ξ π (pred X)) n)) (.Psi ζ κ c) →
+      ((∀ f, f ∈ fr (.Psi ζ κ c) (.Psi ζ κ c) → Lt f (.Psi ξ π (pred X))) ∨
+        ∃ p q, Le (.Psi ξ π (pred X)) p ∧ Le p q ∧ (fund (base (.Psi ζ κ c)) .zero) = (insertAtM κ (info κ).fam (.Psi ζ κ c) q c (info c).sums).first ∧
+          ¬ ∃ s e, (fund (base (.Psi ζ κ c)) .zero) = .Psi s κ e ∧ Le (fsAc pre w (.Psi ξ π (pred X)) n) e) →
+      Le (.Psi .zero κ (fsAc pre w (.Psi ξ π (pred X)) n)) (fund (base (.Psi ζ κ c)) .zero)
+
+theorem fSeedCFloor_of (h : FSeedCFloor2) : FSeedCFloor := by
+  intro π X ξ κ ζπ γ pre rest w ht hd hs hval hξ hμπ hC n hfrA hPm hyF ζ c hk hζ hAc hcA' hfrc hyk
+  have hAF := hyF.psi.aF
+  have hPF : WNF (.Psi ξ π (pred X)) := hAF.of_mem_subs (fr_spec hPm).1
+  have hb := wnf_base_psi hk hζ
+  obtain ⟨e0, hF0F, hseed⟩ := base_fund0 hk hζ
+  by_cases hsm : ∀ f, f ∈ fr (.Psi ζ κ c) (.Psi ζ κ c) → Lt f (.Psi ξ π (pred X))
+  · exact h π X ξ κ ζπ γ pre rest w ht hd hs hval hξ hμπ hC n hfrA hPm hyF ζ c hk hζ hAc hcA' hfrc hyk (Or.inl hsm)
+  have hex : ∃ f, f ∈ fr (.Psi ζ κ c) (.Psi ζ κ c) ∧ Le (.Psi ξ π (pred X)) f := Classical.byContradiction fun hn =>
+    hsm fun f hf => Classical.byContradiction fun hlt =>
+      hn ⟨f, hf, le_of_not_ltY (hk.of_mem_subs (fr_spec hf).1) hPF hlt⟩
+  obtain ⟨f, hf, hPf⟩ := hex
+  cases hm : maxL (frB (.Psi ζ κ c) (.Psi ζ κ c)) with
+  | none =>
+    have e := maxL_none hm
+    rw [frB_eq_fr] at e
+    rw [e] at hf
+    cases hf
+  | some p =>
+    obtain ⟨Sp, -, hle⟩ := maxL_frt hb hm
+    have hpF : WNF p := Sp.hF
+    have hPp : Le (.Psi ξ π (pred X)) p := le_transY hPF (hk.of_mem_subs (fr_spec hf).1) hpF hPf (hle f hf)
+    have hpF0 : Lt p (fund (base (.Psi ζ κ c)) .zero) := hseed p hm
+    have hfrF0 : ∀ g, g ∈ fr κ (fsAc pre w (.Psi ξ π (pred X)) n) → Lt g (fund (base (.Psi ζ κ c)) .zero) := fun g hg =>
+      lt_of_le_of_ltY (hAF.of_mem_subs (fr_spec hg).1) hpF hF0F
+        (le_transY (hAF.of_mem_subs (fr_spec hg).1) hPF hpF (hfrA g hg) hPp) hpF0
+    have key : ∀ s e, (fund (base (.Psi ζ κ c)) .zero) = .Psi s κ e → Le (fsAc pre w (.Psi ξ π (pred X)) n) e → Le (.Psi .zero κ (fsAc pre w (.Psi ξ π (pred X)) n)) (fund (base (.Psi ζ κ c)) .zero) := by
+      intro s e he hAe
+      rw [he] at hF0F hfrF0 ⊢
+      exact psi0_le_of_form hyF hF0F hAe hfrF0
+    rw [hm] at e0
+    rcases mahlo_first_cases κ (info κ).fam (.Psi ζ κ c) c (info c).sums ζ (info ζ).sums p with ⟨z, hz⟩ | ⟨q, hpq, heq⟩
+    · exact key z c (e0.trans hz) hAc
+    · by_cases hform : ∃ s e, (fund (base (.Psi ζ κ c)) .zero) = .Psi s κ e ∧ Le (fsAc pre w (.Psi ξ π (pred X)) n) e
+      · obtain ⟨s, e, he, hAe⟩ := hform
+        exact key s e he hAe
+      · refine h π X ξ κ ζπ γ pre rest w ht hd hs hval hξ hμπ hC n hfrA hPm hyF ζ c hk hζ hAc hcA' hfrc hyk
+          (Or.inr ⟨p, q, hPp, hpq, ?_, hform⟩)
+        rw [e0, heq]
+
+theorem ladderLB_of_leaves84 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hFC : FSeedCFloor2) (hFSF : FSeedFloor2)
+    (hFSS : FSeedFloorS) (hSI : SuccIdxRest14) (hFS : FloorXiSuccApp5)
+    (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves83 hI hD hS hSA hSD (fSeedCFloor_of hFC) hFSF hFSS hSI hFS hFL hFM
+
 end RTKA.Fund
