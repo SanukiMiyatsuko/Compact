@@ -106,4 +106,8 @@ import Compact.FS.LadKTowDiagA
 import Compact.FS.LadSeedLo
 import Compact.FS.LadDeadIdx
 import Compact.FS.LadDeadXi
+import Compact.FS.LadFSeed
+import Compact.FS.LadFSeed2
+import Compact.FS.LadFSeed3
+import Compact.FS.LadFSeed4
 import Compact.FS.NotNF
