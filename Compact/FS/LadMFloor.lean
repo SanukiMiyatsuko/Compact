@@ -397,7 +397,7 @@ theorem fmFloor_gt {ξ π Y κ A ζ c : Tm} (hP : WNF (.Psi ξ π Y)) (hl : lev 
 def FMFloorEq : Prop :=
   ∀ π X ξ κ ζπ γ R (pre : List Tm), WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega →
     isSucc X = true → validR π (pred X) = true → SeedIdx π ξ → Lt (mi π) π →
-    FMDeadCase π X ξ κ ζπ γ R pre →
+    FMDeadCase π X ξ κ ζπ γ R pre → SubLad (.Psi .zero π X) →
     ∀ n c, WNF (.Psi (.Psi ξ π (pred X)) κ c) →
       Lt (.Psi (.Psi ξ π (pred X)) κ (fmA pre R n)) (.Psi (.Psi ξ π (pred X)) κ c) →
       MinOver (.Psi (.Psi ξ π (pred X)) κ (fmA pre R n)) (.Psi (.Psi ξ π (pred X)) κ c) →
@@ -417,7 +417,7 @@ def FMFloorBig : Prop :=
       Le (.Psi (.Psi ξ π (pred X)) κ (fmA pre R n)) (fund (base (.Psi ζ κ c)) .zero)
 
 theorem fmDeadFloor_of (hEq : FMFloorEq) (hBig : FMFloorBig) : FMDeadFloor := by
-  intro π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC n ζ c hk hζ0 hyk hminT hc hcA'
+  intro π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC hIH n ζ c hk hζ0 hyk hminT hc hcA'
   have hC0 := hC
   obtain ⟨hπe, hsumγ, hdR, -, -, hRP, hκC, hγCY⟩ := hC
   obtain ⟨-, -, -, hP⟩ := seed_elem_facts ht hs hval hξ hμπ
@@ -537,7 +537,7 @@ theorem fmDeadFloor_of (hEq : FMFloorEq) (hBig : FMFloorBig) : FMDeadFloor := by
         rcases hc with h' | ⟨-, h'⟩
         · exact h'
         · exact absurd h' (Lt.irrefl _)
-      exact hEq π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC0 n c hk hyk hminT hAc' hcA' hTπ
+      exact hEq π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC0 hIH n c hk hyk hminT hAc' hcA' hTπ
     · exact fmFloor_gt hP hl hPκ hκC hy hyπ hfrA hfrκ hk hζ0 hyk hminT hAc hcY hfrc hTπ hgt
   · -- `T > π`
     have hTκ : Lt (.Psi ζ κ c) κ := lt_psi_targetY hk

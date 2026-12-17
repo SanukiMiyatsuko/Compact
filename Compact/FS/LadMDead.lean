@@ -131,7 +131,7 @@ def FMDeadCase (π X ξ κ ζπ γ R : Tm) (pre : List Tm) : Prop :=
 def FMDeadFloor : Prop :=
   ∀ π X ξ κ ζπ γ R (pre : List Tm), WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega →
     isSucc X = true → validR π (pred X) = true → SeedIdx π ξ → Lt (mi π) π →
-    FMDeadCase π X ξ κ ζπ γ R pre →
+    FMDeadCase π X ξ κ ζπ γ R pre → SubLad (.Psi .zero π X) →
     ∀ n ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero →
       Lt (.Psi (.Psi ξ π (pred X)) κ (fmA pre R n)) (.Psi ζ κ c) →
       MinOver (.Psi (.Psi ξ π (pred X)) κ (fmA pre R n)) (.Psi ζ κ c) →
@@ -141,7 +141,8 @@ def FMDeadFloor : Prop :=
 
 theorem lbi_fmdead (hF : FMDeadFloor) {π X ξ κ ζπ γ R : Tm} {pre : List Tm} (ht : WNF (.Psi .zero π X))
     (hd : dom (.Psi .zero π X) = .omega) (hs : isSucc X = true) (hval : validR π (pred X) = true)
-    (hξ : SeedIdx π ξ) (hμπ : Lt (mi π) π) (hC : FMDeadCase π X ξ κ ζπ γ R pre) :
+    (hξ : SeedIdx π ξ) (hμπ : Lt (mi π) π) (hC : FMDeadCase π X ξ κ ζπ γ R pre)
+    (hIH : SubLad (.Psi .zero π X)) :
     ∀ n, LBI ((info (.Psi .zero π X)).seq.nat n) ((info (.Psi .zero π X)).seq.nat (n + 1)) := by
   have hC0 := hC
   obtain ⟨hπe, hsumγ, hdR, hκO, he, hRP, hκC, hγCY⟩ := hC
@@ -240,7 +241,7 @@ theorem lbi_fmdead (hF : FMDeadFloor) {π X ξ κ ζπ γ R : Tm} {pre : List Tm
       inC_psi_iff.mpr (Or.inr ⟨hκC, inC_zero _ _, hVC, hVY⟩)
     exact coll_psiY hP _ hw hC h1
   exact lbi_mdead_core hP hκO hPκ hy hy' hA'Y hAA' hfrB hlow hR
-    fun ζ c hk hζ h1 h2 h3 h4 => hF π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC0 n ζ c hk hζ h1 h2 h3 h4
+    fun ζ c hk hζ h1 h2 h3 h4 => hF π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC0 hIH n ζ c hk hζ h1 h2 h3 h4
 
 
 /-- `SuccDeadRest8` から Mahlo 添字に種を持つ塞がった列を除いたもの -/
@@ -269,7 +270,7 @@ theorem succDeadRest8_of (hF : FMDeadFloor) (h : SuccDeadRest9) : SuccDeadRest8 
   by_cases hM : ∃ (κ ζπ γ R' : Tm) (pre' : List Tm), FMDeadCase π X ξ κ ζπ γ R' pre'
   · obtain ⟨κ, ζπ, γ, R', pre', hcase⟩ := hM
     refine ladL_of_nat fun hd n => ?_
-    exact lbi_fmdead hF ht hd hs hval hξ hμπ hcase n
+    exact lbi_fmdead hF ht hd hs hval hξ hμπ hcase hIH n
   · exact h π X ξ pre R r ht hs hval hξ hμπ hsp hm he hIH hc hK hX hC hS hB hM
 
 theorem ladderLB_of_leaves79 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)

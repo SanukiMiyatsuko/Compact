@@ -115,4 +115,5 @@ import Compact.FS.LadFSeedS
 import Compact.FS.LadFSeedB
 import Compact.FS.LadMDead
 import Compact.FS.LadMFloor
+import Compact.FS.LadMFloorEq
 import Compact.FS.NotNF
