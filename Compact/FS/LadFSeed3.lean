@@ -185,7 +185,10 @@ theorem lbi_fseed_K {π X ξ κ ζπ γ : Tm} {m : Nat} {pre rest : List Tm} (ht
       .app π (.psi0 κ) pre (.K m) (info (.K m)).seq (.Psi ξ π (pred X)) .zero)
     (hgtN : ∃ N, Lt (.Psi ξ π (pred X)) ((info (.K m)).seq.big (kTow m pre (info (.K m)).seq .zero N)))
     (hκC : inC κ (pred X) (.Psi ξ π (pred X)) = true)
-    (hFL : ∀ n ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero → Le (fsA m pre (.Psi ξ π (pred X)) n) c →
+    (hFL : ∀ n, (∀ f, f ∈ fr κ (fsA m pre (.Psi ξ π (pred X)) n) → Le f (.Psi ξ π (pred X))) →
+      (.Psi ξ π (pred X)) ∈ fr κ (fsA m pre (.Psi ξ π (pred X)) n) →
+      WNF (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) →
+      ∀ ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero → Le (fsA m pre (.Psi ξ π (pred X)) n) c →
       Lt c (fsA m pre (.Psi ξ π (pred X)) (n + 1)) → (∀ f, f ∈ fr κ c → Lt f (.Psi ξ π (pred X))) →
       Lt (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) (.Psi ζ κ c) →
       Le (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) (fund (base (.Psi ζ κ c)) .zero)) :
@@ -431,12 +434,12 @@ theorem lbi_fseed_K {π X ξ κ ζπ γ : Tm} {m : Nat} {pre rest : List Tm} (ht
       · exact Or.inr (hfrx k f hf)
       · rw [hfrP0, List.mem_singleton] at hf
         exact Or.inl hf
-  have hPy : Lt (.Psi ξ π (pred X)) (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) :=
-    FWOrder.k2 hyF _ (fr_oadd_of_right hpreF (hxP n) (fr_nsum_of_right (hxF n) hP
-      (mem_fr_self (Or.inr ⟨_, _, _, rfl⟩) hPκ)))
+  have hPm : (.Psi ξ π (pred X)) ∈ fr κ (fsA m pre (.Psi ξ π (pred X)) n) :=
+    fr_oadd_of_right hpreF (hxP n) (fr_nsum_of_right (hxF n) hP (mem_fr_self (Or.inr ⟨_, _, _, rfl⟩) hPκ))
+  have hPy : Lt (.Psi ξ π (pred X)) (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) := FWOrder.k2 hyF _ hPm
   have hAA' : Lt (fsA m pre (.Psi ξ π (pred X)) n) (fsA m pre (.Psi ξ π (pred X)) (n + 1)) :=
     oadd_lt_oadd hpreF (hxP n) (hxP (n + 1)) (nsum_lt_left (hxF n) (hxF (n + 1)) hP (H.x_mono n))
-  have hO := other_fseed hyF hy'F hAA' hPF (hfrA n) (hfrA (n + 1)) hPy (hFL n)
+  have hO := other_fseed hyF hy'F hAA' hPF (hfrA n) (hfrA (n + 1)) hPy (hFL n (hfrA n) hPm hyF)
   rw [hy, hy']
   exact lbi_fseed_gen hP hκF hκt rfl (Or.inr ⟨_, _, _, rfl⟩) hPκ (by intro e; cases e) hΩ hK hfrP0 hN
     (hxF n) (hxF (n + 1)) (hx0' n) (H.hxR (hγtF n) (hγK n)) (H.hxR (hγtF (n + 1)) (hγK (n + 1))) hPK hκK

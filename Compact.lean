@@ -110,4 +110,5 @@ import Compact.FS.LadFSeed
 import Compact.FS.LadFSeed2
 import Compact.FS.LadFSeed3
 import Compact.FS.LadFSeed4
+import Compact.FS.LadFSeed5
 import Compact.FS.NotNF

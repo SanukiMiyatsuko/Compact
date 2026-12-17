@@ -24,7 +24,10 @@ def FSeedFloor : Prop :=
   ∀ π X ξ κ ζπ γ (m : Nat) (pre rest : List Tm), WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega →
     isSucc X = true → validR π (pred X) = true → SeedIdx π ξ → Lt (mi π) π →
     FSeedCase π X ξ κ ζπ γ m pre rest →
-    ∀ n ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero → Le (fsA m pre (.Psi ξ π (pred X)) n) c →
+    ∀ n, (∀ f, f ∈ fr κ (fsA m pre (.Psi ξ π (pred X)) n) → Le f (.Psi ξ π (pred X))) →
+      (.Psi ξ π (pred X)) ∈ fr κ (fsA m pre (.Psi ξ π (pred X)) n) →
+      WNF (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) →
+      ∀ ζ c, WNF (.Psi ζ κ c) → ζ ≠ .zero → Le (fsA m pre (.Psi ξ π (pred X)) n) c →
       Lt c (fsA m pre (.Psi ξ π (pred X)) (n + 1)) → (∀ f, f ∈ fr κ c → Lt f (.Psi ξ π (pred X))) →
       Lt (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) (.Psi ζ κ c) →
       Le (.Psi .zero κ (fsA m pre (.Psi ξ π (pred X)) n)) (fund (base (.Psi ζ κ c)) .zero)
