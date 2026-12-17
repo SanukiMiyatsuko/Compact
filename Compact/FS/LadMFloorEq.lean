@@ -605,4 +605,55 @@ theorem ladderLB_of_leaves81 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : Seed
     (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves80 hI hD hS hSA hSD hFSF hFSS fmFloorEq_holds hFB hSI hFS hFL hFM
 
+/-- `FMFloorBig` は起きない：`mi π = ζπ < π < κ` から `ζ < κ`、`ζ < T` で `MinOver` から `ζ < y < π`、
+    よって `ζ ∈ C(ζπ, π)` -/
+theorem fmFloorBig_holds : FMFloorBig := by
+  intro π X ξ κ ζπ γ R pre ht hd hs hval hξ hμπ hC n ζ c hk hζ0 hyk hminT hc hcA' hπT hζζπ hζC
+  exfalso
+  obtain ⟨hπe, hsumγ, hdR, -, he, -, -, -⟩ := hC
+  have hπF := ht.psi.piF
+  have hπW : WNF (.Psi ζπ κ γ) := hπe ▸ hπF
+  have hκF := hπW.psi.piF
+  have hζπF := hπW.psi.xiF
+  have hζF := hk.psi.xiF
+  have hζππ : Lt ζπ π := by
+    have h := hμπ
+    rw [hπe] at h ⊢
+    exact h
+  have hπκ : Lt π κ := by rw [hπe]; exact lt_psi_targetY hπW
+  have hζκ : Lt ζ κ := lt_transY hζF hζπF hκF hζζπ (lt_transY hζπF hπF hκF hζππ hπκ)
+  have hζT : Lt ζ (.Psi ζ κ c) := idx_lt_psi hk hζκ
+  have hζy := hminT ζ (subs_psi_s (self_mem_subs ζ)) (ne_of_mem_comp (Or.inl (self_mem_subs ζ))) hζT
+  -- `y < π`
+  have hγF := hπW.psi.aF
+  have hN : NFL (pre ++ [R]) := hsumγ ▸ nfl_summands hγF
+  have hpreF := wnf_ofSummands (nfl_append_left hN)
+  have hRm : R ∈ summands γ := by
+    rw [hsumγ]; exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
+  have hRF : WNF R := hγF.of_mem_subs (mem_subs_of_mem_summands hRm)
+  have hRI := seqI_dom_nat hRF hdR
+  have hdr : ∀ σ, (info R).seq.dom ≠ .big σ := fun σ e => by
+    have hdR' : (info R).seq.dom = .omega := hdR
+    rw [hdR'] at e
+    cases e
+  have hI := seqI_dom_nat ht hd
+  have hyt := (hI.1.good n).2.1
+  have hyF := (hI.1.good n).1
+  rw [he, app_nat_of_not_big hdr] at hyt hyF
+  have hyπ := lt_transY hyF ht hπF hyt (lt_psi_targetY ht)
+  have hζπ' : Lt ζ π := lt_transY hζF hyF hπF (by
+    change Lt ζ (Tm.Psi (.Psi ξ π (pred X)) κ (oadd (ofSummands pre) (nsum (oadd .zero _) .zero)))
+    rw [zero_oadd ((hRI.1.good n).1), nsum_zero _ ((hRI.1.good n).1)]
+    exact hζy) hyπ
+  rw [WFY.inC_of_ltY _ hζF hπF hζπ'] at hζC
+  cases hζC
+
+theorem fmDeadFloor_holds : FMDeadFloor := fmDeadFloor_of fmFloorEq_holds fmFloorBig_holds
+
+theorem ladderLB_of_leaves82 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest9) (hFSF : FSeedFloor2) (hFSS : FSeedFloorS)
+    (hSI : SuccIdxRest14) (hFS : FloorXiSuccApp5)
+    (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves81 hI hD hS hSA hSD hFSF hFSS fmFloorBig_holds hSI hFS hFL hFM
+
 end RTKA.Fund
