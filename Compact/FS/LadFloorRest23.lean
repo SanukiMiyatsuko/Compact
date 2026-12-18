@@ -21,7 +21,7 @@ inductive GSpine (m : Nat) (p : Tm) : Tm → Prop
       (∀ k, (info (.Om c)).seq.nat k = .Om (sc (oadd (ofSummands H) ((info L).seq.nat k)))) →
       dom L = .omega → GSpine m p L → GSpine m p (.Om c)
 
-/-- 葉：前線から落ちる種への背骨 -/
+/-- 葉：前線から落ちる種への背骨。注意：この葉は偽（反例は `LadFloorRest25` の冒頭）。この経路は使わず、`LostFr` を使う -/
 def LostSpine : Prop :=
   ∀ (m : Nat) (R p : Tm), 1 ≤ m → WNF R → isPrincipal R = true → dom R = .omega →
     p ∈ fr (.K m) R → p ≠ R → Lt p (fund R .zero) → p ∉ fr (.K m) (fund R .zero) →
