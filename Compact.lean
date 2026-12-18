@@ -140,4 +140,5 @@ import Compact.FS.LadFloorRest20
 import Compact.FS.LadFloorRest21
 import Compact.FS.LadFloorRest22
 import Compact.FS.LadFloorRest23
+import Compact.FS.LadFloorRest24
 import Compact.FS.NotNF

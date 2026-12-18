@@ -4,7 +4,7 @@ import Compact.FS.LadFloorRest22
 
 `R` の前線の元 `p` が `R[0]` の前線から「落ちる」（`p < R[0]`、`p ∉ fr(R[0])`、`R[0] ≥ K_m`）なら、
 `R` は `p` への `Ω` の段も許す背骨 `GSpine`（`Ψ_0(π, H ⊕ L)` で `R[k] = Ψ_0(π, H ⊕ L[k])`、
-または `Ω_c`（`c = H ⊕ L`）で `R[k] = Ω_{H ⊕ L[k] + 1}`、`L` がまた背骨）である、というのが葉。
+または `Ω_c`（`c = H ⊕ L`、`K_m` 未満でもよい）で `R[k] = Ω_{H ⊕ L[k] + 1}`、`L` がまた背骨）である、というのが葉。
 約 88 万個の項の検査で例外はない。背骨なら列の五つの性質が出て、`floorBSeed_core` で場合 B が閉じる。 -/
 
 namespace RTKA.Fund
@@ -19,7 +19,7 @@ inductive GSpine (m : Nat) (p : Tm) : Tm → Prop
       dom L = .omega → ¬ Lt (.Psi .zero π X) (.K m) → GSpine m p L → GSpine m p (.Psi .zero π X)
   | om {c L : Tm} {H : List Tm} : summands c = H ++ [L] →
       (∀ k, (info (.Om c)).seq.nat k = .Om (sc (oadd (ofSummands H) ((info L).seq.nat k)))) →
-      dom L = .omega → ¬ Lt (.Om c) (.K m) → GSpine m p L → GSpine m p (.Om c)
+      dom L = .omega → GSpine m p L → GSpine m p (.Om c)
 
 /-- 葉：前線から落ちる種への背骨 -/
 def LostSpine : Prop :=
@@ -31,7 +31,7 @@ theorem gspine_dom {m : Nat} {p R : Tm} (h : GSpine m p R) (hd : dom R = .omega)
   induction h with
   | base => exact hd
   | psi _ _ hL _ _ ih => exact ih hL
-  | om _ _ hL _ _ ih => exact ih hL
+  | om _ _ hL _ ih => exact ih hL
 
 /-- 先頭の加数の列 `H` が `L[0]` の先頭以上なら残る -/
 theorem keep_of_last {X L : Tm} {H : List Tm} (hXF : WNF X) (hX : summands X = H ++ [L]) (hLF : WNF L)
@@ -101,7 +101,7 @@ theorem gspine_fr {m : Nat} (hm : 1 ≤ m) {p R : Tm} (h : GSpine m p R) (hRF : 
         · exact Or.inl ⟨(mem_fr_psi0_K hRK).mpr (Or.inr ((mem_fr_iff hXF).mpr ⟨L, hLm, h1⟩)), hto0 f h2⟩
         · exact Or.inr h3
       · simp [fr] at h
-  | @om c L H hc hk hLd _ _ ih =>
+  | @om c L H hc hk hLd _ ih =>
     have hcF := hRF.om.1
     have hcN : NFL (H ++ [L]) := by rw [← hc]; exact nfl_summands hcF
     have hLm : L ∈ summands c := by rw [hc]; simp
@@ -143,11 +143,14 @@ theorem floorBSeedN_of_lost (hL : LostSpine) : FloorBSeedN := by
   have hB := hL m R p hm hRF hRN.2 hRd hpu (Ne.symm (Ne.symm hpR)) hpR0 hp0 hR0K
   have hpd : dom p = .omega := gspine_dom hB hRd
   have hpI := (seqI_dom_nat hpF hpd).1.good
+  have hRI := (seqI_dom_nat hRF hRd).1.good
+  have hR0' : fund R .zero = (info R).seq.nat 0 := fund_omega hRd 0
   obtain ⟨hprin, hRK⟩ : (∀ k, isPrincipal ((info R).seq.nat k) = true) ∧ ¬ Lt R (.K m) := by
     cases hB with
     | base => exact absurd rfl hpR
     | psi _ hk _ hRK _ => exact ⟨fun k => by rw [hk k]; rfl, hRK⟩
-    | om _ hk _ hRK _ => exact ⟨fun k => by rw [hk k]; rfl, hRK⟩
+    | om _ hk _ _ => exact ⟨fun k => by rw [hk k]; rfl, fun hRK => hR0K (by
+        rw [hR0']; exact lt_transY (hRI 0).1 hRF hKF (hRI 0).2.1 hRK)⟩
   obtain ⟨hfk, hf0⟩ := gspine_fr hm hB hRF hRd
   have hR0 : fund R .zero = (info R).seq.nat 0 := fund_omega hRd 0
   have hfrWNF : ∀ x, x ∈ frB (.Xi m q) (.Xi m q) → WNF x := fun x hx => by
