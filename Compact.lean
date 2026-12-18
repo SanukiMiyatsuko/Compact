@@ -119,4 +119,5 @@ import Compact.FS.LadMFloorEq
 import Compact.FS.LadFSeedC
 import Compact.FS.LadFloorIns
 import Compact.FS.LadFloorIns2
+import Compact.FS.LadFloorIns3
 import Compact.FS.NotNF
