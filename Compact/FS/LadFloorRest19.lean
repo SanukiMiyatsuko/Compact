@@ -279,4 +279,44 @@ theorem ladderLB_of_leaves102 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hFL : FloorXiLimRest14) (hFBD : FloorBSeedD5) (hFBN : FloorBSeedN) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves101 hI hD hS hSA hSD hSI hFL (floorBSeedD4_of hFBD) hFBN hFM
 
+/-- 底の `W` の前線は鎖の目標 `τ` の自分自身についての前線 -/
+theorem XiChain.fr_mem {m : Nat} {W τ : Tm} (h : XiChain m W τ) :
+    WNF τ → ∀ w, w ∈ fr (.K m) W → w ∈ fr τ τ := by
+  induction h with
+  | base => exact fun hτ w hw => fr_xi_self hτ hw
+  | step _ ih => exact fun hτ w hw => fr_comp_mem hτ (Or.inr (Or.inl (ih hτ.psi.piF w hw)))
+
+/-- 直接型の葉：添字の条件 `IdxC4` だけ -/
+def FloorBSeedD6 : Prop :=
+  ∀ (m : Nat) q pre R, WNF (.Psi .zero (.Xi m q) (sc q)) → ¬ isSucc q = true → summands q = pre ++ [R] →
+    SubLad (.Psi .zero (.Xi m q) (sc q)) → (info (.Psi .zero (.Xi m q) (sc q))).seq.dom = .omega →
+    ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p → Lt (s0X (.Xi m q) m q).first p →
+      splitGtD p (info q).sums = some (pre, R, (info R).seq) →
+      (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p →
+      p ≠ R → dom R = .omega → p ∈ fr (.K m) R → Lt p (fund R .zero) → ((∃ c, R = .Om c) ∨ ¬ Lt R (.K m)) →
+      p ∉ fr (.K m) (fund R .zero) → ¬ Lt (fund R .zero) (.K m) →
+      FloorBDirect R p → ¬ Lt R (.K m) →
+      ∀ σ κ b, p = .Psi σ κ b → lev κ = m → IsOF κ → Lt (s0X (.Xi m q) m q).first κ →
+      (∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f p) →
+      Lt ((info p).seq.nat 0) (s0X (.Xi m q) m q).first →
+      IdxC4 κ σ p
+
+theorem floorBSeedD5_of (h : FloorBSeedD6) : FloorBSeedD5 := by
+  intro m q pre R ht hs hsum hSL hd p hp hfp hsp he hpR hRd hpu hpR0 hROm hp0 hR0K hdir hRK
+    σ κ b hpe hl hκ hfκ hfrR hp0f W hch
+  have hc4 := h m q pre R ht hs hsum hSL hd p hp hfp hsp he hpR hRd hpu hpR0 hROm hp0 hR0K hdir hRK
+    σ κ b hpe hl hκ hfκ hfrR hp0f
+  refine ⟨hc4, fun _ w hw => ?_⟩
+  subst hpe
+  have hqF := ht.psi.piF.xi.2.1
+  have hRm : R ∈ summands q := by rw [hsum]; simp
+  have hRF := (summands_WNF _ hqF R hRm).1
+  have hpF : WNF (.Psi σ κ b) := hRF.of_mem_subs (fr_spec hpu).1
+  exact FWOrder.k2t hpF w (hch.fr_mem hpF.psi.piF w hw)
+
+theorem ladderLB_of_leaves103 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hFBD : FloorBSeedD6) (hFBN : FloorBSeedN) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves102 hI hD hS hSA hSD hSI hFL (floorBSeedD5_of hFBD) hFBN hFM
+
 end RTKA.Fund
