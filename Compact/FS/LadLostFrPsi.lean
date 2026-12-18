@@ -152,4 +152,94 @@ theorem ladderLB_of_leaves112 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hFL : FloorXiLimRest14) (hLP : LostFrPsiRest) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves109 hI hD hS hSA hSD hSI hFL (lostFr_of2 hLP) hFM
 
+/-! ### 引数が `0` の場合：種は落ちない -/
+
+theorem fr_omHat {m : Nat} {x p : Tm} (h : p ∈ fr (.K m) x) : p ∈ fr (.K m) (omHat x) := by
+  unfold omHat
+  split
+  · rename_i e; subst e; simp [fr] at h
+  · split
+    · exact h
+    · exact h
+
+theorem not_lost_X0 {m : Nat} {π p : Tm} (hRF : WNF (.Psi .zero π .zero)) (hd : dom (.Psi .zero π .zero) = .omega)
+    (hRK : ¬ Lt (.Psi .zero π .zero) (.K m)) (hp : p ∈ fr (.K m) (.Psi .zero π .zero)) :
+    p ∈ fr (.K m) ((info (.Psi .zero π .zero)).seq.nat 0) := by
+  rcases (mem_fr_psi0_K hRK).mp hp with hp | hp
+  · cases π with
+    | Om c =>
+      have hcF := hRF.psi.piF.om.1
+      have hcs : isSucc c = true := by
+        obtain ⟨c', e, hcs⟩ | ⟨n, q, e⟩ | ⟨ζ, κ, b, e, -⟩ := hRF.psi.tgt
+        · cases e; exact hcs
+        · cases e
+        · cases e
+      have hpc : p ∈ fr (.K m) c := hp
+      rw [← succT_pred hcF hcs, fr_succT] at hpc
+      have hc1 : c ≠ .one := fun e => by subst e; simp [pred, summands, ofSummands, fr] at hpc
+      have hpz : pred c ≠ .zero := fun e => by rw [e] at hpc; simp [fr] at hpc
+      have hpF : WNF (pred c) := wnf_pred hcF
+      obtain ⟨hyF, hyp⟩ := omHat_wnf hpF hpz
+      have e0 : (info (.Psi .zero (.Om c) .zero)).seq.nat 0 = mulNat (omHat (pred c)) 2 := by
+        simp [info, cseq, SeqD.nat, hc1]
+      rw [e0]
+      refine (mem_fr_iff (wnf_mulNat hyF hyp 2)).mpr ⟨omHat (pred c), ?_, fr_omHat hpc⟩
+      rw [summands_mulNat hyp]; simp
+    | _ => simp [dom, info, cseq, SeqD.dom] at hd
+  · simp [fr] at hp
+
+/-- 葉：`LostFrPsiRest` で引数が `0` でない場合 -/
+def LostFrPsiRest2 : Prop :=
+  ∀ (m : Nat) (π X p : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → X ≠ .zero →
+    ¬ Lt (.Psi .zero π X) (.K m) → p ∈ fr (.K m) (.Psi .zero π X) → p ≠ .Psi .zero π X →
+    p ∉ fr (.K m) ((info (.Psi .zero π X)).seq.nat 0) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) →
+    PsiStep π X ∨ FrConcl m (.Psi .zero π X) p
+
+theorem lostFrPsiRest_of (h : LostFrPsiRest2) : LostFrPsiRest := by
+  intro m π X p hm hRF hd hRK hp hpR hp0 hR0
+  by_cases hX : X = .zero
+  · subst hX; exact absurd (not_lost_X0 hRF hd hRK hp) hp0
+  · exact h m π X p hm hRF hd hX hRK hp hpR hp0 hR0
+
+theorem ladderLB_of_leaves113 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hLP : LostFrPsiRest2) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves112 hI hD hS hSA hSD hSI hFL (lostFrPsiRest_of hLP) hFM
+
+/-- 列が素の近似（調整もずらしもなし）そのものなら、列は引数の列に沿う -/
+theorem psiStep_of_app {π X L : Tm} {pre : List Tm} (hXF : WNF X) (hs : summands X = pre ++ [L])
+    (hLF : WNF L) (hLd : dom L = .omega)
+    (he : (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre L (info L).seq .zero .zero) : PsiStep π X := by
+  refine ⟨(dom_of_summands_last pre hXF hs).trans hLd, fun k => ?_⟩
+  have hLI := (seqI_dom_nat hLF hLd).1.good k
+  have hnb : ∀ σ, (info L).seq.dom ≠ .big σ := fun σ e => by
+    rw [show (info L).seq.dom = dom L from rfl, hLd] at e; cases e
+  rw [he, app_nat_of_not_big hnb k, nat_of_summands_last hXF hs hLF hLd k]
+  show Tm.Psi .zero π (oadd (ofSummands pre) (nsum (oadd .zero ((info L).seq.nat k)) .zero)) = _
+  rw [zero_oadd hLI.1, nsum_zero _ hLI.1]
+
+/-- 葉：`LostFrPsiRest2` で、列が素の近似そのものでない場合 -/
+def LostFrPsiRest3 : Prop :=
+  ∀ (m : Nat) (π X p : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → X ≠ .zero →
+    ¬ Lt (.Psi .zero π X) (.K m) → p ∈ fr (.K m) (.Psi .zero π X) → p ≠ .Psi .zero π X →
+    p ∉ fr (.K m) ((info (.Psi .zero π X)).seq.nat 0) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) →
+    (∀ pre L, summands X = pre ++ [L] → dom L = .omega →
+      (info (.Psi .zero π X)).seq ≠ .app π (.psi0 π) pre L (info L).seq .zero .zero) →
+    FrConcl m (.Psi .zero π X) p
+
+theorem lostFrPsiRest2_of (h : LostFrPsiRest3) : LostFrPsiRest2 := by
+  intro m π X p hm hRF hd hX hRK hp hpR hp0 hR0
+  by_cases hf : ∃ pre L, summands X = pre ++ [L] ∧ dom L = .omega ∧
+      (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre L (info L).seq .zero .zero
+  · obtain ⟨pre, L, hs, hLd, he⟩ := hf
+    have hXF := hRF.psi.aF
+    have hLF := (summands_WNF _ hXF L (by rw [hs]; simp)).1
+    exact Or.inl (psiStep_of_app hXF hs hLF hLd he)
+  · exact Or.inr (h m π X p hm hRF hd hX hRK hp hpR hp0 hR0 fun pre L hs hLd he => hf ⟨pre, L, hs, hLd, he⟩)
+
+theorem ladderLB_of_leaves114 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hLP : LostFrPsiRest3) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves113 hI hD hS hSA hSD hSI hFL (lostFrPsiRest2_of hLP) hFM
+
 end RTKA.Fund
