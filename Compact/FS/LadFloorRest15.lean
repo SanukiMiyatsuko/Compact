@@ -209,6 +209,28 @@ def FloorBDirect (R p : Tm) : Prop :=
   ∃ π X H, R = .Psi .zero π X ∧ summands X = H ++ [p] ∧
     (info R).seq = .app π (.psi0 π) H p (info p).seq .zero .zero ∧ dom p = .omega
 
+/-- 場合 B の種の一般の形：`R` の列の項は主要項、`p` は `R` の部分項で `ω` 型の主要項、`p[0] < first` -/
+def FloorBGen (m : Nat) (q R p : Tm) : Prop :=
+  (∀ k, isPrincipal ((info R).seq.nat k) = true) ∧ p ∈ subs R ∧ dom p = .omega ∧
+    Lt ((info p).seq.nat 0) (.Xi m (succT (fund q .zero))) ∧ isPrincipal p = true
+
+theorem floorBGen_of_direct {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q))) (hs : ¬ isSucc q = true)
+    {pre : List Tm} {R : Tm} (hsum : summands q = pre ++ [R]) {p : Tm} (hdir : FloorBDirect R p)
+    (hRd : dom R = .omega) (hRK : ¬ Lt R (.K m)) (hpu : p ∈ fr (.K m) R) : FloorBGen m q R p := by
+  obtain ⟨π, X, H, hR, hX, hseq, hpd⟩ := hdir
+  have h0 := floorB_p0_lt_first ht hs hsum hR hX hseq hpd hRd hRK hpu
+  have hqF := ht.psi.piF.xi.2.1
+  have hRm : R ∈ summands q := by rw [hsum]; simp
+  have hRF := (summands_WNF _ hqF R hRm).1
+  subst hR
+  have hXF := hRF.psi.aF
+  have hpm : p ∈ summands X := by rw [hX]; simp
+  have hnb : ∀ σ, (info p).seq.dom ≠ .big σ := fun σ e => by
+    have : dom p = .big σ := e
+    rw [hpd] at this; cases this
+  refine ⟨fun k => ?_, subs_psi_a (mem_subs_of_mem_summands hpm), hpd, h0, (summands_WNF _ hXF p hpm).2⟩
+  rw [hseq, app_nat_of_not_big hnb]; rfl
+
 /-- 直接型の葉：保護の性質と種への戻りだけが残る（前線の性質と `p[0] < first` は仮定に入れてある） -/
 def FloorBSeedD : Prop :=
   ∀ (m : Nat) q pre R, WNF (.Psi .zero (.Xi m q) (sc q)) → ¬ isSucc q = true → summands q = pre ++ [R] →

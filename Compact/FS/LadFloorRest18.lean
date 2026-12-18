@@ -94,12 +94,11 @@ theorem floorB_sr0_psiXi {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc 
     (hpu : .Psi σ (.Xi m W) b ∈ fr (.K m) R) (hR0K : ¬ Lt (fund R .zero) (.K m))
     (hfp : Lt (s0X (.Xi m q) m q).first (.Psi σ (.Xi m W) b))
     (hfκ : Lt (s0X (.Xi m q) m q).first (.Xi m W))
-    (hdir : FloorBDirect R (.Psi σ (.Xi m W) b)) (hRK : ¬ Lt R (.K m))
+    (hdir : FloorBGen m q R (.Psi σ (.Xi m W) b)) (hRK : ¬ Lt R (.K m))
     (hpR0 : Lt (.Psi σ (.Xi m W) b) (fund R .zero))
     (hfrR : ∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f (.Psi σ (.Xi m W) b))
     (hc4 : IdxC4 (.Xi m W) σ (.Psi σ (.Xi m W) b)) :
     ∀ n, LBI (.Psi σ (.Xi m W) b) ((info (.Psi .zero (.Xi m q) (sc q))).seq.nat n) := by
-  obtain ⟨π, X, H, hR, hX, hseq, hpd⟩ := hdir
   have hρ := ht.psi.piF
   have hqF := hρ.xi.2.1
   have hRm : R ∈ summands q := by rw [hsum]; simp
@@ -118,8 +117,8 @@ theorem floorB_sr0_psiXi {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc 
     · exact absurd h (Lt.irrefl _)
     · exact h.2
   have hWs : W ∈ subs (.Psi σ (.Xi m W) b) := subs_psi_p (subs_xi (self_mem_subs W))
-  have hY := floorB_lt_U ht hsum hR hX hseq hpd hRd hpR0 hWF hWs
-      (floorB_q0_lt_U ht hs hsum hR hX hseq hpd hRd hRK hpu hκF hWs hfκ
+  have hY := floorB_lt_U ht hsum hdir hRd hpR0 hWF hWs
+      (floorB_q0_lt_U ht hs hsum hdir hRd hRK hpu hκF hWs hfκ
         fun w hw => FWOrder.k2t hpF w (fr_xi_self hκF hw))
   have hform := floorB_form ht hsum hsp he hRd hpu hR0K
   have hN : NFL (pre ++ [R]) := hsum ▸ nfl_summands hqF
@@ -180,7 +179,7 @@ def FloorBSeedD4 : Prop :=
       (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p →
       p ≠ R → dom R = .omega → p ∈ fr (.K m) R → Lt p (fund R .zero) → ((∃ c, R = .Om c) ∨ ¬ Lt R (.K m)) →
       p ∉ fr (.K m) (fund R .zero) → ¬ Lt (fund R .zero) (.K m) →
-      FloorBDirect R p → ¬ Lt R (.K m) →
+      FloorBGen m q R p → ¬ Lt R (.K m) →
       ∀ σ κ b, p = .Psi σ κ b → lev κ = m → IsOF κ → Lt (s0X (.Xi m q) m q).first κ →
       (∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f p) →
       Lt ((info p).seq.nat 0) (s0X (.Xi m q) m q).first →

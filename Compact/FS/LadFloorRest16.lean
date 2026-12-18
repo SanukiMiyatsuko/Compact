@@ -40,12 +40,10 @@ theorem natGood_le0 {t : Tm} {s : SeqD} (h : NatGood t s) : ∀ k, Le (s.nat 0) 
   | 0 => Or.inl rfl
   | k + 1 => Or.inr (lt_of_le_of_ltY (h 0).1 (h k).1 (h (k + 1)).1 (natGood_le0 h k) (h k).2.2)
 
-/-- 直接型：種の部分項 `U` が `q[0]` より大きければ、すべての `k` で `pre ⊕ R[k] ⊕ p < U` -/
+/-- 種の部分項 `U` が `q[0]` より大きければ、すべての `k` で `pre ⊕ R[k] ⊕ p < U` -/
 theorem floorB_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)))
     {pre : List Tm} {R : Tm} (hsum : summands q = pre ++ [R]) {p : Tm}
-    {π X : Tm} {H : List Tm} (hR : R = .Psi .zero π X) (hX : summands X = H ++ [p])
-    (hseq : (info R).seq = .app π (.psi0 π) H p (info p).seq .zero .zero)
-    (hpd : dom p = .omega) (hRd : dom R = .omega) (hpR0 : Lt p (fund R .zero))
+    (hG : FloorBGen m q R p) (hRd : dom R = .omega) (hpR0 : Lt p (fund R .zero))
     {U : Tm} (hUF : WNF U) (hUs : U ∈ subs p) (hq0U : Lt (fund q .zero) U) :
     ∀ k, WNF (oadd (oadd (ofSummands pre) ((info R).seq.nat k)) p) ∧
       Lt (oadd (oadd (ofSummands pre) ((info R).seq.nat k)) p) U := by
@@ -59,22 +57,14 @@ theorem floorB_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)))
     summands_WNF _ hqF x (by rw [hsum]; simp [hx])
   have hpreR : ∀ s, s ∈ pre → Le R s := fun s hs =>
     le_of_ne_gtY hRF (hpreW s hs).1 (le_of_nfl_append (rest := []) hqN s hs)
-  subst hR
-  have hXF := hRF.psi.aF
-  have hpm : p ∈ summands X := by rw [hX]; simp
-  have hpW := summands_WNF _ hXF p hpm
-  have hpF := hpW.1
-  have hpsR : p ∈ subs (.Psi .zero π X) := subs_psi_a (mem_subs_of_mem_summands hpm)
+  obtain ⟨hkP, hpsR, -, -, hpP⟩ := hG
+  have hpF : WNF p := hRF.of_mem_subs hpsR
+  have hpW : WNF p ∧ isPrincipal p = true := ⟨hpF, hpP⟩
   have hRI := seqI_dom_nat hRF hRd
   have hgood := hRI.1.good
-  have hnb : ∀ σ, (info p).seq.dom ≠ .big σ := fun σ e => by
-    have : dom p = .big σ := e
-    rw [hpd] at this; cases this
-  have hkP : ∀ k, isPrincipal ((info (.Psi .zero π X)).seq.nat k) = true := fun k => by
-    rw [hseq, app_nat_of_not_big hnb]; rfl
-  have hR0e : fund (.Psi .zero π X) .zero = (info (.Psi .zero π X)).seq.nat 0 := fund_omega hRd 0
+  have hR0e : fund R .zero = (info R).seq.nat 0 := fund_omega hRd 0
   rw [hR0e] at hpR0
-  have hfq : fund q .zero = oadd (ofSummands pre) ((info (.Psi .zero π X)).seq.nat 0) := by
+  have hfq : fund q .zero = oadd (ofSummands pre) ((info R).seq.nat 0) := by
     rw [fund_of_summands_last pre hqF hsum, hR0e]
   intro k
   have h0k := natGood_le0 hgood k
@@ -84,8 +74,8 @@ theorem floorB_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)))
   have hRkF := (hgood k).1
   have hR0R := (hgood 0).2.1
   have hRkR := (hgood k).2.1
-  generalize hR0d : (info (.Psi .zero π X)).seq.nat 0 = R0 at hpR0 hfq h0k hP0 hR0F hR0R
-  generalize (info (.Psi .zero π X)).seq.nat k = Rk at h0k hPk hRkF hRkR ⊢
+  generalize hR0d : (info R).seq.nat 0 = R0 at hpR0 hfq h0k hP0 hR0F hR0R
+  generalize (info R).seq.nat k = Rk at h0k hPk hRkF hRkR ⊢
   have hpRk : Lt p Rk := lt_of_lt_of_leY hpF hR0F hRkF hpR0 h0k
   have hsR0 : ∀ s, s ∈ pre → Le R0 s := fun s hs =>
     Or.inr (lt_of_lt_of_leY hR0F hRF (hpreW s hs).1 hR0R (hpreR s hs))
@@ -122,9 +112,9 @@ theorem floorB_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)))
   have huW := summands_WNF _ hUF u hu
   have hR0u : Le R0 u := le_of_ne_gtY hR0F huW.1 (by rw [cmp_principal hP0 huW.2]; exact hu1)
   have huRk : Le u Rk := le_of_ne_gtY huW.1 hRkF (by rw [cmp_principal huW.2 hPk]; exact hu2)
-  have huR : Lt u (.Psi .zero π X) := lt_of_le_of_ltY huW.1 hRkF hRF huRk hRkR
-  have hus : u ∈ subs (.Psi .zero π X) := subs_trans hpsR (subs_trans hUs (mem_subs_of_mem_summands hu))
-  have hne : u ≠ .Psi .zero π X := fun e => by rw [e] at huR; exact not_lt_of_leY hRF hRF (Or.inl rfl) huR
+  have huR : Lt u R := lt_of_le_of_ltY huW.1 hRkF hRF huRk hRkR
+  have hus : u ∈ subs R := subs_trans hpsR (subs_trans hUs (mem_subs_of_mem_summands hu))
+  have hne : u ≠ R := fun e => by rw [e] at huR; exact not_lt_of_leY hRF hRF (Or.inl rfl) huR
   have hlt := hRI.2 0 u hus hne huR
   rw [hR0d] at hlt
   exact not_lt_of_leY hR0F huW.1 hR0u hlt
@@ -132,9 +122,7 @@ theorem floorB_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)))
 /-- 直接型：種の中の `Ξ_m(U)` が `first` より大きく、`U` の前線が種未満なら `q[0] < U` -/
 theorem floorB_q0_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q))) (hs : ¬ isSucc q = true)
     {pre : List Tm} {R : Tm} (hsum : summands q = pre ++ [R]) {p : Tm}
-    {π X : Tm} {H : List Tm} (hR : R = .Psi .zero π X) (hX : summands X = H ++ [p])
-    (hseq : (info R).seq = .app π (.psi0 π) H p (info p).seq .zero .zero)
-    (hpd : dom p = .omega) (hRd : dom R = .omega) (hRK : ¬ Lt R (.K m)) (hpu : p ∈ fr (.K m) R)
+    (hG : FloorBGen m q R p) (_hRd : dom R = .omega) (_hRK : ¬ Lt R (.K m)) (hpu : p ∈ fr (.K m) R)
     {U : Tm} (hXU : WNF (.Xi m U)) (hUs : U ∈ subs p) (hfirst : Lt (s0X (.Xi m q) m q).first (.Xi m U))
     (hwU : ∀ w, w ∈ fr (.K m) U → Lt w p) : Lt (fund q .zero) U := by
   have hξ := ht.psi.piF
@@ -144,7 +132,8 @@ theorem floorB_q0_lt_U {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc q)
   have hRm : R ∈ summands q := by rw [hsum]; simp
   have hRF := (summands_WNF _ hqF R hRm).1
   have hpF : WNF p := hRF.of_mem_subs (fr_spec hpu).1
-  have h0 := floorB_p0_lt_first ht hs hsum hR hX hseq hpd hRd hRK hpu
+  have h0 := hG.2.2.2.1
+  have hpd := hG.2.2.1
   have hαF := hfF1.xi.2.1
   have hUF := hXU.xi.2.1
   have hq0F : WNF (fund q .zero) := fund_wnf hqF WNF.zero
@@ -212,7 +201,7 @@ def FloorBSeedD2 : Prop :=
       (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p →
       p ≠ R → dom R = .omega → p ∈ fr (.K m) R → Lt p (fund R .zero) → ((∃ c, R = .Om c) ∨ ¬ Lt R (.K m)) →
       p ∉ fr (.K m) (fund R .zero) → ¬ Lt (fund R .zero) (.K m) →
-      FloorBDirect R p → ¬ Lt R (.K m) →
+      FloorBGen m q R p → ¬ Lt R (.K m) →
       ((∃ σ κ b, p = .Psi σ κ b ∧ lev κ = m ∧ IsOF κ ∧ Lt (s0X (.Xi m q) m q).first κ) ∨ ∃ V, p = .Xi m V) →
       (∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f p) →
       Lt ((info p).seq.nat 0) (s0X (.Xi m q) m q).first →
@@ -223,10 +212,10 @@ def FloorBSeedD2 : Prop :=
 
 theorem floorBSeedD_of (h : FloorBSeedD2) : FloorBSeedD := by
   intro m q pre R ht hs hsum hSL hd p hp hfp hsp he hpR hRd hpu hpR0 hROm hp0 hR0K hdir hRK hshape hfrR hp0f
-  obtain ⟨hM, hSR0⟩ := h m q pre R ht hs hsum hSL hd p hp hfp hsp he hpR hRd hpu hpR0 hROm hp0 hR0K hdir hRK
+  have hdir' := floorBGen_of_direct ht hs hsum hdir hRd hRK hpu
+  obtain ⟨hM, hSR0⟩ := h m q pre R ht hs hsum hSL hd p hp hfp hsp he hpR hRd hpu hpR0 hROm hp0 hR0K hdir' hRK
     hshape hfrR hp0f
   refine ⟨?_, hSR0⟩
-  obtain ⟨π, X, H, hR, hX, hseq, hpd⟩ := hdir
   have hqF := ht.psi.piF.xi.2.1
   have hRm : R ∈ summands q := by rw [hsum]; simp
   have hRF := (summands_WNF _ hqF R hRm).1
@@ -238,15 +227,15 @@ theorem floorBSeedD_of (h : FloorBSeedD2) : FloorBSeedD := by
       have hn : n = m := hl
       subst hn hpe
       have hκF := hpF.psi.piF
-      have hY := floorB_lt_U ht hsum hR hX hseq hpd hRd hpR0 hκF.xi.2.1
+      have hY := floorB_lt_U ht hsum hdir' hRd hpR0 hκF.xi.2.1
         (subs_psi_p (subs_xi (self_mem_subs W)))
-        (floorB_q0_lt_U ht hs hsum hR hX hseq hpd hRd hRK hpu hκF (subs_psi_p (subs_xi (self_mem_subs W))) hfκ
+        (floorB_q0_lt_U ht hs hsum hdir' hRd hRK hpu hκF (subs_psi_p (subs_xi (self_mem_subs W))) hfκ
           fun w hw => FWOrder.k2t hpF w (fr_xi_self hκF hw))
       exact floorB_prot_psi hpF hY
     · exact hM ⟨σ, κ, b, hpe, fun n a e => hκx ⟨n, a, e⟩⟩
   · subst hpe
-    have hY := floorB_lt_U ht hsum hR hX hseq hpd hRd hpR0 hpF.xi.2.1 (subs_xi (self_mem_subs V))
-      (floorB_q0_lt_U ht hs hsum hR hX hseq hpd hRd hRK hpu hpF (subs_xi (self_mem_subs V)) hfp
+    have hY := floorB_lt_U ht hsum hdir' hRd hpR0 hpF.xi.2.1 (subs_xi (self_mem_subs V))
+      (floorB_q0_lt_U ht hs hsum hdir' hRd hRK hpu hpF (subs_xi (self_mem_subs V)) hfp
         fun w hw => FWOrder.k2x hpF w hw)
     exact floorB_prot_xi hpF hY
 

@@ -143,12 +143,11 @@ theorem floorB_sr0_chain {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc 
     (hfp : Lt (s0X (.Xi m q) m q).first (.Psi σ κ b))
     (hfκ : Lt (s0X (.Xi m q) m q).first κ)
     (hwU : ∀ w, w ∈ fr (.K m) W → Lt w (.Psi σ κ b))
-    (hdir : FloorBDirect R (.Psi σ κ b)) (hRK : ¬ Lt R (.K m))
+    (hdir : FloorBGen m q R (.Psi σ κ b)) (hRK : ¬ Lt R (.K m))
     (hpR0 : Lt (.Psi σ κ b) (fund R .zero))
     (hfrR : ∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f (.Psi σ κ b))
     (hc4 : IdxC4 κ σ (.Psi σ κ b)) :
     ∀ n, LBI (.Psi σ κ b) ((info (.Psi .zero (.Xi m q) (sc q))).seq.nat n) := by
-  obtain ⟨π, X, H, hR, hX, hseq, hpd⟩ := hdir
   have hρ := ht.psi.piF
   have hqF := hρ.xi.2.1
   have hRm : R ∈ summands q := by rw [hsum]; simp
@@ -169,8 +168,8 @@ theorem floorB_sr0_chain {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc 
   obtain ⟨hfe0, hsF0⟩ := s0_first_xi hρ hs
   have hfF : WNF (s0X (.Xi m q) m q).first := by rw [hfe0]; exact hsF0
   have hfX : Lt (s0X (.Xi m q) m q).first (.Xi m W) := lt_of_lt_of_leY hfF hκF hXF hfκ (hch.le hκF)
-  have hY := floorB_lt_U ht hsum hR hX hseq hpd hRd hpR0 hWF hWs
-      (floorB_q0_lt_U ht hs hsum hR hX hseq hpd hRd hRK hpu hXF hWs hfX hwU)
+  have hY := floorB_lt_U ht hsum hdir hRd hpR0 hWF hWs
+      (floorB_q0_lt_U ht hs hsum hdir hRd hRK hpu hXF hWs hfX hwU)
   have hform := floorB_form ht hsum hsp he hRd hpu hR0K
   have hN : NFL (pre ++ [R]) := hsum ▸ nfl_summands hqF
   have hpreN := nfl_append_left hN
@@ -233,7 +232,7 @@ def FloorBSeedD5 : Prop :=
       (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p →
       p ≠ R → dom R = .omega → p ∈ fr (.K m) R → Lt p (fund R .zero) → ((∃ c, R = .Om c) ∨ ¬ Lt R (.K m)) →
       p ∉ fr (.K m) (fund R .zero) → ¬ Lt (fund R .zero) (.K m) →
-      FloorBDirect R p → ¬ Lt R (.K m) →
+      FloorBGen m q R p → ¬ Lt R (.K m) →
       ∀ σ κ b, p = .Psi σ κ b → lev κ = m → IsOF κ → Lt (s0X (.Xi m q) m q).first κ →
       (∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f p) →
       Lt ((info p).seq.nat 0) (s0X (.Xi m q) m q).first →
@@ -261,17 +260,16 @@ theorem floorBSeedD4_of (h : FloorBSeedD5) : FloorBSeedD4 := by
     exact (hL W' .base).1
   · obtain ⟨hc4, hfr⟩ := hL W hch
     have hwU := hfr fun a e => hκx m a e
-    obtain ⟨π, X, H, hR, hX, hseq, hpd⟩ := hdir
     have hXF := hch.wnf hκF
     have hWF := hXF.xi.2.1
     have hWs : W ∈ subs (.Psi σ κ b) := subs_psi_p hch.subs
     obtain ⟨hfe0, hsF0⟩ := s0_first_xi hρ hs
     have hfF : WNF (s0X (.Xi m q) m q).first := by rw [hfe0]; exact hsF0
     have hfX : Lt (s0X (.Xi m q) m q).first (.Xi m W) := lt_of_lt_of_leY hfF hκF hXF hfκ (hch.le hκF)
-    have hY := floorB_lt_U ht hsum hR hX hseq hpd hRd hpR0 hWF hWs
-      (floorB_q0_lt_U ht hs hsum hR hX hseq hpd hRd hRK hpu hXF hWs hfX hwU)
+    have hY := floorB_lt_U ht hsum hdir hRd hpR0 hWF hWs
+      (floorB_q0_lt_U ht hs hsum hdir hRd hRK hpu hXF hWs hfX hwU)
     exact ⟨floorB_prot_chain hpF hch hY,
-      floorB_sr0_chain ht hs hsum hch hsp he hd hRd hpu hR0K hfp hfκ hwU ⟨π, X, H, hR, hX, hseq, hpd⟩
+      floorB_sr0_chain ht hs hsum hch hsp he hd hRd hpu hR0K hfp hfκ hwU hdir
         hRK hpR0 hfrR hc4⟩
 
 theorem ladderLB_of_leaves102 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
@@ -295,7 +293,7 @@ def FloorBSeedD6 : Prop :=
       (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p →
       p ≠ R → dom R = .omega → p ∈ fr (.K m) R → Lt p (fund R .zero) → ((∃ c, R = .Om c) ∨ ¬ Lt R (.K m)) →
       p ∉ fr (.K m) (fund R .zero) → ¬ Lt (fund R .zero) (.K m) →
-      FloorBDirect R p → ¬ Lt R (.K m) →
+      FloorBGen m q R p → ¬ Lt R (.K m) →
       ∀ σ κ b, p = .Psi σ κ b → lev κ = m → IsOF κ → Lt (s0X (.Xi m q) m q).first κ →
       (∀ k f, f ∈ fr (.K m) ((info R).seq.nat k) → Lt f p) →
       Lt ((info p).seq.nat 0) (s0X (.Xi m q) m q).first →
