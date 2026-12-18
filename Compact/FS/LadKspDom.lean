@@ -406,4 +406,59 @@ theorem ladderLB_of_leaves89 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : Seed
     (hFL : FloorXiLimRest6) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves88 hI hD hS hSA hSD hSI floorXiSuccApp5_holds hFL hFM
 
+/-- `Ξ_m(q)` の `q` の加数 `R`（`R ≠ K_m, K_m⁺`）の共終数 `σ` が `Ξ_m(q)` 以上なら、`σ = K_m` で `R` は素の背骨 -/
+theorem ksp_of_summand {m : Nat} {q R σ : Tm} (hρ : WNF (.Xi m q)) (hRm : R ∈ summands q) (hRK : R ≠ .K m)
+    (hRS' : R ≠ succK m) (hdR : dom R = .big σ) (hl : ltB σ (.Xi m q) = false) :
+    σ = .K m ∧ PSpine (.K m) R := by
+  have hm := hρ.xi.1
+  have hqF := hρ.xi.2.1
+  have hKF := WNF.K' hm
+  have hRN := (nfl_summands hqF).1 R hRm
+  have hRF := hRN.1
+  have hσF := (seqI_dom_big hRF hdR).1.hσF
+  have hσR := (seqI_dom_big hRF hdR).1.hσle
+  have hLσ : Le (.Xi m q) σ := le_of_not_ltY hσF hρ fun h => by rw [ltB_iff.mpr h] at hl; cases hl
+  have hπR : Le (.Xi m q) R := le_transY hρ hσF hRF hLσ hσR
+  have hKR : Lt (.K m) R := by
+    have hKR' : Le (.K m) R := by
+      refine le_of_not_ltY hRF hKF fun hRK' => ?_
+      obtain ⟨f, hf, hPf⟩ := front_ge_xi hρ hRF hπR hRK'
+      have hfq : f ∈ fr (.K m) q := (mem_fr_iff hqF).mpr ⟨R, hRm, hf⟩
+      exact not_lt_of_leY hρ (hqF.of_mem_subs (fr_spec hfq).1) hPf (FWOrder.k2x hρ f hfq)
+    rcases hKR' with e | h
+    · exact absurd e.symm hRK
+    · exact h
+  have hqS : Le q (succK m) := le_of_ne_gtY hqF (WNF.succK hm) hρ.xi.2.2.2.1
+  have hRS : Lt R (succK m) := by
+    rcases le_transY hRF hqF (WNF.succK hm) (summand_le hqF hRm) hqS with e | h
+    · exact absurd e hRS'
+    · exact h
+  have hRC : inC R q (.K m) = true := inC_of_mem_summands hqF hρ.xi.2.2.2.2 hRm
+  have hgood : ∀ f, f ∈ fr (.K m) R → Lt f (.Xi m q) := fun f hf =>
+    FWOrder.k2x hρ f ((mem_fr_iff hqF).mpr ⟨R, hRm, hf⟩)
+  exact ksp_classify hm hρ hqF hqS R.size R σ (Nat.le_refl _) hRF hRN.2 hKR hRS hRC hgood hdR hLσ
+
+/-- 底の場合（`q` 極限）の残り：`FloorXiLimRest6` から対角化の場合（空）を除いたもの -/
+def FloorXiLimRest7 : Prop :=
+  ∀ (m : Nat) q pre R, WNF (.Psi .zero (.Xi m q) (sc q)) → ¬ isSucc q = true → summands q = pre ++ [R] →
+    SubLad (.Psi .zero (.Xi m q) (sc q)) →
+    (∃ p pre₂ R₂ r₂, maxL (frB (.Xi m q) (.Xi m q)) = some p ∧ Lt (s0X (.Xi m q) m q).first p ∧
+      splitGtD p (info q).sums = some (pre₂, R₂, r₂) ∧
+      (info (.Psi .zero (.Xi m q) (sc q))).seq = vTail (.Xi m q) m q p ∧
+      ¬ (∃ V, p = .Xi m V ∧ summands q = pre₂ ++ [R₂, .Xi m V] ∧ (dom R₂ = .omega ∨ R₂ = .K m))) →
+    LadL (info (.Psi .zero (.Xi m q) (sc q))).seq
+
+theorem floorXiLimRest6_of (h : FloorXiLimRest7) : FloorXiLimRest6 := by
+  intro m q pre R ht hs hsum hIH hc
+  rcases hc with ⟨σ, hdR, hl, hRK, hRS, hk, -⟩ | hc
+  · have hRm : R ∈ summands q := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
+    exact absurd (ksp_of_summand ht.psi.piF hRm hRK hRS hdR hl) hk
+  · exact h m q pre R ht hs hsum hIH hc
+
+/-- 全体の帰着（`FloorXiLimRest6` の対角化の場合を除いた後の 8 個の葉） -/
+theorem ladderLB_of_leaves90 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest7) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves89 hI hD hS hSA hSD hSI (floorXiLimRest6_of hFL) hFM
+
 end RTKA.Fund
