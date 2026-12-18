@@ -337,7 +337,7 @@ theorem lbi_seed_Kold_psp {π X : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} (h
       Lt f (.Psi .zero π (pred X)) := fun n => fr_lt_of_inC_psi hP (hxF n) (hC n)
   -- 加数の均質性
   have hr'p : ∀ n, isPrincipal ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) (n + 1))) =
-      true := fun n => hsp.prin (by rw [hbx n]; exact hγp n)
+      true := fun n => hsp.prin (hζ := hγF (n + 1)) (by rw [hbx n]; exact hγp n)
   have hsplit : ∀ n, (∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) n)) →
       Lt (.Psi .zero π (pred X)) u) ∨
       ∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) n)) →
@@ -479,7 +479,7 @@ theorem lbi_seedM_Kold_psp {π X ξ : Tm} {m : Nat} {pre rest : List Tm} {R : Tm
       Lt f (.Psi ξ π (pred X)) := fun n => fr_lt_of_inC_psiG hP (hxF n) (hC n)
   -- 加数の均質性
   have hr'p : ∀ n, isPrincipal ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) (n + 1))) =
-      true := fun n => hsp.prin (by rw [hbx n]; exact hγp n)
+      true := fun n => hsp.prin (hζ := hγF (n + 1)) (by rw [hbx n]; exact hγp n)
   have hsplit : ∀ n, (∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) n)) →
       Lt (.Psi ξ π (pred X)) u) ∨
       ∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) n)) →

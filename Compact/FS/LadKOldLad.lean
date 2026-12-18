@@ -16,7 +16,7 @@ open Tm W
 def KOldLad (m : Nat) (R : Tm) : Prop :=
   (∀ (X c P : Tm) (pre rest : List Tm), KOld m X c P pre rest R (info R).seq → ∀ k,
     LBI ((info R).seq.big (oT m pre (info R).seq c P k)) ((info R).seq.big (oT m pre (info R).seq c P (k + 1)))) ∧
-  (∀ ζ, isPrincipal ((info (.K m)).seq.big ζ) = true → isPrincipal ((info R).seq.big ζ) = true) ∧
+  (∀ ζ, WNF ζ → isPrincipal ((info (.K m)).seq.big ζ) = true → isPrincipal ((info R).seq.big ζ) = true) ∧
   ((info R).seq.big .zero = .zero ∨ isPrincipal ((info R).seq.big .zero) = true) ∧
   (∀ s p a, Lt (.Psi s p a) (.K m) → (info R).seq.big .zero ≠ .Psi s p a)
 
@@ -106,7 +106,7 @@ end KOld
 /-- 背骨（前線は `Ξ_m(K_m⁺)` 未満）は旧方式の塔に沿った内側の梯子を持つ -/
 theorem kOldLad_psp {m : Nat} {R : Tm} (hsp : PSpine (.K m) R) (hRF : WNF R)
     (hfr : ∀ f, f ∈ fr (.K m) R → Lt f (.Xi m (succK m))) : KOldLad m R :=
-  ⟨fun _ _ _ _ _ H => H.spine_lad hsp hRF hfr, fun _ h => hsp.prin h, (psp_zero_facts hsp hRF).1,
+  ⟨fun _ _ _ _ _ H => H.spine_lad hsp hRF hfr, fun _ hW h => hsp.prin h hW, (psp_zero_facts hsp hRF).1,
     (psp_zero_facts hsp hRF).2⟩
 
 /-- 旧方式の K の対角化（調整なし）で `R` が `K_m` に共終で旧方式の塔に沿った内側の梯子を持つ（`KOldLad`）ときの列の区間の下界 -/
@@ -257,7 +257,7 @@ theorem lbi_seed_Kold_lad {π X : Tm} {m : Nat} {pre rest : List Tm} {R : Tm} (h
       Lt f (.Psi .zero π (pred X)) := fun n => fr_lt_of_inC_psi hP (hxF n) (hC n)
   -- 加数の均質性
   have hr'p : ∀ n, isPrincipal ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) (n + 1))) =
-      true := fun n => hL.2.1 _ (by rw [hbx n]; exact hγp n)
+      true := fun n => hL.2.1 _ (hγF (n + 1)) (by rw [hbx n]; exact hγp n)
   have hsplit : ∀ n, (∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) n)) →
       Lt (.Psi .zero π (pred X)) u) ∨
       ∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi .zero π (pred X)) n)) →
@@ -400,7 +400,7 @@ theorem lbi_seedM_Kold_lad {π X ξ : Tm} {m : Nat} {pre rest : List Tm} {R : Tm
       Lt f (.Psi ξ π (pred X)) := fun n => fr_lt_of_inC_psiG hP (hxF n) (hC n)
   -- 加数の均質性
   have hr'p : ∀ n, isPrincipal ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) (n + 1))) =
-      true := fun n => hL.2.1 _ (by rw [hbx n]; exact hγp n)
+      true := fun n => hL.2.1 _ (hγF (n + 1)) (by rw [hbx n]; exact hγp n)
   have hsplit : ∀ n, (∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) n)) →
       Lt (.Psi ξ π (pred X)) u) ∨
       ∀ u, u ∈ summands ((info R).seq.big (oT m pre (info R).seq .zero (.Psi ξ π (pred X)) n)) →
@@ -521,7 +521,7 @@ theorem spine_fr_Kup {m n : Nat} {η y : Tm} (hm : 1 ≤ m) (hmn : m < n) (hηF 
     obtain ⟨hR'U, -⟩ := seqI_dom_big hR'F hR'.domBigK
     have hx'F := (hR'U.good.1 η hηF hηK).1
     obtain ⟨-, -, -, hRηF, hRηR, -⟩ := psi_level_loK hRF hdom hηF hηK
-    rw [hbig η] at hf hRηF hRηR
+    rw [hbig η (by assumption)] at hf hRηF hRηR
     by_cases hlt : Lt (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big η))) (.K n)
     · simp only [fr, hlt, ↓reduceIte, List.mem_singleton] at hf
       subst hf
@@ -643,7 +643,7 @@ theorem kOldLad_xi {m n : Nat} {q R' : Tm} {Q : List Tm} (hRF : WNF (.Psi .zero 
     rw [hseq]
     show Tm.Xi n (oadd (ofSummands Q) (nsum .one (nsum .zero ((info R').seq.big ζ)))) = _
     rw [zero_nsum _ hxF, nsum_one_left hxF]
-  refine ⟨fun X c P pre rest H k => ?_, fun ζ _ => by rw [hseq]; rfl, Or.inr (by rw [hseq]; rfl),
+  refine ⟨fun X c P pre rest H k => ?_, fun ζ _ _ => by rw [hseq]; rfl, Or.inr (by rw [hseq]; rfl),
     fun s p a _ e => by rw [hseq] at e; simp only [SeqD.big, Gen.ap] at e; cases e⟩
   -- 塔
   have hγF : ∀ k, WNF (oT m pre (info (Tm.Psi .zero (.Xi n q) (sc q))).seq c P k) := fun k => (H.tower k).1
@@ -659,7 +659,7 @@ theorem kOldLad_xi {m n : Nat} {q R' : Tm} {Q : List Tm} (hRF : WNF (.Psi .zero 
   have hx'R := (hR'U.good.1 _ (hγF (k + 1)) (hγK (k + 1))).2
   have hxR := (hR'U.good.1 _ (hγF k) (hγK k)).2
   have hxx' := hR'U.good.2 _ _ (hγF k) (hγF (k + 1)) (hmono k) (hγK (k + 1))
-  have hx'p : isPrincipal ((info R').seq.big (γ (k + 1))) = true := hsp.prin (by rw [hbx k]; exact hγp k)
+  have hx'p : isPrincipal ((info R').seq.big (γ (k + 1))) = true := hsp.prin (hζ := hγF (k + 1)) (by rw [hbx k]; exact hγp k)
   obtain ⟨hKR, -, hKy0, hyF0, -, hRG⟩ := psi_level_loK hRF hdR (hγF k) (hγK k)
   obtain ⟨-, -, -, hy'F0, hy'R, -⟩ := psi_level_loK hRF hdR (hγF (k + 1)) (hγK (k + 1))
   have hKy := hKy0
@@ -789,7 +789,7 @@ theorem kOldLad_idx {m : Nat} {τ Y Y' R' : Tm} {Q : List Tm} (hRF : WNF (.Psi .
     obtain ⟨-, -, hKy, hy0F, -, -⟩ := psi_level_loK hRF hdR WNF.zero (zero_lt (by intro h; cases h))
     rw [e] at hKy hy0F
     exact Lt.asymmY hKF hy0F hKy hlt
-  refine ⟨fun X c P pre rest H k => ?_, fun ζ _ => by rw [hseq]; rfl, Or.inr (by rw [hseq]; rfl), hL3⟩
+  refine ⟨fun X c P pre rest H k => ?_, fun ζ _ _ => by rw [hseq]; rfl, Or.inr (by rw [hseq]; rfl), hL3⟩
   -- 塔
   have hγF : ∀ k, WNF (oT m pre (info (Tm.Psi .zero τ Y)).seq c P k) := fun k => (H.tower k).1
   have hγK : ∀ k, Lt (oT m pre (info (Tm.Psi .zero τ Y)).seq c P k) (.K m) := fun k => (H.tower k).2

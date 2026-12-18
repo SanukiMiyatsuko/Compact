@@ -29,22 +29,24 @@ theorem PSpine.domBigK {m : Nat} {R : Tm} (h : PSpine (.K m) R) : dom R = .big (
 theorem info_K_big (m : Nat) (ζ : Tm) : (info (.K m)).seq.big ζ = oadd (base (.K m)) ζ := rfl
 
 /-- 底でない背骨の項は主要項で、列の項も主要項 -/
-theorem PSpine.prinK {m : Nat} {R ζ : Tm} (h : PSpine (.K m) R) (hRK : R ≠ .K m) :
+theorem PSpine.prinK {m : Nat} {R ζ : Tm} (h : PSpine (.K m) R) (hRK : R ≠ .K m)
+    (hζ : WNF ζ := by assumption) :
     isPrincipal ((info R).seq.big ζ) = true := by
   cases h with
   | base => exact absurd rfl hRK
-  | psi _ _ _ hb _ => rw [hb]; rfl
+  | psi _ _ _ hb _ => rw [hb _ hζ]; rfl
   | om _ _ hb _ => rw [hb]; rfl
   | psiA _ _ _ _ _ _ hb _ => rw [hb]; rfl
 
 /-- 背骨の列の項は `0` か `1` でない主要項（底の列の項がそうなら） -/
 theorem PSpine.bigK_cases {m : Nat} {R ζ : Tm} (h : PSpine (.K m) R)
     (h0 : (info (.K m)).seq.big ζ = .zero ∨
-      (isPrincipal ((info (.K m)).seq.big ζ) = true ∧ (info (.K m)).seq.big ζ ≠ .one)) :
+      (isPrincipal ((info (.K m)).seq.big ζ) = true ∧ (info (.K m)).seq.big ζ ≠ .one))
+    (hζ : WNF ζ := by assumption) :
     (info R).seq.big ζ = .zero ∨ (isPrincipal ((info R).seq.big ζ) = true ∧ (info R).seq.big ζ ≠ .one) := by
   cases h with
   | base => exact h0
-  | psi _ _ _ hb _ => rw [hb]; exact Or.inr ⟨rfl, fun e => by cases e⟩
+  | psi _ _ _ hb _ => rw [hb _ hζ]; exact Or.inr ⟨rfl, fun e => by cases e⟩
   | om _ _ hb _ => rw [hb]; exact Or.inr ⟨rfl, fun e => by cases e⟩
   | psiA _ _ _ _ _ _ hb _ => rw [hb]; exact Or.inr ⟨rfl, fun e => by cases e⟩
 
@@ -160,7 +162,7 @@ theorem spine_fr_subK {m : Nat} {ρ ζ : Tm} (hρF : WNF ρ) (hρK : Le ρ (.K m
     obtain ⟨hKR, -, hKy, hyF, -, -⟩ := psi_level_loK hRF hdom hζF hζK
     have hnR : ¬ Lt (.Psi .zero τ Y) ρ := Lt.asymmY hρF hRF (lt_of_le_of_ltY hρF hKF hRF hρK hKR)
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big ζ) ρ := Lt.asymmY hρF hyF (lt_of_le_of_ltY hρF hKF hyF hρK hKy)
-    rw [hbig ζ] at hny ⊢
+    rw [hbig ζ (by assumption)] at hny ⊢
     simp only [fr, hnR, ↓reduceIte, List.mem_append] at hf
     simp only [fr, hny, ↓reduceIte, List.mem_append]
     rcases hf with (hf | hf) | hf
@@ -266,7 +268,7 @@ theorem spine_fr_botK {m : Nat} {ρ η : Tm} (hρF : WNF ρ) (hρK : Le ρ (.K m
     obtain ⟨hKR, -, hKy, hyF, -, -⟩ := psi_level_loK hRF hdom hηF hηK
     have hnR : ¬ Lt (.Psi .zero τ Y) ρ := Lt.asymmY hρF hRF (lt_of_le_of_ltY hρF hKF hRF hρK hKR)
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big η) ρ := Lt.asymmY hρF hyF (lt_of_le_of_ltY hρF hKF hyF hρK hKy)
-    rw [hbig η] at hny hf
+    rw [hbig η (by assumption)] at hny hf
     have hfR : ∀ g, g ∈ fr ρ Y → g ∈ fr ρ (.Psi .zero τ Y) := fun g hg => by
       simp only [fr, hnR, ↓reduceIte, List.mem_append]; exact Or.inr hg
     simp only [fr, hny, ↓reduceIte, List.mem_append] at hf
@@ -368,7 +370,7 @@ theorem spine_frK {m : Nat} {η : Tm} (hm : 1 ≤ m) (hηF : WNF η) (hηK : Lt 
     obtain ⟨hR'U, -⟩ := seqI_dom_big hR'F hR'.domBigK
     have hx'F := (hR'U.good.1 η hηF hηK).1
     obtain ⟨-, -, -, hRηF, hRηR, -⟩ := psi_level_loK hRF hdom hηF hηK
-    rw [hbig η] at hf hRηF hRηR
+    rw [hbig η (by assumption)] at hf hRηF hRηR
     by_cases hlt : Lt (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big η))) τ'
     · simp only [fr, hlt, ↓reduceIte, List.mem_singleton] at hf
       subst hf
@@ -381,7 +383,7 @@ theorem spine_frK {m : Nat} {η : Tm} (hm : 1 ≤ m) (hηF : WNF η) (hηK : Lt 
           unfold SeqC at hC
           rw [show (info (Tm.Psi .zero τ Y)).seq.dom = .big (.K m) from hdom] at hC
           have h2 := hC τ' η hτ'F h hηF hηK hηcl hfrτ'
-          rw [hbig η] at h2
+          rw [hbig η (by assumption)] at h2
           exact absurd hlt (Lt.asymmY hτ'F hRηF h2)
       have hfR : Tm.Psi .zero τ Y ∈ fr τ' (.Psi .zero τ Y) := by
         simp only [fr, hRτ', ↓reduceIte, List.mem_singleton]
@@ -479,19 +481,19 @@ theorem spine_frK {m : Nat} {η : Tm} (hm : 1 ≤ m) (hηF : WNF η) (hηK : Lt 
 /-! ### 部分項と目標 -/
 
 /-- 背骨の列の項の `Ξ`・Mahlo 型の部分項は、背骨の項か添字の部分項 -/
-theorem spine_xm_subsK {m : Nat} : ∀ R, PSpine (.K m) R → ∀ ζ u, u ∈ subs ((info R).seq.big ζ) →
+theorem spine_xm_subsK {m : Nat} : ∀ R, PSpine (.K m) R → ∀ ζ u, WNF ζ → u ∈ subs ((info R).seq.big ζ) →
     IsXM u → u ∈ subs R ∨ u ∈ subs ζ := by
   intro R hR
   induction hR with
   | base =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [info_K_big] at hu
     rcases xm_subs_oadd hu hX with h | h
     · exact absurd hX (not_xm_subs_base_K h)
     · exact Or.inr h
   | @psi τ Y R' Q hsum hπτ hdom hbig hR' ih =>
-    intro ζ u hu hX
-    rw [hbig ζ] at hu
+    intro ζ u hζW hu hX
+    rw [hbig ζ (by assumption)] at hu
     rcases mem_subs_psi_iff.mp hu with e | h | h | h
     · subst e
       exact absurd hX not_xm_psi0
@@ -502,12 +504,12 @@ theorem spine_xm_subsK {m : Nat} : ∀ R, PSpine (.K m) R → ∀ ζ u, u ∈ su
       · obtain ⟨x, hx, hux⟩ := xm_subs_ofSummands Q h hX
         have hxY : x ∈ summands Y := by rw [hsum]; exact List.mem_append_left _ hx
         exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hxY) hux))
-      · rcases ih ζ u h hX with h | h
+      · rcases ih ζ u hζW h hX with h | h
         · have hR'Y : R' ∈ summands Y := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
           exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hR'Y) h))
         · exact Or.inr h
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [hbig ζ] at hu
     rcases mem_subs_psi_iff.mp hu with e | h | h | h
     · subst e
@@ -521,12 +523,12 @@ theorem spine_xm_subsK {m : Nat} : ∀ R, PSpine (.K m) R → ∀ ζ u, u ∈ su
         exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hxY) hux))
       · rcases xm_subs_oadd h hX with h | h
         · exact Or.inl (subs_psi_p (subs_trans (argR_mem_subs hr) (xm_subs_adjc hrT hca u h hX)))
-        · rcases ih ζ u h hX with h | h
+        · rcases ih ζ u hζW h hX with h | h
           · have hR'Y : R' ∈ summands Y := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
             exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hR'Y) h))
           · exact Or.inr h
   | @om c c' Qc hsum hdom hbig hc ih =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [hbig ζ] at hu
     rcases mem_subs_om_iff.mp hu with e | h
     · subst e
@@ -535,29 +537,29 @@ theorem spine_xm_subsK {m : Nat} : ∀ R, PSpine (.K m) R → ∀ ζ u, u ∈ su
       · obtain ⟨q, hq, huq⟩ := xm_subs_ofSummands Qc h hX
         have hqc : q ∈ summands c := by rw [hsum]; exact List.mem_append_left _ hq
         exact Or.inl (subs_om (subs_trans (mem_subs_of_mem_summands hqc) huq))
-      · rcases ih ζ u h hX with h | h
+      · rcases ih ζ u hζW h hX with h | h
         · have hc'c : c' ∈ summands c := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
           exact Or.inl (subs_om (subs_trans (mem_subs_of_mem_summands hc'c) h))
         · exact Or.inr h
 
 /-- 背骨の列の項の目標：背骨の項と添字の目標が `S` を満たせば、列の項の目標も `S` を満たす -/
 theorem tgtOK_spineK {S : Tm → Prop} {m : Nat} (hKS : S (.K m)) :
-    ∀ R, PSpine (.K m) R → TgtOK S R → ∀ ζ, TgtOK S ζ → TgtOK S ((info R).seq.big ζ) := by
+    ∀ R, PSpine (.K m) R → TgtOK S R → ∀ ζ, WNF ζ → TgtOK S ζ → TgtOK S ((info R).seq.big ζ) := by
   intro R hR
   induction hR with
   | base =>
-    intro _ ζ hζ
+    intro _ ζ hζW hζ
     rw [info_K_big]
     exact tgtOK_oadd (tgtOK_base hKS (tgtOK_K S m)) hζ
   | @psi τ Y R' Q hsum hπτ hdom hbig hR' ih =>
-    intro hT ζ hζ
-    rw [hbig ζ]
+    intro hT ζ hζW hζ
+    rw [hbig ζ hζW]
     refine tgtOK_psi (hT .zero τ Y (self_mem_subs _)) (tgtOK_zero S) (hT.sub (subs_psi_p (self_mem_subs τ)))
       (tgtOK_oadd (tgtOK_ofSummands fun s hs => hT.sub (subs_psi_a (mem_subs_of_mem_summands
-        (by rw [hsum]; exact List.mem_append_left _ hs)))) (ih ?_ ζ hζ))
+        (by rw [hsum]; exact List.mem_append_left _ hs)))) (ih ?_ ζ hζW hζ))
     exact hT.sub (subs_psi_a (mem_subs_of_mem_summands (by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self)))
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
-    intro hT ζ hζ
+    intro hT ζ hζW hζ
     rw [hbig ζ]
     have hcT : TgtOK S ca := by
       have hsr : ∀ s, s ∈ T → TgtOK S s := fun s hs => hT.sub (subs_psi_p (subs_trans (argR_mem_subs hr)
@@ -567,13 +569,13 @@ theorem tgtOK_spineK {S : Tm → Prop} {m : Nat} (hKS : S (.K m)) :
       · exact tgtOK_succT (tgtOK_ofSummands hsr)
     refine tgtOK_psi (hT .zero τ Y (self_mem_subs _)) (tgtOK_zero S) (hT.sub (subs_psi_p (self_mem_subs τ)))
       (tgtOK_oadd (tgtOK_ofSummands fun s hs => hT.sub (subs_psi_a (mem_subs_of_mem_summands
-        (by rw [hsum]; exact List.mem_append_left _ hs)))) (tgtOK_oadd hcT (ih ?_ ζ hζ)))
+        (by rw [hsum]; exact List.mem_append_left _ hs)))) (tgtOK_oadd hcT (ih ?_ ζ hζW hζ)))
     exact hT.sub (subs_psi_a (mem_subs_of_mem_summands (by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self)))
   | @om c c' Qc hsum hdom hbig hc ih =>
-    intro hT ζ hζ
+    intro hT ζ hζW hζ
     rw [hbig ζ]
     refine tgtOK_om (tgtOK_succT (tgtOK_oadd (tgtOK_ofSummands fun s hs => hT.sub (subs_om
-      (mem_subs_of_mem_summands (by rw [hsum]; exact List.mem_append_left _ hs)))) (ih ?_ ζ hζ)))
+      (mem_subs_of_mem_summands (by rw [hsum]; exact List.mem_append_left _ hs)))) (ih ?_ ζ hζW hζ)))
     exact hT.sub (subs_om (mem_subs_of_mem_summands (by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self)))
 
 /-- 背骨の段の基本的な事実（`Y` は段の引数か `Ω` の添字、`R'` はその最後の加数） -/
@@ -659,8 +661,8 @@ theorem spine_gapK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSF : ∀ v, S v �
     have hA'F := wnf_oadd hQF hx'F
     obtain ⟨-, -, hπy, hyF, -, -⟩ := psi_level_loK hRF hdom hξF hξπ
     obtain ⟨-, -, -, hy'F, -, -⟩ := psi_level_loK hRF hdom hηF hηπ
-    rw [hbig ξ] at hπy hyF
-    rw [hbig η] at hy'F
+    rw [hbig ξ (by assumption)] at hπy hyF
+    rw [hbig η (by assumption)] at hy'F
     have hAA' := oadd_lt_oadd hQF hxF hx'F hxx'
     have hAG : ∀ u, S u → Le (oadd (ofSummands Q) ((info R').seq.big ξ)) u →
         Le u (oadd (ofSummands Q) ((info R').seq.big η)) → False := by
@@ -683,7 +685,7 @@ theorem spine_gapK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSF : ∀ v, S v �
       have hvF := hSF _ hv
       exact hCTA a _ (hSsub _ a hv (subs_psi_a (self_mem_subs a))) hv hvF.psi.aF hvF
         (lt_transY hηF hπF hvF hηπ (lt_transY hπF hyF hvF hπy h1)) hA
-    rw [hbig ξ, hbig η]
+    rw [hbig ξ (by assumption), hbig η (by assumption)]
     refine ⟨hG, fun g d hg hd hgF hdF hηd hC => ?_⟩
     rcases inC_psi_iff.mp hC with h | ⟨hτC, -, hAC, hAg⟩
     · by_cases h' : Lt (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big η))) d
@@ -806,7 +808,7 @@ theorem spine_nofixK {m : Nat} {ξ η : Tm} (hm : 1 ≤ m) (hξF : WNF ξ) (hηF
       obtain ⟨hcU, -⟩ := seqI_dom_big hcF hdom
       have hyF := (hcU.good.1 ξ hξF hξK).1
       have hy'F := (hcU.good.1 η hηF hηK).1
-      rw [hbig] at hyF hy'F h1 h2
+      simp only [hbig ξ hξF, hbig η hηF] at hyF hy'F h1 h2
       exact nofix_psiOm hyF hy'F hz h1 h2
     · exact absurd (IsOF.psi hcF fun e h => hτ ⟨e, h⟩) (not_OF_of_om hO)
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
@@ -911,8 +913,8 @@ theorem spine_lbiK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S 
       have hfR : Lt f (.Psi .zero τ Y) := FWOrder.k2 hRF f hf
       have hfs : f ∈ subs (.Psi .zero τ Y) := subs_psi_a (fr_spec hf).1
       exact hRG ξ hξF hξK f hfs hfR.ne hfR
-    rw [hbig ξ] at hKy hyF hReg' hfrQY ⊢
-    rw [hbig η] at hy'F hReg' ⊢
+    rw [hbig ξ (by assumption)] at hKy hyF hReg' hfrQY ⊢
+    rw [hbig η (by assumption)] at hy'F hReg' ⊢
     have hηy : Lt η (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big ξ))) :=
       lt_transY hηF hKF hyF hηK hKy
     refine lbi_coll hyF hy'F hAA' (fun f hf => Or.inr ?_) hReg' hL'
@@ -1300,7 +1302,7 @@ theorem ktow_lbi_nonreg {X : Tm} {m : Nat} {pre : List Tm} {R : Tm} (hXF : WNF X
     | zero => exact tgtOK_zero _
     | succ k ih =>
       rw [(hform k).1]
-      exact tgtOK_xi (tgtOK_oadd hpreT (tgtOK_spineK hKsub R hsp hRT _ ih))
+      exact tgtOK_xi (tgtOK_oadd hpreT (tgtOK_spineK hKsub R hsp hRT _ (hγF k) ih))
   -- 塔の段の正則項の性質
   have hRegXi : ∀ k, RegLB (kTow m pre (info R).seq .zero (k + 1)) (kTow m pre (info R).seq .zero (k + 1 + 1)) := by
     intro k
@@ -1358,7 +1360,7 @@ theorem ktow_lbi_nonreg {X : Tm} {m : Nat} {pre : List Tm} {R : Tm} (hXF : WNF X
     obtain ⟨-, -, -, hyF, -, -⟩ := psi_level_loK hRF' hdom' hξF (hγK _)
     obtain ⟨-, -, -, hy'F, -, -⟩ := psi_level_loK hRF' hdom' hηF (hγK _)
     have hPT : TgtOK (· ∈ subs (.Xi m X)) (.Psi .zero τ Y) := hS0.sub hS'
-    exact regLB_of_tgt hyF hy'F (· ∈ subs (.Xi m X)) (tgtOK_spineK hKsub _ hsp' hPT _ (hTg (k + 1)))
+    exact regLB_of_tgt hyF hy'F (· ∈ subs (.Xi m X)) (tgtOK_spineK hKsub _ hsp' hPT _ (by assumption) (hTg (k + 1)))
       fun ρ hρ _ _ h1 h2 => hG ρ hρ (Or.inr h1) h2
   -- `R` の前線は塔の元未満
   have hfrRη : ∀ k f, f ∈ fr (.K m) R → Lt f (kTow m pre (info R).seq .zero (k + 1)) := by

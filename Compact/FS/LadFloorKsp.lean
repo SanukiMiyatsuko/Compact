@@ -208,7 +208,7 @@ theorem lbi_floor_diagKsp {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc
             · rw [subs_zero_eq h] at hX
               exact absurd hX not_xm_zero
             · rw [hr] at h
-              rcases spine_xm_subsK R hsp _ u h hX with h | h
+              rcases spine_xm_subsK R hsp _ u (hγF n) h hX with h | h
               · exact Or.inl (subs_trans hRs h)
               · exact ih u h hX
   have IT := inner_towerK hm hsp hRF (· ∈ subs (.Psi .zero (.Xi m q) (sc q))) (fun v hv => ht.of_mem_subs hv)

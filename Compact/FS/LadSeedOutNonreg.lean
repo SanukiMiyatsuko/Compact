@@ -31,7 +31,7 @@ theorem spine_fr_low' {π σ η : Tm} (hπF : WNF π) (hσF : WNF σ) (hσt : Is
     have hQF := wnf_ofSummands hQN
     have hnR : ¬ Lt (.Psi .zero τ Y) π := Lt.asymmY hπF hRF (lt_transY hπF hσF hRF hπσ hσR)
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big η) π := Lt.asymmY hπF hyF (lt_transY hπF hσF hyF hπσ hσy)
-    rw [hbig η] at hny hf
+    rw [hbig η (by assumption)] at hny hf
     have hfR : ∀ g, g ∈ fr π Y → g ∈ fr π (.Psi .zero τ Y) := fun g hg => by
       simp only [fr, hnR, ↓reduceIte, List.mem_append]; exact Or.inr hg
     simp only [fr, hny, ↓reduceIte, List.mem_append] at hf

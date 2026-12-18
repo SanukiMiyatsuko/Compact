@@ -34,7 +34,7 @@ theorem spine_fr_sub {σ ζ : Tm} (hσF : WNF σ) (hσt : IsTgt σ) (hζF : WNF 
     have hAF := wnf_oadd hQF hxF
     have hnR : ¬ Lt (.Psi .zero τ Y) σ := Lt.asymmY hσF hRF hσR
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big ζ) σ := Lt.asymmY hσF hyF hσy
-    rw [hbig ζ] at hny ⊢
+    rw [hbig ζ (by assumption)] at hny ⊢
     simp only [fr, hnR, ↓reduceIte, List.mem_append] at hf
     simp only [fr, hny, ↓reduceIte, List.mem_append]
     rcases hf with (hf | hf) | hf
@@ -127,7 +127,7 @@ theorem spine_fr_bot {σ η : Tm} (hσF : WNF σ) (hσt : IsTgt σ) (hηF : WNF 
     have hQF := wnf_ofSummands hQN
     have hnR : ¬ Lt (.Psi .zero τ Y) σ := Lt.asymmY hσF hRF hσR
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big η) σ := Lt.asymmY hσF hyF hσy
-    rw [hbig η] at hny hf
+    rw [hbig η (by assumption)] at hny hf
     have hfR : ∀ g, g ∈ fr σ Y → g ∈ fr σ (.Psi .zero τ Y) := fun g hg => by
       simp only [fr, hnR, ↓reduceIte, List.mem_append]; exact Or.inr hg
     simp only [fr, hny, ↓reduceIte, List.mem_append] at hf
@@ -215,7 +215,7 @@ theorem spine_fr_low {π σ η : Tm} (hπF : WNF π) (hσF : WNF σ) (hσt : IsT
     have hQF := wnf_ofSummands hQN
     have hnR : ¬ Lt (.Psi .zero τ Y) π := Lt.asymmY hπF hRF (lt_transY hπF hσF hRF hπσ hσR)
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big η) π := Lt.asymmY hπF hyF (lt_transY hπF hσF hyF hπσ hσy)
-    rw [hbig η] at hny hf
+    rw [hbig η (by assumption)] at hny hf
     have hfR : ∀ g, g ∈ fr π Y → g ∈ fr π (.Psi .zero τ Y) := fun g hg => by
       simp only [fr, hnR, ↓reduceIte, List.mem_append]; exact Or.inr hg
     simp only [fr, hny, ↓reduceIte, List.mem_append] at hf
@@ -602,7 +602,7 @@ theorem inner_lad_tower {σ X : Tm} {pre : List Tm} {R : Tm} (hT0 : WNF (.Psi .z
           · obtain ⟨x, hx, hux⟩ := xm_subs_ofSummands pre h hX
             have hxX : x ∈ summands X := by rw [hsum]; exact List.mem_append_left _ hx
             exact subs_psi_a (subs_trans (mem_subs_of_mem_summands hxX) hux)
-          · rcases spine_xm_subs hσt R hsp _ u h hX with h | h
+          · rcases spine_xm_subs hσt R hsp _ u (hγF n) h hX with h | h
             · exact subs_trans hRs h
             · exact ih u h hX
     refine spine_lbi (fun v => v ∈ subs (.Psi .zero σ X)) (fun v u hv hu => subs_trans hv hu) hσF hσt hξF hηF
@@ -624,7 +624,8 @@ theorem inner_lad_tower {σ X : Tm} {pre : List Tm} {R : Tm} (hT0 : WNF (.Psi .z
 theorem tower_xm_subs_gen {σ X : Tm} {pre : List Tm} {R : Tm} (hσt : IsTgt σ)
     (hsum : summands X = pre ++ [R]) (hsp : PSpine σ R)
     (hT : ∀ k, gamT .zero σ pre (info R).seq .zero .zero (k + 1) =
-        .Psi .zero σ (oadd (ofSummands pre) ((info R).seq.big (gamT .zero σ pre (info R).seq .zero .zero k)))) :
+        .Psi .zero σ (oadd (ofSummands pre) ((info R).seq.big (gamT .zero σ pre (info R).seq .zero .zero k))))
+    (hγF : ∀ k, WNF (gamT .zero σ pre (info R).seq .zero .zero k) := by assumption) :
     ∀ n u, u ∈ subs (gamT .zero σ pre (info R).seq .zero .zero n) → IsXM u → u ∈ subs (.Psi .zero σ X) := by
   have hRm : R ∈ summands X := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
   have hRs : R ∈ subs (.Psi .zero σ X) := subs_psi_a (mem_subs_of_mem_summands hRm)
@@ -648,7 +649,7 @@ theorem tower_xm_subs_gen {σ X : Tm} {pre : List Tm} {R : Tm} (hσt : IsTgt σ)
       · obtain ⟨x, hx, hux⟩ := xm_subs_ofSummands pre h hX
         have hxX : x ∈ summands X := by rw [hsum]; exact List.mem_append_left _ hx
         exact subs_psi_a (subs_trans (mem_subs_of_mem_summands hxX) hux)
-      · rcases spine_xm_subs hσt R hsp _ u h hX with h | h
+      · rcases spine_xm_subs hσt R hsp _ u (hγF n) h hX with h | h
         · exact subs_trans hRs h
         · exact ih u h hX
 

@@ -34,7 +34,7 @@ theorem spine_fr_topK {m : Nat} {ρ ζ : Tm} (hρF : WNF ρ) (hρK : Le ρ (.K m
     have hKF : WNF (.K m) := hR'U.hσF
     obtain ⟨-, -, hKy, hyF, -, -⟩ := psi_level_loK hRF hdom hζF hζK
     have hny : ¬ Lt ((info (.Psi .zero τ Y)).seq.big ζ) ρ := Lt.asymmY hρF hyF (lt_of_le_of_ltY hρF hKF hyF hρK hKy)
-    rw [hbig ζ] at hny ⊢
+    rw [hbig ζ (by assumption)] at hny ⊢
     simp only [fr, hny, ↓reduceIte, List.mem_append]
     exact Or.inr (fr_oadd_of_right hQF hxF (ih hR'F f hf))
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
@@ -276,7 +276,7 @@ theorem lbi_floor_succKsp {m : Nat} {q : Tm} (ht : WNF (.Psi .zero (.Xi m q) (sc
         exact Or.inr hK'
       · rcases xm_subs_oadd hu hX with h | h
         · exact Or.inl (hqsub u h hX)
-        · rcases spine_xm_subsK R hsp _ u h hX with h | h
+        · rcases spine_xm_subsK R hsp _ u (hγF n) h hX with h | h
           · exact Or.inl (subs_trans (mem_subs_of_mem_summands hRm) h)
           · exact ih u h hX
   have IT := inner_towerK0 hm hsp hRF (· ∈ subs q) (fun v hv => hqF.of_mem_subs hv)

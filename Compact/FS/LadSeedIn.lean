@@ -794,13 +794,13 @@ theorem lbi_seed_in_nonreg {π X R : Tm} {pre rest : List Tm} (ht : WNF (.Psi .z
         · cases n with
           | zero =>
             rcases xm_subs_nsum h hX with h | h
-            · rcases spine_xm_subs hπt R hsp _ u h hX with h | h
+            · rcases spine_xm_subs hπt R hsp _ u WNF.zero h hX with h | h
               · exact subs_trans hRs h
               · rw [subs_zero_eq h] at hX
                 exact absurd hX not_xm_zero
             · exact hPsub u h hX
           | succ n =>
-            rcases spine_xm_subs hπt R hsp _ u h hX with h | h
+            rcases spine_xm_subs hπt R hsp _ u (hγF _) h hX with h | h
             · exact subs_trans hRs h
             · exact ih u h hX
   -- 内側の梯子

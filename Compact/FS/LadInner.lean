@@ -360,7 +360,7 @@ theorem gap_psi0 {τ A A' : Tm} (S : Tm → Prop) (hSF : ∀ v, S v → WNF v)
 inductive PSpine (π : Tm) : Tm → Prop
   | base : PSpine π π
   | psi {τ Y R' : Tm} {Q : List Tm} : summands Y = Q ++ [R'] → Lt π τ → dom (.Psi .zero τ Y) = .big π →
-      (∀ ζ, (info (.Psi .zero τ Y)).seq.big ζ = .Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big ζ))) →
+      (∀ ζ, WNF ζ → (info (.Psi .zero τ Y)).seq.big ζ = .Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big ζ))) →
       PSpine π R' → PSpine π (.Psi .zero τ Y)
   | om {c c' : Tm} {Q : List Tm} : summands c = Q ++ [c'] → dom (.Om c) = .big π →
       (∀ ζ, (info (.Om c)).seq.big ζ = .Om (sc (oadd (ofSummands Q) ((info c').seq.big ζ)))) →
@@ -382,20 +382,22 @@ theorem PSpine.domBig {π R : Tm} (hπt : IsTgt π) (h : PSpine π R) : dom R = 
   | om _ hd _ _ => exact hd
   | psiA _ _ hd _ _ _ _ _ => exact hd
 
-theorem PSpine.prin {π R ζ : Tm} (h : PSpine π R) (h0 : isPrincipal ((info π).seq.big ζ) = true) :
+theorem PSpine.prin {π R ζ : Tm} (h : PSpine π R) (h0 : isPrincipal ((info π).seq.big ζ) = true)
+    (hζ : WNF ζ := by assumption) :
     isPrincipal ((info R).seq.big ζ) = true := by
   cases h with
   | base => exact h0
-  | psi _ _ _ hb _ => rw [hb]; rfl
+  | psi _ _ _ hb _ => rw [hb _ hζ]; rfl
   | om _ _ hb _ => rw [hb]; rfl
   | psiA _ _ _ _ _ _ hb _ => rw [hb]; rfl
 
 /-- 背骨の項の列の項は `1` でない（底の列の項が `1` でなければ） -/
-theorem PSpine.big_ne_one {π R ζ : Tm} (h : PSpine π R) (h0 : (info π).seq.big ζ ≠ .one) :
+theorem PSpine.big_ne_one {π R ζ : Tm} (h : PSpine π R) (h0 : (info π).seq.big ζ ≠ .one)
+    (hζ : WNF ζ := by assumption) :
     (info R).seq.big ζ ≠ .one := by
   cases h with
   | base => exact h0
-  | psi _ _ _ hb _ => rw [hb]; intro e; cases e
+  | psi _ _ _ hb _ => rw [hb _ hζ]; intro e; cases e
   | om _ _ hb _ => rw [hb]; intro e; cases e
   | psiA _ _ _ _ _ _ hb _ => rw [hb]; intro e; cases e
 
@@ -918,8 +920,8 @@ theorem spine_gap {π ξ η : Tm} (S : Tm → Prop) (hSF : ∀ v, S v → WNF v)
     have hA'F := wnf_oadd hQF hx'F
     obtain ⟨-, -, hπy, hyF, -, -⟩ := psi_level_lo hπt hRF hdom hξF hξπ
     obtain ⟨-, -, -, hy'F, -, -⟩ := psi_level_lo hπt hRF hdom hηF hηπ
-    rw [hbig ξ] at hπy hyF
-    rw [hbig η] at hy'F
+    rw [hbig ξ (by assumption)] at hπy hyF
+    rw [hbig η (by assumption)] at hy'F
     have hAA' := oadd_lt_oadd hQF hxF hx'F hxx'
     have hAG : ∀ u, S u → Le (oadd (ofSummands Q) ((info R').seq.big ξ)) u →
         Le u (oadd (ofSummands Q) ((info R').seq.big η)) → False := by
@@ -942,7 +944,7 @@ theorem spine_gap {π ξ η : Tm} (S : Tm → Prop) (hSF : ∀ v, S v → WNF v)
       have hvF := hSF _ hv
       exact hCTA a _ (hSsub _ a hv (subs_psi_a (self_mem_subs a))) hv hvF.psi.aF hvF
         (lt_transY hηF hπF hvF hηπ (lt_transY hπF hyF hvF hπy h1)) hA
-    rw [hbig ξ, hbig η]
+    rw [hbig ξ (by assumption), hbig η (by assumption)]
     refine ⟨hG, fun g d hg hd hgF hdF hηd hC => ?_⟩
     rcases inC_psi_iff.mp hC with h | ⟨hτC, -, hAC, hAg⟩
     · by_cases h' : Lt (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big η))) d
@@ -1074,7 +1076,7 @@ theorem spine_fr {π η : Tm} (hπF : WNF π) (hπt : IsTgt π) (hηF : WNF η) 
     have hYF := hRF.psi.aF
     have hQN := nfl_append_left hN
     have hQF := wnf_ofSummands hQN
-    rw [hbig η] at hf hRηF hRηR
+    rw [hbig η (by assumption)] at hf hRηF hRηR
     by_cases hlt : Lt (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big η))) τ'
     · simp only [fr, hlt, ↓reduceIte, List.mem_singleton] at hf
       subst hf
@@ -1087,7 +1089,7 @@ theorem spine_fr {π η : Tm} (hπF : WNF π) (hπt : IsTgt π) (hηF : WNF η) 
           unfold SeqC at hC
           rw [show (info (Tm.Psi .zero τ Y)).seq.dom = .big π from hdom] at hC
           have h2 := hC τ' η hτ'F h hηF hηπ hηcl hfrτ'
-          rw [hbig η] at h2
+          rw [hbig η (by assumption)] at h2
           exact absurd hlt (Lt.asymmY hτ'F hRηF h2)
       have hfR : Tm.Psi .zero τ Y ∈ fr τ' (.Psi .zero τ Y) := by
         simp only [fr, hRτ', ↓reduceIte, List.mem_singleton]
@@ -1220,7 +1222,7 @@ theorem spine_nofix {π ξ η : Tm} (hπF : WNF π) (hπt : IsTgt π) (hξF : WN
       obtain ⟨hcU, -⟩ := seqI_dom_big hcF hdom
       have hyF := (hcU.good.1 ξ hξF hξπ).1
       have hy'F := (hcU.good.1 η hηF hηπ).1
-      rw [hbig] at hyF hy'F h1 h2
+      simp only [hbig ξ hξF, hbig η hηF] at hyF hy'F h1 h2
       exact nofix_psiOm hyF hy'F hz h1 h2
     · exact absurd (IsOF.psi hcF fun e h => hτ ⟨e, h⟩) (not_OF_of_om hO)
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
@@ -1307,8 +1309,8 @@ theorem spine_lbi {π ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S v → u 
       have hfR : Lt f (.Psi .zero τ Y) := FWOrder.k2 hRF f hf
       have hfs : f ∈ subs (.Psi .zero τ Y) := subs_psi_a (fr_spec hf).1
       exact hRG ξ hξF hξπ f hfs hfR.ne hfR
-    rw [hbig ξ] at hπy hyF hReg' hfrQY ⊢
-    rw [hbig η] at hy'F hReg' ⊢
+    rw [hbig ξ (by assumption)] at hπy hyF hReg' hfrQY ⊢
+    rw [hbig η (by assumption)] at hy'F hReg' ⊢
     have hηy : Lt η (.Psi .zero τ (oadd (ofSummands Q) ((info R').seq.big ξ))) :=
       lt_transY hηF hπF hyF hηπ hπy
     refine lbi_coll hyF hy'F hAA' (fun f hf => Or.inr ?_) hReg' hL'
@@ -1419,19 +1421,19 @@ theorem spine_lbi {π ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S v → u 
       exact spine_nofix hπF hπt hξF hηF hξη hηπ hξp hηp c hc hRF z hz h1 h2
 
 /-- 背骨の列の項の `Ξ`・Mahlo 型の部分項は、背骨の項か添字の部分項 -/
-theorem spine_xm_subs {π : Tm} (hπt : IsTgt π) : ∀ R, PSpine π R → ∀ ζ u, u ∈ subs ((info R).seq.big ζ) →
+theorem spine_xm_subs {π : Tm} (hπt : IsTgt π) : ∀ R, PSpine π R → ∀ ζ u, WNF ζ → u ∈ subs ((info R).seq.big ζ) →
     IsXM u → u ∈ subs R ∨ u ∈ subs ζ := by
   intro R hR
   induction hR with
   | base =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [info_tgt_reg hπt] at hu
     rcases xm_subs_oadd hu hX with h | h
     · exact Or.inl (xm_subs_base hπt h hX)
     · exact Or.inr h
   | @psi τ Y R' Q hsum hπτ hdom hbig hR' ih =>
-    intro ζ u hu hX
-    rw [hbig ζ] at hu
+    intro ζ u hζW hu hX
+    rw [hbig ζ (by assumption)] at hu
     rcases mem_subs_psi_iff.mp hu with e | h | h | h
     · subst e
       exact absurd hX not_xm_psi0
@@ -1442,12 +1444,12 @@ theorem spine_xm_subs {π : Tm} (hπt : IsTgt π) : ∀ R, PSpine π R → ∀ �
       · obtain ⟨x, hx, hux⟩ := xm_subs_ofSummands Q h hX
         have hxY : x ∈ summands Y := by rw [hsum]; exact List.mem_append_left _ hx
         exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hxY) hux))
-      · rcases ih ζ u h hX with h | h
+      · rcases ih ζ u hζW h hX with h | h
         · have hR'Y : R' ∈ summands Y := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
           exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hR'Y) h))
         · exact Or.inr h
   | @psiA τ Y R' ca r Q T hsum hπτ hdom hr hrT hca hbig hR' ih =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [hbig ζ] at hu
     rcases mem_subs_psi_iff.mp hu with e | h | h | h
     · subst e
@@ -1461,12 +1463,12 @@ theorem spine_xm_subs {π : Tm} (hπt : IsTgt π) : ∀ R, PSpine π R → ∀ �
         exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hxY) hux))
       · rcases xm_subs_oadd h hX with h | h
         · exact Or.inl (subs_psi_p (subs_trans (argR_mem_subs hr) (xm_subs_adjc hrT hca u h hX)))
-        · rcases ih ζ u h hX with h | h
+        · rcases ih ζ u hζW h hX with h | h
           · have hR'Y : R' ∈ summands Y := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
             exact Or.inl (subs_psi_a (subs_trans (mem_subs_of_mem_summands hR'Y) h))
           · exact Or.inr h
   | @om c c' Qc hsum hdom hbig hc ih =>
-    intro ζ u hu hX
+    intro ζ u hζW hu hX
     rw [hbig ζ] at hu
     rcases mem_subs_om_iff.mp hu with e | h
     · subst e
@@ -1475,7 +1477,7 @@ theorem spine_xm_subs {π : Tm} (hπt : IsTgt π) : ∀ R, PSpine π R → ∀ �
       · obtain ⟨q, hq, huq⟩ := xm_subs_ofSummands Qc h hX
         have hqc : q ∈ summands c := by rw [hsum]; exact List.mem_append_left _ hq
         exact Or.inl (subs_om (subs_trans (mem_subs_of_mem_summands hqc) huq))
-      · rcases ih ζ u h hX with h | h
+      · rcases ih ζ u hζW h hX with h | h
         · have hc'c : c' ∈ summands c := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
           exact Or.inl (subs_om (subs_trans (mem_subs_of_mem_summands hc'c) h))
         · exact Or.inr h
@@ -1696,7 +1698,7 @@ theorem inner_plain {π X : Tm} {pre : List Tm} {R : Tm} (ht : WNF (.Psi .zero �
           · obtain ⟨x, hx, hux⟩ := xm_subs_ofSummands pre h hX
             have hxX : x ∈ summands X := by rw [hsum]; exact List.mem_append_left _ hx
             exact subs_psi_a (subs_trans (mem_subs_of_mem_summands hxX) hux)
-          · rcases spine_xm_subs hπt R hsp _ u h hX with h | h
+          · rcases spine_xm_subs hπt R hsp _ u (hγF n) h hX with h | h
             · exact subs_trans hRs h
             · exact ih u h hX
     refine spine_lbi (fun v => v ∈ subs (.Psi .zero π X)) (fun v u hv hu => subs_trans hv hu) hπF hπt hξF hηF

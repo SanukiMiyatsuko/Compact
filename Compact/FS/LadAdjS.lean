@@ -784,7 +784,7 @@ theorem lbi_diag_Kold_c {π X c : Tm} {m : Nat} (ht : WNF (.Psi .zero π X)) (hd
           · exact absurd h hx0
           · exact h
         | succ k' =>
-          exact hL.2.1 _ (by rw [hbx k']; exact hγp k')
+          exact hL.2.1 _ (hk ▸ hγF (n + i)) (by rw [hbx k']; exact hγp k')
       refine Or.inr ⟨hxp, lt_transY WNF.one hKF hxF ?_ hKx⟩
       exact lt_of_lev_lt' (by simp only [lev]; omega)
   rcases hxc with hx0 | ⟨hxp, hx1⟩

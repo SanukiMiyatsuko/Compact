@@ -779,13 +779,13 @@ theorem lbi_seedM_in_nonreg {π X R ξ : Tm} {pre rest : List Tm} (ht : WNF (.Ps
         · cases n with
           | zero =>
             rcases xm_subs_nsum h hX with h | h
-            · rcases spine_xm_subs hπt R hsp _ u h hX with h | h
+            · rcases spine_xm_subs hπt R hsp _ u WNF.zero h hX with h | h
               · exact Or.inl (subs_trans hRs h)
               · rw [subs_zero_eq h] at hX
                 exact absurd hX not_xm_zero
             · exact Or.inr h
           | succ n =>
-            rcases spine_xm_subs hπt R hsp _ u h hX with h | h
+            rcases spine_xm_subs hπt R hsp _ u (hγF (n + 1)) h hX with h | h
             · exact Or.inl (subs_trans hRs h)
             · exact ih u h hX
   -- 種の部分項で `t` 未満のものは `γ_1` 未満（種そのもの以外は `t` の部分項で、隙間）
