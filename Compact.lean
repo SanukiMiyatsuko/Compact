@@ -156,4 +156,5 @@ import Compact.FS.LadKeepFr5
 import Compact.FS.LadKeepFr6
 import Compact.FS.LadKeepFr7
 import Compact.FS.LadKeepFr8
+import Compact.FS.LadKeepFr9
 import Compact.FS.NotNF
