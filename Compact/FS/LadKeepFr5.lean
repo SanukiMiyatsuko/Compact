@@ -74,7 +74,7 @@ def LostFrPsiRest15 : Prop :=
       DiagSeed π (.Psi z π (pred X)) (info (.Psi .zero π X)).seq) →
     (isSucc X = true → validR π (pred X) = false → ∀ j q, π = .Xi j q →
       (q ≠ .one ∧ ¬ isSucc q = true) ∨ DiagSeed π (.Xi j (pred q)) (info (.Psi .zero π X)).seq) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest14_of_rest15 (h : LostFrPsiRest15) : LostFrPsiRest14 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4
@@ -91,7 +91,7 @@ theorem rest14_of_rest15 (h : LostFrPsiRest15) : LostFrPsiRest14 := by
     have hπK : ¬ Lt (.Xi j q) (.K m) := not_lt_K_of_lev hm hπF (by simpa [lev] using hlR)
     by_cases hq1 : q = .one
     · subst hq1
-      intro f hf
+      refine Or.inl fun f hf => ?_
       have := fr_R_xi hRK hπK hf
       simp [fr] at this
     have hqs : isSucc q = true := hq.resolve_left hq1
@@ -118,7 +118,7 @@ theorem rest14_of_rest15 (h : LostFrPsiRest15) : LostFrPsiRest14 := by
         · exact Or.inl carries_tower
       · exact Or.inl carries_tower
     rcases hcar with hc | hc
-    · exact keptFr_of_carries hd hR0 hc hsub
+    · exact Or.inl <| keptFr_of_carries hd hR0 hc hsub
     · exact h m _ _ hm hRF hd hX hRK hR0 h1 h2 h3 h4 fun _ _ j' q' e' => by
         cases e'; exact Or.inr hc
   · refine h m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4 fun hs hv j q e => Or.inl ?_

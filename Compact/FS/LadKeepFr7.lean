@@ -188,7 +188,7 @@ def LostFrPsiRest17 : Prop :=
       (ζ ≠ .one ∧ ¬ isSucc ζ = true) ∨ ∃ x, WNF x ∧
         ((ζ = .one ∧ x = .Psi .zero κ γ) ∨ (ζ ≠ .one ∧ isSucc ζ = true ∧ x = .Psi (pred ζ) κ γ)) ∧
         DiagSeed π x (info (.Psi .zero π X)).seq) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest16_of_rest17 (h : LostFrPsiRest17) : LostFrPsiRest16 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5 h6
@@ -207,7 +207,7 @@ theorem rest16_of_rest17 (h : LostFrPsiRest17) : LostFrPsiRest16 := by
     rcases famSeq_chain_carries_gen m hRF hxF (Chain.step (Chain.refl κ)) κ hκF hκt (Chain.refl κ) with hc | hc
     · rw [← he] at hc
       subst hXe
-      exact keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
+      exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
     · rw [← he] at hc
       exact h m _ X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5 fun _ _ ζ' κ' γ' e' => by
         cases e'; exact Or.inr ⟨_, hxF, hx, hc⟩

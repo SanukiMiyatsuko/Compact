@@ -102,7 +102,7 @@ def LostFrPsiRest18 : Prop :=
       (ζ ≠ .one ∧ ¬ isSucc ζ = true) ∨ ∃ x, WNF x ∧
         ((ζ = .one ∧ x = .Psi .zero κ γ) ∨ (ζ ≠ .one ∧ isSucc ζ = true ∧ x = .Psi (pred ζ) κ γ)) ∧
         DiagRes π x (info (.Psi .zero π X)).seq) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest17_of_rest18 (h : LostFrPsiRest18) : LostFrPsiRest17 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5 h6
@@ -110,7 +110,7 @@ theorem rest17_of_rest18 (h : LostFrPsiRest18) : LostFrPsiRest17 := by
   by_cases hB : isSucc X = true ∧ validR π (pred X) = true ∧ ∃ z, WNF (.Psi z π (pred X)) ∧
       Carries m (.Psi z π (pred X)) (info (.Psi .zero π X)).seq
   · obtain ⟨hs, -, z, hzF, hc⟩ := hB
-    exact keptFr_of_carries hd hR0 hc (fr_sub_seed hm hRF hs hRK hzF)
+    exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_sub_seed hm hRF hs hRK hzF)
   -- 後者・無効・Ξ
   by_cases hCx : isSucc X = true ∧ validR π (pred X) = false ∧ ∃ j q, π = .Xi j q ∧ q ≠ .one ∧
       isSucc q = true ∧ Carries m (.Xi j (pred q)) (info (.Psi .zero π X)).seq
@@ -118,7 +118,7 @@ theorem rest17_of_rest18 (h : LostFrPsiRest18) : LostFrPsiRest17 := by
     have hpe : pred X = q := pred_eq_arg hRF hs hv rfl
     have hXe : X = succT q := by rw [← hpe, succT_pred hRF.psi.aF hs]
     subst hXe
-    exact keptFr_of_carries hd hR0 hc (fr_R_xi_pred hm hRF hRK hqs hq1)
+    exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_R_xi_pred hm hRF hRK hqs hq1)
   -- 後者・無効・Ξ_j(1)：前線が空
   by_cases hC1 : isSucc X = true ∧ validR π (pred X) = false ∧ ∃ j, π = .Xi j .one
   · obtain ⟨hs, hv, j, rfl⟩ := hC1
@@ -130,7 +130,7 @@ theorem rest17_of_rest18 (h : LostFrPsiRest18) : LostFrPsiRest17 := by
       apply Classical.byContradiction; intro hc
       exact hRK ((lt_K_iffY hRF hm).mpr (by omega))
     have hπK : ¬ Lt (.Xi j .one) (.K m) := not_lt_K_of_lev hm hπF (by simpa [lev] using hlR)
-    intro f hf
+    refine Or.inl fun f hf => ?_
     have := fr_R_xi hRK hπK hf
     simp [fr] at this
   -- 後者・無効・Ψ
@@ -141,7 +141,7 @@ theorem rest17_of_rest18 (h : LostFrPsiRest18) : LostFrPsiRest17 := by
     have hpe : pred X = γ := pred_eq_arg hRF hs hv rfl
     have hXe : X = succT γ := by rw [← hpe, succT_pred hRF.psi.aF hs]
     subst hXe
-    exact keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
+    exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
   refine h m π X hm hRF hd hX hRK hR0 h1 h2 h3 ?_ ?_ ?_
   · intro hs hv
     obtain ⟨z, hzF, hD⟩ := h4 hs hv

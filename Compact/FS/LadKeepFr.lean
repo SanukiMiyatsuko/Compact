@@ -11,7 +11,16 @@ open Tm W
 def KeptFr (m : Nat) (R : Tm) : Prop :=
   ∀ f, f ∈ fr (.K m) R → f ∈ fr (.K m) ((info R).seq.nat 0)
 
-/-- 葉：`LostFrPsiRest7` の場合で、前線が保たれる -/
+/-- 落ちる種について前線の性質（帰納の仮定つき） -/
+def LostOK (n m : Nat) (π X : Tm) : Prop :=
+  IHF n m → sizeOf (Tm.Psi .zero π X) ≤ n + 1 →
+    ∀ p, p ∈ fr (.K m) (.Psi .zero π X) → p ≠ .Psi .zero π X →
+      p ∉ fr (.K m) ((info (.Psi .zero π X)).seq.nat 0) → FrConcl m (.Psi .zero π X) p
+
+/-- 前線が保たれるか、落ちる種について前線の性質が成り立つ -/
+def KeptOr (m : Nat) (π X : Tm) : Prop := KeptFr m (.Psi .zero π X) ∨ ∀ n, LostOK n m π X
+
+/-- 葉：`LostFrPsiRest7` の場合で、前線が保たれるか、落ちる種について前線の性質が成り立つ -/
 def LostFrPsiRest8 : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → X ≠ .zero →
     ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) →
@@ -21,11 +30,13 @@ def LostFrPsiRest8 : Prop :=
       (info (.Psi .zero π X)).seq ≠ .app π (.xi j) pre L (info L).seq .zero .one) →
     (∀ ζ κ γ pre L, π = .Psi ζ κ γ → X = succT γ → summands ζ = pre ++ [L] → dom L = .omega →
       (info (.Psi .zero π X)).seq ≠ .app π (.idx κ γ) pre L (info L).seq .zero .zero) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest7_of_rest8 (h : LostFrPsiRest8) : LostFrPsiRest7 := by
-  intro n m π X p _ _ hm hRF hd hX hRK hp _ hp0 hR0 h1 h2 h3
-  exact absurd (h m π X hm hRF hd hX hRK hR0 h1 h2 h3 p hp) hp0
+  intro n m π X p ih hn hm hRF hd hX hRK hp hpR hp0 hR0 h1 h2 h3
+  rcases h m π X hm hRF hd hX hRK hR0 h1 h2 h3 with hk | hl
+  · exact absurd (hk p hp) hp0
+  · exact hl n ih hn p hp hpR hp0
 
 theorem ladderLB_of_leaves119 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
@@ -82,7 +93,7 @@ def LostFrPsiRest9 : Prop :=
       (info (.Psi .zero π X)).seq ≠ .app π (.idx κ γ) pre L (info L).seq .zero .zero) →
     (isSucc X = true → validR π (pred X) = true → ∃ z, WNF (.Psi z π (pred X)) ∧
       (info (.Psi .zero π X)).seq = insertAtM π (info π).fam π (.Psi z π (pred X)) (pred X) (info (pred X)).sums) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest8_of_rest9 (h : LostFrPsiRest9) : LostFrPsiRest8 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3
@@ -94,7 +105,7 @@ theorem rest8_of_rest9 (h : LostFrPsiRest9) : LostFrPsiRest8 := by
     · have hd' : (info (.Psi .zero π X)).seq.dom = .omega := hd
       have h0 : (info (.Psi .zero π X)).seq.nat 0 = .Psi z π (pred X) := by
         rw [← first_of_nat hd', e, hz]
-      exact keptFr_of_psi_pred hRF hB.1 hRK hR0 h0
+      exact Or.inl <| keptFr_of_psi_pred hRF hB.1 hRK hR0 h0
     · have C := mctx_succ hRF hB.1 hB.2
       have hzF : WNF (.Psi z π (pred X)) := by
         rcases hzc with rfl | ⟨hmi, hsμ, rfl⟩

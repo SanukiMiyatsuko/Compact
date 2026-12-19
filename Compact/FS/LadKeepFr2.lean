@@ -257,7 +257,7 @@ def LostFrPsiRest10 : Prop :=
     (isSucc X = true → validR π (pred X) = true → ∃ z, WNF (.Psi z π (pred X)) ∧
       ((info (.Psi .zero π X)).seq = famSeq (info π).fam π (some (.Psi z π (pred X))) ∨
         DiagSeed π (.Psi z π (pred X)) (info (.Psi .zero π X)).seq)) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest9_of_rest10 (h : LostFrPsiRest10) : LostFrPsiRest9 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4
@@ -268,7 +268,7 @@ theorem rest9_of_rest10 (h : LostFrPsiRest10) : LostFrPsiRest9 := by
     · rw [← he] at hc
       have hd' : (info (.Psi .zero π X)).seq.dom = .omega := hd
       have e0 := first_of_nat hd'
-      intro f hf
+      refine Or.inl fun f hf => ?_
       rw [← e0] at hR0 ⊢
       exact hc hR0 f (fr_sub_seed hm hRF hB.1 hRK hzF f hf)
     · exact h m π X hm hRF hd hX hRK hR0 h1 h2 h3 fun _ _ => ⟨z, hzF, Or.inl (by rw [he, hc])⟩

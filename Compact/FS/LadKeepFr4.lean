@@ -184,7 +184,7 @@ def LostFrPsiRest14 : Prop :=
       (info (.Psi .zero π X)).seq ≠ .app π (.idx κ γ) pre L (info L).seq .zero .zero) →
     (isSucc X = true → validR π (pred X) = true → ∃ z, WNF (.Psi z π (pred X)) ∧
       DiagSeed π (.Psi z π (pred X)) (info (.Psi .zero π X)).seq) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest13_of_rest14 (h : LostFrPsiRest14) : LostFrPsiRest13 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4
@@ -195,7 +195,7 @@ theorem rest13_of_rest14 (h : LostFrPsiRest14) : LostFrPsiRest13 := by
     · have hπF := hRF.psi.piF
       rcases famSeq_chain_carries m hRF hzF π hπF hRF.psi.tgt (Chain.refl π) with hc | hc
       · rw [← he] at hc
-        exact keptFr_of_carries hd hR0 hc (fr_sub_seed hm hRF hB.1 hRK hzF)
+        exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_sub_seed hm hRF hB.1 hRK hzF)
       · rw [← he] at hc
         exact h m π X hm hRF hd hX hRK hR0 h1 h2 h3 fun _ _ => ⟨z, hzF, hc⟩
   · exact h m π X hm hRF hd hX hRK hR0 h1 h2 h3 fun h1' h2' => absurd ⟨h1', h2'⟩ hB

@@ -109,7 +109,7 @@ def LostFrPsiRest16 : Prop :=
         ((ζ = .one ∧ x = .Psi .zero κ γ) ∨ (ζ ≠ .one ∧ isSucc ζ = true ∧ x = .Psi (pred ζ) κ γ)) ∧
         ((info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some x) ∨
           DiagSeed π x (info (.Psi .zero π X)).seq)) →
-    KeptFr m (.Psi .zero π X)
+    KeptOr m π X
 
 theorem rest15_of_rest16 (h : LostFrPsiRest16) : LostFrPsiRest15 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5
@@ -131,7 +131,7 @@ theorem rest15_of_rest16 (h : LostFrPsiRest16) : LostFrPsiRest15 := by
       with hc | hc | hc
     · rw [← e] at hc
       subst hXe
-      exact keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
+      exact Or.inl <| keptFr_of_carries hd hR0 hc (fr_R_psi_bound hRF hRK hm hxF hx)
     · rw [← e] at hc
       exact h m _ X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5 fun _ _ ζ' κ' γ' e' => by
         cases e'; exact Or.inr ⟨x, hxF, hx, Or.inl hc⟩
