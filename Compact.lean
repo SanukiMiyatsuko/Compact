@@ -147,4 +147,5 @@ import Compact.FS.LadLevKeep
 import Compact.FS.LadLostFrPsi
 import Compact.FS.LadLostFrPsi2
 import Compact.FS.LadLostFrXi
+import Compact.FS.LadLostFrIdx
 import Compact.FS.NotNF
