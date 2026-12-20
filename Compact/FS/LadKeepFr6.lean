@@ -10,24 +10,26 @@ open Tm W
 /-- `x` を上限とする Ψ の段の閉包（`ζ` が `1` か後者）は、`x` を運ぶか、族の閉包か、対角化 -/
 theorem mahloSeq_bound_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs : DL) (ζ : Tm) (ζs : DL)
     (P : Option Tm) (x : Tm) (hx : (ζ = .one ∧ x = .Psi .zero κ γ) ∨ (ζ ≠ .one ∧ isSucc ζ = true ∧ x = .Psi (pred ζ) κ γ))
-    (hmo : maxO P x = x) (hγs : DLok γs) (hζs : DLok ζs) (hκf : DLok κf.mdl) :
+    (hmo : maxO P x = x) (hγs : DLok γs) (hζs : DLok ζs) (hκf : DLok κf.mdl)
+    (hζl : DLlt ceil ζs) (hκl : DLlt ceil κf.mdl) :
     Carries m x (mahloSeq κ κf ceil γ γs ζ ζs P) ∨ mahloSeq κ κf ceil γ γs ζ ζs P = famSeq κf ceil (some x) ∨
       DiagSeed ceil x (mahloSeq κ κf ceil γ γs ζ ζs P) := by
   unfold mahloSeq
   rcases hx with ⟨h1, rfl⟩ | ⟨h1, hs, rfl⟩
   · rw [if_pos h1, hmo]
-    exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf
+    exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
   · rw [if_neg h1, if_pos hs]
     split
     · rename_i pre R r eS
       rw [hmo]
       split
       · rename_i s hm
-        rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hζs) eS) with h | h
+        rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hζs) eS)
+          (fun _ => hζl _ (List.dropLast_subset _ (mem_splitPosD eS))) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inr h)
-      · exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf
-    · rw [hmo]; exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf
+      · exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
+    · rw [hmo]; exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
 
 /-- 目標 `Ψ^ζ_κ(γ)`（`ζ` が `1` か後者）の前線の最大は上限 `x` に負け、`x` は標準形 -/
 theorem psi_bound_dom {X ζ κ γ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ γ) X)) (x : Tm)
@@ -130,6 +132,7 @@ theorem rest15_of_rest16 (h : LostFrPsiRest16) : LostFrPsiRest15 := by
       rw [info_seq_psi0, cs_fam hRF hs hv, info_fam_psi]; unfold famSeq; rfl
     rcases mahloSeq_bound_cases m κ (info κ).fam (.Psi ζ κ γ) γ (info γ).sums ζ (info ζ).sums _ x hx hmo
       (dlok_info γ hRF.psi.piF.psi.aF) (dlok_info ζ hRF.psi.piF.psi.xiF) (dlok_mdl (famDL_info κ hRF.psi.piF.psi.piF))
+      (dllt_sums (by simp only [Tm.size]; omega)) (dllt_mdl (by simp only [Tm.size]; omega))
       with hc | hc | hc
     · rw [← e] at hc
       subst hXe

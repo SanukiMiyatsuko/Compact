@@ -93,7 +93,8 @@ theorem famSeq_chain_carries_gen (m : Nat) {π X ξ ρ Y : Tm} (ht : WNF (.Psi .
     have e1 : famSeq (.xi j q (info q).sums) π (some (.Psi ξ ρ Y)) =
         mahloVK j q (info q).sums π (some (.Psi ξ ρ Y)) := by unfold famSeq; rfl
     rw [e1]
-    rcases mahloVK_seed_cases m j q (info q).sums π (.Psi ξ ρ Y) (dlok_info q hqF) with h | h | h
+    rcases mahloVK_seed_cases m j q (info q).sums π (.Psi ξ ρ Y) (dlok_info q hqF)
+      (dllt_sums (by have := size_le_of_mem_subs (hπρ.trans hc).subs; simp only [Tm.size] at this ⊢; omega)) with h | h | h
     · exact Or.inl h
     · exact Or.inr h
     exfalso
@@ -145,7 +146,9 @@ theorem famSeq_chain_carries_gen (m : Nat) {π X ξ ρ Y : Tm} (ht : WNF (.Psi .
         mahloSeq κ (info κ).fam π γ (info γ).sums ζ (info ζ).sums (some (.Psi ξ ρ Y)) := by unfold famSeq; rfl
     rw [e1]
     refine mahloSeq_seed_cases m κ (info κ).fam π γ (info γ).sums ζ (info ζ).sums _
-      (dlok_info γ H.aF) (dlok_info ζ H.xiF) (dlok_mdl (famDL_info κ H.piF)) ?_ ?_ ?_
+      (dlok_info γ H.aF) (dlok_info ζ H.xiF) (dlok_mdl (famDL_info κ H.piF))
+      (dllt_sums (by have := size_le_of_mem_subs (hπρ.trans hc).subs; simp only [Tm.size] at this ⊢; omega))
+      (dllt_mdl (by have := size_le_of_mem_subs (hπρ.trans hc).subs; simp only [Tm.size] at this ⊢; omega)) ?_ ?_ ?_
       (ihκ H.piF H.tgt (hc.snoc rfl))
     · intro _ hl
       have hxF : WNF (.Psi .zero κ γ) := wnf_psi_zero_of hτ

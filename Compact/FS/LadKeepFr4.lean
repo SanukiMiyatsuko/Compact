@@ -23,7 +23,7 @@ theorem xi_pred_lt_xi {j : Nat} {q : Tm} (hρ : WNF (.Xi j q)) (hs : isSucc q = 
 
 /-- Ψ の段の閉包：各上限が種に負けなければ、種を運ぶか対角化（次の段の族の閉包に帰着） -/
 theorem mahloSeq_seed_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs : DL) (ζ : Tm) (ζs : DL) (p : Tm)
-    (hγs : DLok γs) (hζs : DLok ζs) (hκf : DLok κf.mdl)
+    (hγs : DLok γs) (hζs : DLok ζs) (hκf : DLok κf.mdl) (hζl : DLlt ceil ζs) (hκl : DLlt ceil κf.mdl)
     (h1 : ζ = .one → ¬ ltB p (.Psi .zero κ γ) = true)
     (h2 : ζ ≠ .one → isSucc ζ = true → ¬ ltB p (.Psi (pred ζ) κ γ) = true)
     (h3 : ζ ≠ .one → ¬ isSucc ζ = true →
@@ -33,7 +33,7 @@ theorem mahloSeq_seed_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs 
     Carries m p (mahloSeq κ κf ceil γ γs ζ ζs (some p)) ∨ DiagSeed ceil p (mahloSeq κ κf ceil γ γs ζ ζs (some p)) := by
   have hins : ∀ q, q = p → Carries m p (insertAtM κ κf ceil q γ γs) ∨ DiagSeed ceil p (insertAtM κ κf ceil q γ γs) := by
     intro q e; subst e
-    rcases insertAtM_cases m κ κf ceil q γ γs hγs hκf with h | h | h
+    rcases insertAtM_cases m κ κf ceil q γ γs hγs hκf hκl with h | h | h
     · exact Or.inl h
     · rw [h]; exact hrec
     · exact Or.inr h
@@ -50,7 +50,8 @@ theorem mahloSeq_seed_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs 
       rw [e]
       split
       · rename_i s hm
-        rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hζs) eS) with h | h
+        rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hζs) eS)
+          (fun _ => hζl _ (List.dropLast_subset _ (mem_splitPosD eS))) with h | h
         · exact Or.inl h
         · exact Or.inr h
       · exact hins _ rfl
@@ -63,7 +64,7 @@ theorem mahloSeq_seed_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs 
   · rename_i pre R r eS
     split
     · rename_i s hm
-      rcases mkApp_carries_or (m := m) hm (dlok_splitGtD hζs eS) with h | h
+      rcases mkApp_carries_or (m := m) hm (dlok_splitGtD hζs eS) (fun _ => hζl _ (mem_splitGtD eS)) with h | h
       · exact Or.inl h
       · exact Or.inr h
     · exact hins _ rfl
@@ -99,7 +100,8 @@ theorem famSeq_chain_carries (m : Nat) {π X ξ Y : Tm} (ht : WNF (.Psi .zero π
     have e1 : famSeq (.xi j q (info q).sums) π (some (.Psi ξ π Y)) =
         mahloVK j q (info q).sums π (some (.Psi ξ π Y)) := by unfold famSeq; rfl
     rw [e1]
-    rcases mahloVK_seed_cases m j q (info q).sums π (.Psi ξ π Y) (dlok_info q hqF) with h | h | h
+    rcases mahloVK_seed_cases m j q (info q).sums π (.Psi ξ π Y) (dlok_info q hqF)
+      (dllt_sums (by have := size_le_of_mem_subs hc.subs; simp only [Tm.size] at this ⊢; omega)) with h | h | h
     · exact Or.inl h
     · exact Or.inr h
     exfalso
@@ -151,7 +153,9 @@ theorem famSeq_chain_carries (m : Nat) {π X ξ Y : Tm} (ht : WNF (.Psi .zero π
         mahloSeq κ (info κ).fam π γ (info γ).sums ζ (info ζ).sums (some (.Psi ξ π Y)) := by unfold famSeq; rfl
     rw [e1]
     refine mahloSeq_seed_cases m κ (info κ).fam π γ (info γ).sums ζ (info ζ).sums _
-      (dlok_info γ H.aF) (dlok_info ζ H.xiF) (dlok_mdl (famDL_info κ H.piF)) ?_ ?_ ?_
+      (dlok_info γ H.aF) (dlok_info ζ H.xiF) (dlok_mdl (famDL_info κ H.piF))
+      (dllt_sums (by have := size_le_of_mem_subs hc.subs; simp only [Tm.size] at this ⊢; omega))
+      (dllt_mdl (by have := size_le_of_mem_subs hc.subs; simp only [Tm.size] at this ⊢; omega)) ?_ ?_ ?_
       (ihκ H.piF H.tgt (hc.snoc rfl))
     · intro _ hl
       have hxF : WNF (.Psi .zero κ γ) := wnf_psi_zero_of hτ

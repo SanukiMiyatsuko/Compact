@@ -7,13 +7,11 @@ namespace RTKA.Fund
 
 open Tm W
 
-/-- `DiagRes` から、共終数 `K_n` の場合と、ずらしで種を足す場合を除いたもの（列は `R` 自身の列） -/
+/-- `DiagRes` から、種を運ぶ場合を除いた残り：正準な K の塔のずらしで、塔の始点が種そのもの（列は `R` 自身の列） -/
 def DiagRes2 (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
-    ((s = .app ceil g pre R r p c ∧ startCut ceil σ g pre R r c p = false ∧ canonK σ g pre R = false ∧
-        outsideMode ceil σ g pre R = false ∧ seedOut g = false ∧ ∀ n, σ ≠ .K n) ∨
-      (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
-        startCut ceil σ g pre R r c p = true ∧ gam ceil σ g pre R r c p 0 = p))
+    s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
+      startCut ceil σ g pre R r c p = true ∧ gam ceil σ g pre R r c p 0 = p
 
 theorem fr_combine_x {R x f : Tm} (g : Gen) (pre : List Tm) (c P : Tm) (h : f ∈ fr R x) :
     f ∈ fr R (combine g pre c P x) := by
@@ -66,7 +64,7 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
     (hceilF : WNF ceil) (hKc : Lt (.K m) ceil) (hpF : WNF p)
     (hpK : ∀ n, 1 ≤ n → Le ceil (.K n) → Lt p (.K n)) (h : DiagRes ceil p s) :
     Carries m p s ∨ DiagRes2 ceil p s := by
-  obtain ⟨g, pre, R, r, c, σ, hd, hl, ⟨rfl, hRF⟩, e⟩ := h
+  obtain ⟨g, pre, R, r, c, σ, hd, hl, ⟨rfl, hRF⟩, hS, e⟩ := h
   rcases e with ⟨e, hcut, hcK, hout, hσ⟩ | e
   · by_cases hk : ∃ n, σ = .K n
     · obtain ⟨n, rfl⟩ := hk
@@ -75,15 +73,23 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
       have hle : Le ceil (.K n) :=
         le_of_not_ltY hKnF hceilF fun h => by rw [ltB_iff.mpr h] at hl; cases hl
       exact Or.inl (diagK_carries hm hBK hRF hd hl hcut hcK hout hceilF hKc hpF (hpK n hKnF.k hle))
-    · have hso : seedOut g = false := by
+    · exfalso
+      have hso : seedOut g = false := by
         rcases hσ with h' | h'
         · exact absurd h' hk
         · exact h'
-      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩,
-        Or.inl ⟨e, hcut, hcK, hout, hso, fun n e' => hk ⟨n, e'⟩⟩⟩
+      have hg : g.tgt? = none := by
+        cases g <;> simp [seedOut, Gen.tgt?] at hso ⊢
+      rcases outside_false_cases hg hout with rfl | h'
+      · have hσs := (seqI_dom_big hRF hd).1.hσs
+        have h1 := size_le_of_mem_subs hσs
+        rcases hS hso with rfl | h2
+        · cases hd
+        · omega
+      · exact hk h'
   · obtain ⟨e, hcK⟩ := e
     subst e
-    by_cases hs : seedN ceil σ g pre (R) (info R).seq c p = p
+    by_cases hs : seedN ceil σ g pre R (info R).seq c p = p
     · exact Or.inl (shift_carries hd hl hcK hs)
     · have h2 : startCut ceil σ g pre R (info R).seq c p = true ∧ gam ceil σ g pre R (info R).seq c p 0 = p := by
         unfold seedN at hs
@@ -93,9 +99,9 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
           cases h3 : (gam ceil σ g pre R (info R).seq c p 0 == p) with
           | false => rw [h1, h3] at hs; simp at hs
           | true => exact ⟨rfl, beq_iff_eq.mp h3⟩
-      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, Or.inr ⟨rfl, hcK, h2.1, h2.2⟩⟩
+      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, rfl, hcK, h2.1, h2.2⟩
 
-/-- 葉：`LostFrPsiRest33` で、対角化から共終数 `K_n`・自身の列の場合を除いたもの -/
+/-- 葉：`LostFrPsiRest33` で、対角化は塔の始点が種そのものの正準なずらしだけ -/
 def LostFrPsiRest34 : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → X ≠ .zero →
     ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) →

@@ -266,36 +266,85 @@ theorem mkApp_form2 {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P
     · cases h
       exact ⟨_, Or.inl rfl⟩
 
+/-- 加数の記述の各項が `1` か、`ceil` より小さい（大きさ） -/
+def DLlt (ceil : Tm) (ys : DL) : Prop := ∀ x, x ∈ ys → x.1 = .one ∨ x.1.size < ceil.size
+
+theorem dllt_sums {ceil T : Tm} (h : T.size < ceil.size) : DLlt ceil (info T).sums := by
+  intro x hx
+  right
+  have hm : x.1 ∈ summands T := by
+    rw [← info_sums_fst]; exact List.mem_map_of_mem hx
+  have := size_le_of_mem_summands T x.1 hm
+  omega
+
+theorem dllt_mdl {ceil τ : Tm} (h : τ.size ≤ ceil.size) : DLlt ceil (info τ).fam.mdl := by
+  cases τ with
+  | Xi m q =>
+    show DLlt ceil (info q).sums
+    exact dllt_sums (by simp only [Tm.size] at h ⊢; omega)
+  | Psi ζ κ γ =>
+    show DLlt ceil (info ζ).sums
+    exact dllt_sums (by simp only [Tm.size] at h ⊢; omega)
+  | _ =>
+    intro x hx
+    cases hx with
+    | head => exact Or.inl rfl
+    | tail _ h' => cases h'
+
+theorem dllt_dropLast {ceil : Tm} {ys : DL} (h : DLlt ceil ys) : DLlt ceil ys.dropLast :=
+  fun x hx => h x (List.dropLast_subset _ hx)
+
+theorem mem_splitGtD {ys : DL} {th : Tm} {pre : List Tm} {R : Tm} {r : SeqD}
+    (e : splitGtD th ys = some (pre, R, r)) : (R, r) ∈ ys := by
+  unfold splitGtD at e
+  split at e
+  · cases e
+  · rename_i R' r' e'
+    cases e
+    exact List.takeWhile_subset _ (List.mem_of_getLast? e')
+
+theorem mem_splitPosD {ys : DL} {th : Tm} {pre : List Tm} {R : Tm} {r : SeqD}
+    (e : splitPosD th ys = some (pre, R, r)) : (R, r) ∈ ys := by
+  unfold splitPosD at e
+  split at e
+  · cases e
+  · rename_i R' r' e'
+    cases e
+    exact List.takeWhile_subset _ (List.mem_of_getLast? e')
+
 /-- 対角化の生成（種 `p`、`r` の共終数が `ceil` 以上の正則項） -/
 def DiagSeed (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
+    (seedOut g = false → R = .one ∨ R.size < ceil.size) ∧
     (s = .app ceil g pre R r p c ∨ (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true))
 
 theorem mkApp_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} {s : SeqD}
-    (h : mkApp ceil g pre R r p c = some s) (hR : r = (info R).seq ∧ WNF R) : Carries m p s ∨ DiagSeed ceil p s := by
+    (h : mkApp ceil g pre R r p c = some s) (hR : r = (info R).seq ∧ WNF R)
+    (hS : seedOut g = false → R = .one ∨ R.size < ceil.size) : Carries m p s ∨ DiagSeed ceil p s := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
     obtain ⟨c', e | ⟨e, n, hd', hcK⟩⟩ := mkApp_form2 h
-    · exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, Or.inl e⟩
+    · exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, hS, Or.inl e⟩
     · rw [hd] at hd'; cases hd'
-      exact Or.inr ⟨g, pre, R, r, c', _, hd, hl, hR, Or.inr ⟨e, hcK⟩⟩
+      exact Or.inr ⟨g, pre, R, r, c', _, hd, hl, hR, hS, Or.inr ⟨e, hcK⟩⟩
   · refine Or.inl (carries_mkApp h fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb
     · rfl
 
-theorem app_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} (hR : r = (info R).seq ∧ WNF R) :
+theorem app_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} (hR : r = (info R).seq ∧ WNF R)
+    (hS : seedOut g = false → R = .one ∨ R.size < ceil.size) :
     Carries m p (.app ceil g pre R r p c) ∨ DiagSeed ceil p (.app ceil g pre R r p c) := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
-    exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, hR, Or.inl rfl⟩
+    exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, hR, hS, Or.inl rfl⟩
   · refine Or.inl (carries_app fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb
     · rfl
 
 /-- 塞がった挿入（後者）は、種を運ぶか、族の閉包か、対角化 -/
-theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hf : DLok τf.mdl) :
+theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hf : DLok τf.mdl) (hfl : DLlt ceil τf.mdl) :
     Carries m p (deadSeqM τ τf ceil p Y' ys) ∨ deadSeqM τ τf ceil p Y' ys = famSeq τf ceil (some p) ∨
       DiagSeed ceil p (deadSeqM τ τf ceil p Y' ys) := by
   rw [deadSeqM]
@@ -305,7 +354,8 @@ theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL
       · split
         · rename_i pre R r e
           rcases app_carries_or (m := m) (ceil := ceil) (p := p) (c := .zero) (R := R)
-            (g := .idx τ (pred Y')) (pre := pre) (r := r) (dlok_splitGtD hf e) with h | h
+            (g := .idx τ (pred Y')) (pre := pre) (r := r) (dlok_splitGtD hf e)
+            (fun _ => hfl _ (mem_splitGtD e)) with h | h
           · exact Or.inl h
           · exact Or.inr (Or.inr h)
         · exact Or.inr (Or.inl rfl)
@@ -317,20 +367,20 @@ theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL
   · exact Or.inr (Or.inl rfl)
 
 /-- 種の挿入（後者）は、種を運ぶか、族の閉包か、対角化 -/
-theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hys : DLok ys) (hf : DLok τf.mdl) :
+theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hys : DLok ys) (hf : DLok τf.mdl) (hfl : DLlt ceil τf.mdl) :
     Carries m p (insertAtM τ τf ceil p Y' ys) ∨ insertAtM τ τf ceil p Y' ys = famSeq τf ceil (some p) ∨
       DiagSeed ceil p (insertAtM τ τf ceil p Y' ys) := by
   rw [insertAtM]
   split
   · rename_i pre R r eS
     split
-    · exact deadSeqM_cases m τ τf ceil p Y' ys hf
+    · exact deadSeqM_cases m τ τf ceil p Y' ys hf hfl
     · split
       · rename_i s hs
-        rcases mkApp_carries_or (m := m) hs (dlok_splitGtD hys eS) with h | h
+        rcases mkApp_carries_or (m := m) hs (dlok_splitGtD hys eS) (fun h => by simp [seedOut] at h) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inr h)
-      · exact deadSeqM_cases m τ τf ceil p Y' ys hf
+      · exact deadSeqM_cases m τ τf ceil p Y' ys hf hfl
   · exact Or.inr (Or.inl rfl)
 
 /-- 種 `Ψ^z_π(X - 1)` の前線は `Ψ^0_π(X)` の前線を含む -/
@@ -369,7 +419,8 @@ theorem rest9_of_rest10 (h : LostFrPsiRest10) : LostFrPsiRest9 := by
   by_cases hB : isSucc X = true ∧ validR π (pred X) = true
   · obtain ⟨z, hzF, he⟩ := h4 hB.1 hB.2
     rcases insertAtM_cases m π (info π).fam π (.Psi z π (pred X)) (pred X) (info (pred X)).sums
-      (dlok_info _ (wnf_pred hRF.psi.aF)) (dlok_mdl (famDL_info _ hRF.psi.piF)) with hc | hc | hc
+      (dlok_info _ (wnf_pred hRF.psi.aF)) (dlok_mdl (famDL_info _ hRF.psi.piF)) (dllt_mdl (Nat.le_refl _))
+      with hc | hc | hc
     · rw [← he] at hc
       have hd' : (info (.Psi .zero π X)).seq.dom = .omega := hd
       have e0 := first_of_nat hd'
