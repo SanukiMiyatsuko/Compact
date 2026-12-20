@@ -54,22 +54,22 @@ theorem fr_combine_core {m : Nat} {g : Gen} {Y R' x c P f : Tm} {pre rest : List
 
 /-- 一般形の近似 -/
 def GenForm (π X : Tm) (s : SeqD) : Prop :=
-  ∃ Y pre R' rest P c τ g, WNF Y ∧ R'.size < (Tm.Psi .zero π X).size ∧ summands Y = pre ++ R' :: rest ∧
+  ∃ Y pre R' r rest P c τ g, (r.dom = dom R' ∧ ∀ ξ, r.big ξ = (info R').seq.big ξ) ∧ WNF Y ∧ R'.size < (Tm.Psi .zero π X).size ∧ summands Y = pre ++ R' :: rest ∧
     (∀ m s, s ∈ rest → ∀ f, f ∈ fr (.K m) s → f ∈ fr (.K m) P) ∧ WNF c ∧ Lt c R' ∧ WNF P ∧ Lt P R' ∧
     (∀ Z, lev (Gen.ap g Z) = lev π) ∧
     (∀ m f, ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
       f ∈ fr (.K m) Y ∨ f ∈ fr (.K m) P ∨ ∀ Z, ¬ Lt (Gen.ap g Z) (.K m) → f ∈ fr (.K m) (Gen.ap g Z)) ∧
-    s = .app τ g pre R' (info R').seq P c
+    s = .app τ g pre R' r P c
 
 theorem bigKeep_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).size → BigKeepAt L')
     (h : GenForm π X (info (.Psi .zero π X)).seq) : BigKeepAt (.Psi .zero π X) := by
-  obtain ⟨Y, pre, R', rest, P, c, τ, g, hYF, hsz, hsum, hrest, hcF, hcR, hPF, hPR, hlev, hcov, he⟩ := h
+  obtain ⟨Y, pre, R', r, rest, P, c, τ, g, ⟨hrd0, hrb⟩, hYF, hsz, hsum, hrest, hcF, hcR, hPF, hPR, hlev, hcov, he⟩ := h
   intro m σ hm hLF hd hKσ f hf
   have hKF : WNF (.K m) := WNF.K' hm
   have hrd := app_big_dom' he hd
   have hR'm : R' ∈ summands Y := by rw [hsum]; simp
   obtain ⟨hR'F, -⟩ := summands_WNF _ hYF R' hR'm
-  have hdL : dom R' = .big σ := hrd.1
+  have hdL : dom R' = .big σ := hrd0 ▸ hrd.1
   have hσF := dom_big_wnf hR'F hdL
   have hσ0 : σ ≠ .zero := fun e => by rw [e] at hKσ; exact not_lt_zero _ hKσ
   obtain ⟨hbF, hbL⟩ := (seqI_dom_big hR'F hdL).1.good.1 .zero WNF.zero (zero_lt hσ0)
@@ -80,7 +80,7 @@ theorem bigKeep_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).siz
     apply Classical.byContradiction; intro hc
     exact hLK ((lt_K_iffY hLF hm).mpr (by omega))
   have hBe : (info (.Psi .zero π X)).seq.big .zero = g.ap (combine g pre c P ((info R').seq.big .zero)) := by
-    rw [he]; rfl
+    rw [he, ← hrb]; rfl
   have hBF := (hUB.good.1 .zero WNF.zero (zero_lt hσ0)).1
   rw [hBe] at hBF ⊢
   have hBK : ¬ Lt (g.ap (combine g pre c P ((info R').seq.big .zero))) (.K m) :=
@@ -93,13 +93,13 @@ theorem bigKeep_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).siz
 
 theorem bigKeepK_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).size → BigKeepKAt L')
     (h : GenForm π X (info (.Psi .zero π X)).seq) : BigKeepKAt (.Psi .zero π X) := by
-  obtain ⟨Y, pre, R', rest, P, c, τ, g, hYF, hsz, hsum, hrest, hcF, hcR, hPF, hPR, hlev, hcov, he⟩ := h
+  obtain ⟨Y, pre, R', r, rest, P, c, τ, g, ⟨hrd0, hrb⟩, hYF, hsz, hsum, hrest, hcF, hcR, hPF, hPR, hlev, hcov, he⟩ := h
   intro m n ξ hm hLF hd hKn hξF hξ f hf
   have hKF : WNF (.K m) := WNF.K' hm
   have hrd := app_big_dom' he hd
   have hR'm : R' ∈ summands Y := by rw [hsum]; simp
   obtain ⟨hR'F, -⟩ := summands_WNF _ hYF R' hR'm
-  have hdL : dom R' = .big (.K n) := hrd.1
+  have hdL : dom R' = .big (.K n) := hrd0 ▸ hrd.1
   have hKnF := dom_big_wnf hR'F hdL
   obtain ⟨hbF, hbL⟩ := (seqI_dom_big hR'F hdL).1.good.1 ξ hξF hξ
   have hUB := (seqI_dom_big hLF hd).1
@@ -109,7 +109,7 @@ theorem bigKeepK_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).si
     apply Classical.byContradiction; intro hc
     exact hLK ((lt_K_iffY hLF hm).mpr (by omega))
   have hBe : (info (.Psi .zero π X)).seq.big ξ = g.ap (combine g pre c P ((info R').seq.big ξ)) := by
-    rw [he]; rfl
+    rw [he, ← hrb]; rfl
   have hBF := (hUB.good.1 ξ hξF hξ).1
   rw [hBe] at hBF ⊢
   have hBK : ¬ Lt (g.ap (combine g pre c P ((info R').seq.big ξ))) (.K m) :=
