@@ -175,17 +175,12 @@ theorem psi_lim_first_lt {z κ γ ζ' κ' γ' π σ0 : Tm} (hp : WNF (.Psi z κ 
   exact coll_psiY hp _ hfF hfC hfκ
 
 
-/-- 鎖の末端 `Ψ^{ζ'}_{κ'}(0)`（`ζ'` 極限）の素の近似で、種が最初の項より小さいもの（残りの葉） -/
-def FamLimLeaf0 (π p : Tm) (s : SeqD) : Prop :=
-  ltB p s.first = true ∧ ∃ ζ' κ', s = .app π (.idx κ' .zero) (preT (info ζ').sums) (lastT (info ζ').sums)
-    (lastS (info ζ').sums) .zero .zero
-
 set_option maxHeartbeats 1000000 in
 /-- 鎖をたどる族の閉包（種 `p = Ψ^z_κ(γ)`）は、一般形か、鎖の末端の素の近似で種が最初の項より小さいものだけ -/
 theorem famChain2 {π X z κ γ σ : Tm} (C : FamCtx π X z κ γ σ) (hπκ : Le π κ) :
     ∀ n τ, τ.size ≤ n → Chain κ τ →
       (info (.Psi .zero π X)).seq = famSeq (info τ).fam π (some (.Psi z κ γ)) →
-      GenForm π X (info (.Psi .zero π X)).seq ∨ FamLimLeaf0 π (.Psi z κ γ) (info (.Psi .zero π X)).seq := by
+      GenForm π X (info (.Psi .zero π X)).seq ∨ False := by
   have hpF := C.hp
   have hπF := C.ht.psi.piF
   obtain ⟨UL, hregL⟩ := seqI_dom_big C.ht C.hd
@@ -304,7 +299,7 @@ theorem famChain2 {π X z κ γ σ : Tm} (C : FamCtx π X z κ γ σ) (hπκ : L
         hYp := fun m f hm hLK h => hfrτ m hm hLK f (Or.inr (Or.inr h)),
         hτp := fun m f hm hLK h => hfrτ m hm hLK f (Or.inr (Or.inl h)) }
     have hrec : (info (.Psi .zero π X)).seq = insertAtM κ' (info κ').fam π (.Psi z κ γ) γ' (info γ').sums →
-        GenForm π X (info (.Psi .zero π X)).seq ∨ FamLimLeaf0 π (.Psi z κ γ) (info (.Psi .zero π X)).seq := by
+        GenForm π X (info (.Psi .zero π X)).seq ∨ False := by
       intro hI'
       rcases insMP_cases hI hI' C.hd with g | hf
       · exact Or.inl g
@@ -359,8 +354,6 @@ theorem famChain2 {π X z κ γ σ : Tm} (C : FamCtx π X z κ γ σ) (hπκ : L
       · have hes : (info (.Psi .zero π X)).seq = SeqD.app π (.idx κ' γ') (preT (info ζ').sums) (lastT (info ζ').sums)
             (lastS (info ζ').sums) .zero .zero := by
           rw [he1]; unfold mahloSeq; simp only [if_neg h1, if_neg hζs, hs0, Option.getD]; rw [if_pos hl]
-        by_cases hγ0 : γ' = .zero
-        · right; subst hγ0; rw [hes]; exact ⟨hl, ζ', κ', rfl⟩
         exfalso
         have hd1 := hd0; rw [hes] at hd1
         have hf1 := hfirstF; rw [hes] at hf1
@@ -368,6 +361,11 @@ theorem famChain2 {π X z κ γ σ : Tm} (C : FamCtx π X z κ γ σ) (hπκ : L
           subst e
           obtain ⟨hrd, -⟩ := app_big_dom' rfl hd1
           simp [info, lastS, SeqD.dom] at hrd
+        have hγ0 : γ' ≠ .zero := fun e => by
+          subst e
+          have hle := hτF.psi.le
+          rw [FWOrder.swap WNF.zero hζF, show cmp .zero ζ' = .lt from zero_lt hζ0] at hle
+          exact hle rfl
         exact not_ltB_of_lt hf1 hpF (psi_lim_first_lt hpF hc hπF hπκ hζ0 (zero_lt hγ0) hd1 hf1) hl
       have hκκ : Lt κ κ' := lt_of_le_of_ltY hpF.psi.piF hτF hκF (hc.le hpF.psi.piF) (lt_psi_targetY hτF)
       have hf : ¬ (SeqD.app π (.idx κ' γ') (preT (info ζ').sums) (lastT (info ζ').sums)
@@ -408,7 +406,7 @@ theorem famL2' {π X σ z : Tm} (ht : WNF (.Psi .zero π X)) (hs : isSucc X = tr
     (hd : dom (.Psi .zero π X) = .big σ) (hzF : WNF (.Psi z π (pred X)))
     (hf : (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some (.Psi z π (pred X))))
     (hg : ¬ GenForm π X (info (.Psi .zero π X)).seq) :
-    FamLimLeaf0 π (.Psi z π (pred X)) (info (.Psi .zero π X)).seq := by
+    False := by
   have hXF := ht.psi.aF
   have C : FamCtx π X z π (pred X) σ :=
     { ht := ht, hp := hzF, hlev := rfl, hκs := by simp only [Tm.size]; omega,
@@ -432,7 +430,7 @@ theorem famL5' {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ γ) X)) (h
     (hζs : isSucc ζ = true)
     (hf : (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)))
     (hg : ¬ GenForm (.Psi ζ κ γ) X (info (.Psi .zero (.Psi ζ κ γ) X)).seq) :
-    FamLimLeaf0 (.Psi ζ κ γ) (.Psi (pred ζ) κ γ) (info (.Psi .zero (.Psi ζ κ γ) X)).seq := by
+    False := by
   have hπF := ht.psi.piF
   have hζF : WNF ζ := hπF.psi.xiF
   have hpe : pred X = γ := pred_eq_arg ht hs hv rfl
@@ -455,7 +453,7 @@ theorem famL5' {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ γ) X)) (h
   · exact absurd g hg
   · exact l
 
-/-- 葉：`BigKeepRest12` で、種 `Ψ^z_τ(Y')` の族の閉包を鎖の末端 `Ψ^{ζ'}_{κ'}(0)` の葉に絞る -/
+/-- 葉：`BigKeepRest12` で、種 `Ψ^z_τ(Y')` の族の閉包を除く（鎖の末端の素の近似は起きない） -/
 def BigKeepRest14 : Prop :=
   ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepAt L') →
     (∀ c, WNF c → Lt c (lastT (info X).sums) → (info (.Psi .zero π X)).seq ≠
@@ -473,7 +471,7 @@ def BigKeepRest14 : Prop :=
       SeedRestBad π X (info (.Psi .zero π X)).seq ∨
         ∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p)) →
     (isSucc X = true → validR π (pred X) = true → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
-      ∃ p, FamLimLeaf0 π p (info (.Psi .zero π X)).seq) →
+      False) →
     (∀ j q, π = .Xi j q → isSucc X = true → validR π (pred X) = false → WNF (.Psi .zero π X) →
       (∃ σ, dom (.Psi .zero π X) = .big σ) → ∃ p, maxL (frB π π) = some p ∧
         ∃ pre R r c, (info (.Psi .zero π X)).seq = .app π (.xi j) pre R r p c) →
@@ -481,11 +479,10 @@ def BigKeepRest14 : Prop :=
       (∃ σ, dom (.Psi .zero π X) = .big σ) →
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
-            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        FamLimLeaf0 π (.Psi (pred ζ) κ γ) (info (.Psi .zero π X)).seq) →
+            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums))) →
     BigKeepAt (.Psi .zero π X)
 
-/-- 葉：`BigKeepKRest10` で、種 `Ψ^z_τ(Y')` の族の閉包を鎖の末端 `Ψ^{ζ'}_{κ'}(0)` の葉に絞る -/
+/-- 葉：`BigKeepKRest10` で、種 `Ψ^z_τ(Y')` の族の閉包を除く（鎖の末端の素の近似は起きない） -/
 def BigKeepKRest12 : Prop :=
   ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepKAt L') →
     (∀ c, WNF c → Lt c (lastT (info X).sums) → (info (.Psi .zero π X)).seq ≠
@@ -505,7 +502,7 @@ def BigKeepKRest12 : Prop :=
         ∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p)) →
     (isSucc X = true → validR π (pred X) = true → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
       (∃ ceil pre R r P c, (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R r P c) ∨
-        ∃ p, FamLimLeaf0 π p (info (.Psi .zero π X)).seq) →
+        False) →
     (∀ j q, π = .Xi j q → isSucc X = true → validR π (pred X) = false → WNF (.Psi .zero π X) →
       (∃ σ, dom (.Psi .zero π X) = .big σ) → ∃ p, maxL (frB π π) = some p ∧
         ∃ pre R r c, (info (.Psi .zero π X)).seq = .app π (.xi j) pre R r p c) →
@@ -513,8 +510,7 @@ def BigKeepKRest12 : Prop :=
       (∃ σ, dom (.Psi .zero π X) = .big σ) →
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
-            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        FamLimLeaf0 π (.Psi (pred ζ) κ γ) (info (.Psi .zero π X)).seq) →
+            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums))) →
     BigKeepKAt (.Psi .zero π X)
 
 theorem psi_hyp3 {π X : Tm} (h3 : ∀ ζ κ γ, π = .Psi ζ κ γ → X = succT γ → (info (.Psi .zero π X)).seq ≠
@@ -524,13 +520,12 @@ theorem psi_hyp3 {π X : Tm} (h3 : ∀ ζ κ γ, π = .Psi ζ κ γ → X = succ
       (∃ σ, dom (.Psi .zero π X) = .big σ) →
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
-            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        FamLimLeaf0 π (.Psi (pred ζ) κ γ) (info (.Psi .zero π X)).seq := by
+            (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) := by
   intro ζ κ γ e hs hv ht ⟨σ, hd⟩
   rcases psi_hyp h3 hg ζ κ γ e hs hv ht ⟨σ, hd⟩ with h | ⟨hζs, hf⟩
-  · exact Or.inl h
+  · exact h
   · subst e
-    exact Or.inr (famL5' ht hs hv hd hζs hf hg)
+    exact (famL5' ht hs hv hd hζs hf hg).elim
 
 theorem bigKeepRest12_of_14 (h : BigKeepRest14) : BigKeepRest12 := by
   intro π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11
@@ -540,7 +535,7 @@ theorem bigKeepRest12_of_14 (h : BigKeepRest14) : BigKeepRest12 := by
   · exact absurd g h7
   · obtain ⟨ceil, pre, R, r, P, c, e⟩ := hi
     exact absurd e (h6 hs ceil pre R r P c)
-  · exact ⟨_, famL2' ht hs hd hzF hf h7⟩
+  · exact famL2' ht hs hd hzF hf h7
 
 theorem bigKeepKRest10_of_12 (h : BigKeepKRest12) : BigKeepKRest10 := by
   intro π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11
@@ -549,7 +544,7 @@ theorem bigKeepKRest10_of_12 (h : BigKeepKRest12) : BigKeepKRest10 := by
   rcases succ_true_cases2 ht hs hv hd with g | hi | ⟨z, hzF, hf⟩
   · exact absurd g h7
   · exact Or.inl hi
-  · exact Or.inr ⟨_, famL2' ht hs hd hzF hf h7⟩
+  · exact Or.inr (famL2' ht hs hd hzF hf h7)
 
 theorem ladderLB_of_leaves158 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
