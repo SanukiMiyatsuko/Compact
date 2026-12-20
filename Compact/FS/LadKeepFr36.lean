@@ -312,7 +312,7 @@ theorem psi_false_cases {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ �
       (∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧
         ((∃ pre R r, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = .app (.Psi ζ κ γ) (.idx κ γ) pre R r p .zero) ∨
           (info (.Psi .zero (.Psi ζ κ γ) X)).seq = insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums)) ∨
-      ∃ z, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi z κ γ)) := by
+      isSucc ζ = true ∧ (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)) := by
   have hπF := ht.psi.piF
   have hζF : WNF ζ := hπF.psi.xiF
   have hpe : pred X = γ := pred_eq_arg ht hs hv rfl
@@ -328,14 +328,14 @@ theorem psi_false_cases {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ �
       (∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧
         ((∃ pre R r, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = .app (.Psi ζ κ γ) (.idx κ γ) pre R r p .zero) ∨
           (info (.Psi .zero (.Psi ζ κ γ) X)).seq = insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums)) ∨
-      ∃ z, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi z κ γ)) := by
+      isSucc ζ = true ∧ (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)) := by
     intro z hζs hz x hx he
     rcases hx with rfl | ⟨p, hP, hxp⟩
     · subst hz
       have G := insG_psi ht hXe (wnf_psi_pred_of hπF hζs) (fun m f h => fr_pred_of_succ hζF hζs h)
       rcases insMG_cases G he hd with h | h
       · exact Or.inl h
-      · exact Or.inr (Or.inr ⟨_, h⟩)
+      · exact Or.inr (Or.inr ⟨hζs, h⟩)
     · rw [hxp] at he; exact Or.inr (Or.inl ⟨p, hP, Or.inr he⟩)
   have hmax : ∀ x, (maxO (maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ))) x = x ∨
       ∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧ maxO (maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ))) x = p) := by
@@ -367,7 +367,7 @@ theorem psi_false_cases {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ �
         (∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧
           ((∃ pre R r, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = .app (.Psi ζ κ γ) (.idx κ γ) pre R r p .zero) ∨
             (info (.Psi .zero (.Psi ζ κ γ) X)).seq = insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums)) ∨
-        ∃ z, (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi z κ γ)) := by
+        isSucc ζ = true ∧ (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)) := by
       intro x hx hxe
       cases hsp : splitPosD (.Psi ζ κ γ) (info ζ).sums.dropLast with
       | none =>
@@ -460,7 +460,7 @@ def BigKeepRest12 : Prop :=
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
             (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        ∃ z, (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi z κ γ))) →
+        isSucc ζ = true ∧ (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi (pred ζ) κ γ))) →
     BigKeepAt (.Psi .zero π X)
 
 /-- 葉：`BigKeepKRest9` で、目標 `Ψ^ζ_κ(γ)`・`X - 1` 無効なら目標の前線の最大を種とする分割・挿入か、種 `Ψ^z_κ(γ)` の族の閉包だけ -/
@@ -492,7 +492,7 @@ def BigKeepKRest10 : Prop :=
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
             (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        ∃ z, (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi z κ γ))) →
+        isSucc ζ = true ∧ (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi (pred ζ) κ γ))) →
     BigKeepKAt (.Psi .zero π X)
 
 theorem psi_hyp {π X : Tm} (h3 : ∀ ζ κ γ, π = .Psi ζ κ γ → X = succT γ → (info (.Psi .zero π X)).seq ≠
@@ -503,7 +503,7 @@ theorem psi_hyp {π X : Tm} (h3 : ∀ ζ κ γ, π = .Psi ζ κ γ → X = succT
         (∃ p, maxL (frB π π) = some p ∧
           ((∃ pre R r, (info (.Psi .zero π X)).seq = .app π (.idx κ γ) pre R r p .zero) ∨
             (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums)) ∨
-        ∃ z, (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi z κ γ)) := by
+        isSucc ζ = true ∧ (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some (.Psi (pred ζ) κ γ)) := by
   intro ζ κ γ e hs hv ht ⟨σ, hd⟩
   subst e
   rcases psi_false_cases ht hs hv hd with g | pl | b
