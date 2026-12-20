@@ -312,21 +312,30 @@ theorem mem_splitPosD {ys : DL} {th : Tm} {pre : List Tm} {R : Tm} {r : SeqD}
     cases e
     exact List.takeWhile_subset _ (List.mem_of_getLast? e')
 
+theorem tgt_of_canonK {σ : Tm} {g : Gen} {pre : List Tm} {R : Tm} (h : canonK σ g pre R = true) :
+    ∃ τ, g.tgt? = some τ := by
+  cases g <;> cases σ <;> simp [canonK, Gen.tgt?] at h ⊢
+
 /-- 対角化の生成（種 `p`、`r` の共終数が `ceil` 以上の正則項） -/
 def DiagSeed (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     (seedOut g = false → R = .one ∨ R.size < ceil.size) ∧
-    (s = .app ceil g pre R r p c ∨ (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true))
+    (s = .app ceil g pre R r p c ∨ (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
+      ∃ τ, g.tgt? = some τ ∧ WNF τ ∧ Chain ceil τ ∧
+        ∃ X rest, WNF X ∧ summands X = pre ++ R :: rest ∧ inC X X τ = true))
 
 theorem mkApp_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} {s : SeqD}
     (h : mkApp ceil g pre R r p c = some s) (hR : r = (info R).seq ∧ WNF R)
-    (hS : seedOut g = false → R = .one ∨ R.size < ceil.size) : Carries m p s ∨ DiagSeed ceil p s := by
+    (hS : seedOut g = false → R = .one ∨ R.size < ceil.size)
+    (hT : ∀ τ, g.tgt? = some τ → WNF τ ∧ Chain ceil τ ∧
+      ∃ X rest, WNF X ∧ summands X = pre ++ R :: rest ∧ inC X X τ = true) : Carries m p s ∨ DiagSeed ceil p s := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
     obtain ⟨c', e | ⟨e, n, hd', hcK⟩⟩ := mkApp_form2 h
     · exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, hS, Or.inl e⟩
     · rw [hd] at hd'; cases hd'
-      exact Or.inr ⟨g, pre, R, r, c', _, hd, hl, hR, hS, Or.inr ⟨e, hcK⟩⟩
+      obtain ⟨τ, hτ⟩ := tgt_of_canonK hcK
+      exact Or.inr ⟨g, pre, R, r, c', _, hd, hl, hR, hS, Or.inr ⟨e, hcK, τ, hτ, hT τ hτ⟩⟩
   · refine Or.inl (carries_mkApp h fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb
@@ -367,7 +376,8 @@ theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL
   · exact Or.inr (Or.inl rfl)
 
 /-- 種の挿入（後者）は、種を運ぶか、族の閉包か、対角化 -/
-theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hys : DLok ys) (hf : DLok τf.mdl) (hfl : DLlt ceil τf.mdl) :
+theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hys : DLok ys) (hf : DLok τf.mdl) (hfl : DLlt ceil τf.mdl)
+    (hτF : WNF τ) (hch : Chain ceil τ) (hYF : WNF Y') (hYC : inC Y' Y' τ = true) (hye : ys = (info Y').sums) :
     Carries m p (insertAtM τ τf ceil p Y' ys) ∨ insertAtM τ τf ceil p Y' ys = famSeq τf ceil (some p) ∨
       DiagSeed ceil p (insertAtM τ τf ceil p Y' ys) := by
   rw [insertAtM]
@@ -377,7 +387,12 @@ theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : D
     · exact deadSeqM_cases m τ τf ceil p Y' ys hf hfl
     · split
       · rename_i s hs
-        rcases mkApp_carries_or (m := m) hs (dlok_splitGtD hys eS) (fun h => by simp [seedOut] at h) with h | h
+        rcases mkApp_carries_or (m := m) hs (dlok_splitGtD hys eS) (fun h => by simp [seedOut] at h)
+          (fun τ' hτ' => by
+            cases hτ'
+            subst hye
+            obtain ⟨-, ⟨rest, hsum⟩, -⟩ := splitGtD_sums hYF ⟨[], by simp⟩ eS
+            exact ⟨hτF, hch, Y', rest, hYF, hsum, hYC⟩) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inr h)
       · exact deadSeqM_cases m τ τf ceil p Y' ys hf hfl
@@ -420,6 +435,7 @@ theorem rest9_of_rest10 (h : LostFrPsiRest10) : LostFrPsiRest9 := by
   · obtain ⟨z, hzF, he⟩ := h4 hB.1 hB.2
     rcases insertAtM_cases m π (info π).fam π (.Psi z π (pred X)) (pred X) (info (pred X)).sums
       (dlok_info _ (wnf_pred hRF.psi.aF)) (dlok_mdl (famDL_info _ hRF.psi.piF)) (dllt_mdl (Nat.le_refl _))
+      hRF.psi.piF (Chain.refl π) (wnf_pred hRF.psi.aF) (inC_pred_self hRF.psi.aF hB.1 hRF.psi.Ca) rfl
       with hc | hc | hc
     · rw [← he] at hc
       have hd' : (info (.Psi .zero π X)).seq.dom = .omega := hd

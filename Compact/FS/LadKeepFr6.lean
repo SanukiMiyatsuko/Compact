@@ -11,13 +11,14 @@ open Tm W
 theorem mahloSeq_bound_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs : DL) (ζ : Tm) (ζs : DL)
     (P : Option Tm) (x : Tm) (hx : (ζ = .one ∧ x = .Psi .zero κ γ) ∨ (ζ ≠ .one ∧ isSucc ζ = true ∧ x = .Psi (pred ζ) κ γ))
     (hmo : maxO P x = x) (hγs : DLok γs) (hζs : DLok ζs) (hκf : DLok κf.mdl)
-    (hζl : DLlt ceil ζs) (hκl : DLlt ceil κf.mdl) :
+    (hζl : DLlt ceil ζs) (hκl : DLlt ceil κf.mdl)
+    (hκF : WNF κ) (hch : Chain ceil κ) (hγF : WNF γ) (hγC : inC γ γ κ = true) (hγe : γs = (info γ).sums) :
     Carries m x (mahloSeq κ κf ceil γ γs ζ ζs P) ∨ mahloSeq κ κf ceil γ γs ζ ζs P = famSeq κf ceil (some x) ∨
       DiagSeed ceil x (mahloSeq κ κf ceil γ γs ζ ζs P) := by
   unfold mahloSeq
   rcases hx with ⟨h1, rfl⟩ | ⟨h1, hs, rfl⟩
   · rw [if_pos h1, hmo]
-    exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
+    exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl hκF hch hγF hγC hγe
   · rw [if_neg h1, if_pos hs]
     split
     · rename_i pre R r eS
@@ -25,11 +26,11 @@ theorem mahloSeq_bound_cases (m : Nat) (κ : Tm) (κf : Fam) (ceil γ : Tm) (γs
       split
       · rename_i s hm
         rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hζs) eS)
-          (fun _ => hζl _ (List.dropLast_subset _ (mem_splitPosD eS))) with h | h
+          (fun _ => hζl _ (List.dropLast_subset _ (mem_splitPosD eS))) (fun τ h => by simp [Gen.tgt?] at h) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inr h)
-      · exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
-    · rw [hmo]; exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl
+      · exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl hκF hch hγF hγC hγe
+    · rw [hmo]; exact insertAtM_cases m κ κf ceil _ γ γs hγs hκf hκl hκF hch hγF hγC hγe
 
 /-- 目標 `Ψ^ζ_κ(γ)`（`ζ` が `1` か後者）の前線の最大は上限 `x` に負け、`x` は標準形 -/
 theorem psi_bound_dom {X ζ κ γ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ γ) X)) (x : Tm)
@@ -133,6 +134,7 @@ theorem rest15_of_rest16 (h : LostFrPsiRest16) : LostFrPsiRest15 := by
     rcases mahloSeq_bound_cases m κ (info κ).fam (.Psi ζ κ γ) γ (info γ).sums ζ (info ζ).sums _ x hx hmo
       (dlok_info γ hRF.psi.piF.psi.aF) (dlok_info ζ hRF.psi.piF.psi.xiF) (dlok_mdl (famDL_info κ hRF.psi.piF.psi.piF))
       (dllt_sums (by simp only [Tm.size]; omega)) (dllt_mdl (by simp only [Tm.size]; omega))
+      hRF.psi.piF.psi.piF (Chain.step (Chain.refl κ)) hRF.psi.piF.psi.aF hRF.psi.piF.psi.Ca rfl
       with hc | hc | hc
     · rw [← e] at hc
       subst hXe

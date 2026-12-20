@@ -117,7 +117,7 @@ theorem rest14_of_rest15 (h : LostFrPsiRest15) : LostFrPsiRest14 := by
         · rename_i s hmk
           exact mkApp_carries_or hmk (dlok_splitPosD (dlok_dropLast (dlok_info q hqF)) eS)
             (fun _ => dllt_sums (ceil := .Xi j q) (T := q) (by simp only [Tm.size]; omega) _
-              (List.dropLast_subset _ (mem_splitPosD eS)))
+              (List.dropLast_subset _ (mem_splitPosD eS))) (fun τ h => by simp [Gen.tgt?] at h)
         · exact Or.inl carries_tower
       · exact Or.inl carries_tower
     rcases hcar with hc | hc

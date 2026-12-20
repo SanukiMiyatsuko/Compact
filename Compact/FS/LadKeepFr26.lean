@@ -11,7 +11,9 @@ open Tm W
 def DiagRes2 (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
-      startCut ceil σ g pre R r c p = true ∧ gam ceil σ g pre R r c p 0 = p
+      startCut ceil σ g pre R r c p = true ∧ gam ceil σ g pre R r c p 0 = p ∧
+      ∃ τ, g.tgt? = some τ ∧ WNF τ ∧ Chain ceil τ ∧
+        ∃ X rest, WNF X ∧ summands X = pre ++ R :: rest ∧ inC X X τ = true
 
 theorem fr_combine_x {R x f : Tm} (g : Gen) (pre : List Tm) (c P : Tm) (h : f ∈ fr R x) :
     f ∈ fr R (combine g pre c P x) := by
@@ -87,7 +89,7 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
         · cases hd
         · omega
       · exact hk h'
-  · obtain ⟨e, hcK⟩ := e
+  · obtain ⟨e, hcK, hτX⟩ := e
     subst e
     by_cases hs : seedN ceil σ g pre R (info R).seq c p = p
     · exact Or.inl (shift_carries hd hl hcK hs)
@@ -99,7 +101,7 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
           cases h3 : (gam ceil σ g pre R (info R).seq c p 0 == p) with
           | false => rw [h1, h3] at hs; simp at hs
           | true => exact ⟨rfl, beq_iff_eq.mp h3⟩
-      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, rfl, hcK, h2.1, h2.2⟩
+      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, rfl, hcK, h2.1, h2.2, hτX⟩
 
 /-- 葉：`LostFrPsiRest33` で、対角化は塔の始点が種そのものの正準なずらしだけ -/
 def LostFrPsiRest34 : Prop :=

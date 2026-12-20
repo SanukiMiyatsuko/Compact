@@ -38,7 +38,7 @@ theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) (hqs : D
       split
       · rename_i s hm
         rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hqs) eS)
-          (fun _ => hql _ (List.dropLast_subset _ (mem_splitPosD eS))) with h | h
+          (fun _ => hql _ (List.dropLast_subset _ (mem_splitPosD eS))) (fun τ h => by simp [Gen.tgt?] at h) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
       · exact Or.inl carries_tower
@@ -55,7 +55,7 @@ theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) (hqs : D
   · rename_i pre R r eS
     split
     · rename_i s hm
-      rcases mkApp_carries_or (m := m) hm (dlok_splitGtD hqs eS) (fun _ => hql _ (mem_splitGtD eS)) with h | h
+      rcases mkApp_carries_or (m := m) hm (dlok_splitGtD hqs eS) (fun _ => hql _ (mem_splitGtD eS)) (fun τ h => by simp [Gen.tgt?] at h) with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inl h)
     · exact Or.inl carries_tower

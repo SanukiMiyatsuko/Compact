@@ -13,7 +13,9 @@ def DiagRes (ceil p : Tm) (s : SeqD) : Prop :=
     (seedOut g = false → R = .one ∨ R.size < ceil.size) ∧
     ((s = .app ceil g pre R r p c ∧ startCut ceil σ g pre R r c p = false ∧ canonK σ g pre R = false ∧
         outsideMode ceil σ g pre R = false ∧ ((∃ m, σ = .K m) ∨ seedOut g = false)) ∨
-      (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true))
+      (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
+        ∃ τ, g.tgt? = some τ ∧ WNF τ ∧ Chain ceil τ ∧
+          ∃ X rest, WNF X ∧ summands X = pre ++ R :: rest ∧ inC X X τ = true))
 
 theorem diag_carries_or {m : Nat} {ceil p : Tm} {s : SeqD} (h : DiagSeed ceil p s) :
     Carries m p s ∨ DiagRes ceil p s := by
