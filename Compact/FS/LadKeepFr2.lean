@@ -164,34 +164,103 @@ theorem carries_tower {m : Nat} {p : Tm} : Carries m p (.tower p) := by
   simp only [tower, sc, fr, fr_succT]
   exact hf
 
+/-- 加数の記述の各項が、その項自身の列で、項は正規 -/
+def DLok (ys : DL) : Prop := ∀ x, x ∈ ys → x.2 = (info x.1).seq ∧ WNF x.1
+
+theorem dlok_info : ∀ t : Tm, WNF t → DLok (info t).sums
+  | .zero, _ => fun x hx => by cases hx
+  | .plus a b, h => fun x hx => by
+    obtain ⟨ha, hb, -, -⟩ := WNF.plus h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨rfl, ha⟩
+    · exact dlok_info b hb x hx
+  | .one, h | .K _, h | .Om _, h | .Xi _ _, h | .Psi _ _ _, h => fun x hx => by
+    cases hx with
+    | head => exact ⟨rfl, h⟩
+    | tail _ h' => cases h'
+
+/-- 族の各段の Mahlo 添字の加数が `DLok` -/
+def FamDL : Fam → Prop
+  | .om => True
+  | .xi _ _ qs => DLok qs
+  | .psi _ ζs _ κf _ γs => DLok ζs ∧ DLok γs ∧ FamDL κf
+  | .none => True
+
+theorem famDL_info : ∀ t : Tm, WNF t → FamDL (info t).fam
+  | .zero, _ | .one, _ | .K _, _ | .plus _ _, _ | .Om _, _ => trivial
+  | .Xi _ q, h => dlok_info q h.xi.2.1
+  | .Psi ζ κ γ, h => ⟨dlok_info ζ h.psi.xiF, dlok_info γ h.psi.aF, famDL_info κ h.psi.piF⟩
+
+theorem dlok_mdl {f : Fam} (h : FamDL f) : DLok f.mdl := by
+  cases f with
+  | om => intro x hx; cases hx with
+    | head => exact ⟨rfl, WNF.one⟩
+    | tail _ h' => cases h'
+  | xi _ _ qs => exact h
+  | psi _ ζs _ _ _ _ => exact h.1
+  | none => intro x hx; cases hx with
+    | head => exact ⟨rfl, WNF.one⟩
+    | tail _ h' => cases h'
+
+theorem dlok_dropLast {ys : DL} (h : DLok ys) : DLok ys.dropLast :=
+  fun x hx => h x (List.dropLast_subset _ hx)
+
+theorem dlok_last {ys : DL} (h : DLok ys) : lastS ys = (info (lastT ys)).seq ∧ WNF (lastT ys) := by
+  unfold lastS lastT
+  cases e : ys.getLast? with
+  | none => exact ⟨rfl, WNF.zero⟩
+  | some x => exact h x (List.mem_of_getLast? e)
+
+theorem dlok_takeWhile_last {ys : DL} (h : DLok ys) {f : Tm × SeqD → Bool} {R : Tm} {r : SeqD}
+    (e : (ys.takeWhile f).getLast? = some (R, r)) : r = (info R).seq ∧ WNF R :=
+  h (R, r) (List.takeWhile_subset _ (List.mem_of_getLast? e))
+
+theorem dlok_splitGtD {ys : DL} (h : DLok ys) {th : Tm} {pre : List Tm} {R : Tm} {r : SeqD}
+    (e : splitGtD th ys = some (pre, R, r)) : r = (info R).seq ∧ WNF R := by
+  unfold splitGtD at e
+  split at e
+  · cases e
+  · rename_i R' r' e'
+    cases e
+    exact dlok_takeWhile_last h e'
+
+theorem dlok_splitPosD {ys : DL} (h : DLok ys) {th : Tm} {pre : List Tm} {R : Tm} {r : SeqD}
+    (e : splitPosD th ys = some (pre, R, r)) : r = (info R).seq ∧ WNF R := by
+  unfold splitPosD at e
+  split at e
+  · cases e
+  · rename_i R' r' e'
+    cases e
+    exact dlok_takeWhile_last h e'
+
 /-- 対角化の生成（種 `p`、`r` の共終数が `ceil` 以上の正則項） -/
 def DiagSeed (ceil p : Tm) (s : SeqD) : Prop :=
-  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧
+  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     (s = .app ceil g pre R r p c ∨ s = .shift (.app ceil g pre R r p c))
 
 theorem mkApp_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} {s : SeqD}
-    (h : mkApp ceil g pre R r p c = some s) : Carries m p s ∨ DiagSeed ceil p s := by
+    (h : mkApp ceil g pre R r p c = some s) (hR : r = (info R).seq ∧ WNF R) : Carries m p s ∨ DiagSeed ceil p s := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
     obtain ⟨c', e⟩ := mkApp_form h
-    exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, e⟩
+    exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, e⟩
   · refine Or.inl (carries_mkApp h fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb
     · rfl
 
-theorem app_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} :
+theorem app_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} (hR : r = (info R).seq ∧ WNF R) :
     Carries m p (.app ceil g pre R r p c) ∨ DiagSeed ceil p (.app ceil g pre R r p c) := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
-    exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, Or.inl rfl⟩
+    exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, hR, Or.inl rfl⟩
   · refine Or.inl (carries_app fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb
     · rfl
 
 /-- 塞がった挿入（後者）は、種を運ぶか、族の閉包か、対角化 -/
-theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) :
+theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hf : DLok τf.mdl) :
     Carries m p (deadSeqM τ τf ceil p Y' ys) ∨ deadSeqM τ τf ceil p Y' ys = famSeq τf ceil (some p) ∨
       DiagSeed ceil p (deadSeqM τ τf ceil p Y' ys) := by
   rw [deadSeqM]
@@ -199,9 +268,9 @@ theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL
   · split
     · split
       · split
-        · rename_i pre R r _
+        · rename_i pre R r e
           rcases app_carries_or (m := m) (ceil := ceil) (p := p) (c := .zero) (R := R)
-            (g := .idx τ (pred Y')) (pre := pre) (r := r) with h | h
+            (g := .idx τ (pred Y')) (pre := pre) (r := r) (dlok_splitGtD hf e) with h | h
           · exact Or.inl h
           · exact Or.inr (Or.inr h)
         · exact Or.inr (Or.inl rfl)
@@ -213,19 +282,20 @@ theorem deadSeqM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL
   · exact Or.inr (Or.inl rfl)
 
 /-- 種の挿入（後者）は、種を運ぶか、族の閉包か、対角化 -/
-theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) :
+theorem insertAtM_cases (m : Nat) (τ : Tm) (τf : Fam) (ceil p Y' : Tm) (ys : DL) (hys : DLok ys) (hf : DLok τf.mdl) :
     Carries m p (insertAtM τ τf ceil p Y' ys) ∨ insertAtM τ τf ceil p Y' ys = famSeq τf ceil (some p) ∨
       DiagSeed ceil p (insertAtM τ τf ceil p Y' ys) := by
   rw [insertAtM]
   split
-  · split
-    · exact deadSeqM_cases m τ τf ceil p Y' ys
+  · rename_i pre R r eS
+    split
+    · exact deadSeqM_cases m τ τf ceil p Y' ys hf
     · split
       · rename_i s hs
-        rcases mkApp_carries_or (m := m) hs with h | h
+        rcases mkApp_carries_or (m := m) hs (dlok_splitGtD hys eS) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inr h)
-      · exact deadSeqM_cases m τ τf ceil p Y' ys
+      · exact deadSeqM_cases m τ τf ceil p Y' ys hf
   · exact Or.inr (Or.inl rfl)
 
 /-- 種 `Ψ^z_π(X - 1)` の前線は `Ψ^0_π(X)` の前線を含む -/
@@ -264,7 +334,7 @@ theorem rest9_of_rest10 (h : LostFrPsiRest10) : LostFrPsiRest9 := by
   by_cases hB : isSucc X = true ∧ validR π (pred X) = true
   · obtain ⟨z, hzF, he⟩ := h4 hB.1 hB.2
     rcases insertAtM_cases m π (info π).fam π (.Psi z π (pred X)) (pred X) (info (pred X)).sums
-      with hc | hc | hc
+      (dlok_info _ (wnf_pred hRF.psi.aF)) (dlok_mdl (famDL_info _ hRF.psi.piF)) with hc | hc | hc
     · rw [← he] at hc
       have hd' : (info (.Psi .zero π X)).seq.dom = .omega := hd
       have e0 := first_of_nat hd'

@@ -9,16 +9,16 @@ open Tm W
 /-- 種を運ばないかもしれない対角化：素の近似の型（`startCut`・`canonK`・外に足す型でない）で、
 σ が K か生成が種を外に足さない、あるいは一つずらしたもの -/
 def DiagRes (ceil p : Tm) (s : SeqD) : Prop :=
-  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧
+  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     ((s = .app ceil g pre R r p c ∧ startCut ceil σ g pre R r c p = false ∧ canonK σ g pre R = false ∧
         outsideMode ceil σ g pre R = false ∧ ((∃ m, σ = .K m) ∨ seedOut g = false)) ∨
       s = .shift (.app ceil g pre R r p c))
 
 theorem diag_carries_or {m : Nat} {ceil p : Tm} {s : SeqD} (h : DiagSeed ceil p s) :
     Carries m p s ∨ DiagRes ceil p s := by
-  obtain ⟨g, pre, R, r, c, σ, hd, hl, e⟩ := h
+  obtain ⟨g, pre, R, r, c, σ, hd, hl, hR, e⟩ := h
   cases e with
-  | inr e => exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, Or.inr e⟩
+  | inr e => exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, hR, Or.inr e⟩
   | inl e =>
   subst e
   have hdA : (SeqD.app ceil g pre R r p c).dom = .omega := by simp [SeqD.dom, hd, hl]
@@ -52,7 +52,7 @@ theorem diag_carries_or {m : Nat} {ceil p : Tm} {s : SeqD} (h : DiagSeed ceil p 
   · exact Or.inl (hcar c _ (by unfold argOf; rw [if_neg hk, if_pos ho]))
   have ho' : outsideMode ceil σ g pre R = false := by simpa using ho
   by_cases hres : (∃ m, σ = .K m) ∨ seedOut g = false
-  · exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, Or.inl ⟨rfl, hsc', hk', ho', hres⟩⟩
+  · exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, hR, Or.inl ⟨rfl, hsc', hk', ho', hres⟩⟩
   · have hσ : ∀ m, σ ≠ .K m := fun m e => hres (Or.inl ⟨m, e⟩)
     have hso : seedOut g = true := by
       cases h' : seedOut g

@@ -18,7 +18,7 @@ def XiStuck (j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) : Prop :=
 theorem maxO_some_of_not {p x : Tm} (h : ¬ ltB p x = true) : maxO (some p) x = p := by
   simp [maxO, h]
 
-theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) :
+theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) (hqs : DLok qs) :
     Carries m p (mahloVK j q qs ceil (some p)) ∨ DiagSeed ceil p (mahloVK j q qs ceil (some p)) ∨
       XiStuck j q qs ceil p := by
   unfold mahloVK
@@ -34,9 +34,10 @@ theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) :
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, hs, hl⟩)))
     rw [maxO_some_of_not hl]
     split
-    · split
+    · rename_i pre R r eS
+      split
       · rename_i s hm
-        rcases mkApp_carries_or (m := m) hm with h | h
+        rcases mkApp_carries_or (m := m) hm (dlok_splitPosD (dlok_dropLast hqs) eS) with h | h
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
       · exact Or.inl carries_tower
@@ -50,9 +51,10 @@ theorem mahloVK_seed_cases (m j : Nat) (q : Tm) (qs : DL) (ceil p : Tm) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, hs, Or.inr he⟩)))
   rw [if_neg he]
   split
-  · split
+  · rename_i pre R r eS
+    split
     · rename_i s hm
-      rcases mkApp_carries_or (m := m) hm with h | h
+      rcases mkApp_carries_or (m := m) hm (dlok_splitGtD hqs eS) with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inl h)
     · exact Or.inl carries_tower
@@ -102,7 +104,8 @@ theorem rest10_of_rest11 (h : LostFrPsiRest11) : LostFrPsiRest10 := by
             mahloVK j q (info q).sums (.Xi j q) (some (.Psi z (.Xi j q) (pred X))) := by
           rw [info_fam_xi]; unfold famSeq; rfl
         rw [e] at he
-        rcases mahloVK_seed_cases m j q (info q).sums (.Xi j q) (.Psi z (.Xi j q) (pred X)) with hc | hc | hc
+        rcases mahloVK_seed_cases m j q (info q).sums (.Xi j q) (.Psi z (.Xi j q) (pred X))
+          (dlok_info q hRF.psi.piF.xi.2.1) with hc | hc | hc
         · exact Or.inl <| keptFr_of_carries hd hR0 (by rw [he]; exact hc) hsub
         · exact h m _ X hm hRF hd hX hRK hR0 h1 h2 h3 fun _ _ => ⟨z, hzF, Or.inl (by rw [he]; exact hc)⟩
         · exact h m _ X hm hRF hd hX hRK hR0 h1 h2 h3 fun _ _ => ⟨z, hzF, Or.inr (Or.inr ⟨j, q, rfl, hc⟩)⟩

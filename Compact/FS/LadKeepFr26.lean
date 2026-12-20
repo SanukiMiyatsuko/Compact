@@ -7,12 +7,11 @@ namespace RTKA.Fund
 
 open Tm W
 
-/-- `DiagRes` から、共終数 `K_n` で列が `R` 自身の列の場合を除いたもの -/
+/-- `DiagRes` から、共終数 `K_n` の場合を除いたもの（列は `R` 自身の列） -/
 def DiagRes2 (ceil p : Tm) (s : SeqD) : Prop :=
-  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧
+  ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     ((s = .app ceil g pre R r p c ∧ startCut ceil σ g pre R r c p = false ∧ canonK σ g pre R = false ∧
-        outsideMode ceil σ g pre R = false ∧ ((∃ m, σ = .K m) ∨ seedOut g = false) ∧
-        ((∃ n, σ = .K n) → ¬ (r = (info R).seq ∧ WNF R))) ∨
+        outsideMode ceil σ g pre R = false ∧ seedOut g = false ∧ ∀ n, σ ≠ .K n) ∨
       s = .shift (.app ceil g pre R r p c))
 
 theorem fr_combine_x {R x f : Tm} (g : Gen) (pre : List Tm) (c P : Tm) (h : f ∈ fr R x) :
@@ -54,18 +53,22 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
     (hceilF : WNF ceil) (hKc : Lt (.K m) ceil) (hpF : WNF p)
     (hpK : ∀ n, 1 ≤ n → Le ceil (.K n) → Lt p (.K n)) (h : DiagRes ceil p s) :
     Carries m p s ∨ DiagRes2 ceil p s := by
-  obtain ⟨g, pre, R, r, c, σ, hd, hl, e⟩ := h
+  obtain ⟨g, pre, R, r, c, σ, hd, hl, ⟨rfl, hRF⟩, e⟩ := h
   rcases e with ⟨e, hcut, hcK, hout, hσ⟩ | e
-  · by_cases hk : (∃ n, σ = .K n) ∧ r = (info R).seq ∧ WNF R
-    · obtain ⟨⟨n, rfl⟩, rfl, hRF⟩ := hk
+  · by_cases hk : ∃ n, σ = .K n
+    · obtain ⟨n, rfl⟩ := hk
       subst e
       have hKnF : WNF (.K n) := dom_big_wnf hRF hd
       have hle : Le ceil (.K n) :=
         le_of_not_ltY hKnF hceilF fun h => by rw [ltB_iff.mpr h] at hl; cases hl
       exact Or.inl (diagK_carries hm hBK hRF hd hl hcut hcK hout hceilF hKc hpF (hpK n hKnF.k hle))
-    · exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl,
-        Or.inl ⟨e, hcut, hcK, hout, hσ, fun hn h' => hk ⟨hn, h'⟩⟩⟩
-  · exact Or.inr ⟨g, pre, R, r, c, σ, hd, hl, Or.inr e⟩
+    · have hso : seedOut g = false := by
+        rcases hσ with h' | h'
+        · exact absurd h' hk
+        · exact h'
+      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩,
+        Or.inl ⟨e, hcut, hcK, hout, hso, fun n e' => hk ⟨n, e'⟩⟩⟩
+  · exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, Or.inr e⟩
 
 /-- 葉：`LostFrPsiRest33` で、対角化から共終数 `K_n`・自身の列の場合を除いたもの -/
 def LostFrPsiRest34 : Prop :=

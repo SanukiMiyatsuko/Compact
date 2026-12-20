@@ -112,9 +112,10 @@ theorem rest14_of_rest15 (h : LostFrPsiRest15) : LostFrPsiRest14 := by
       unfold mahloVK
       rw [if_neg hq1, if_pos hqs, hmo]
       split
-      · split
+      · rename_i pre R r eS
+        split
         · rename_i s hmk
-          exact mkApp_carries_or hmk
+          exact mkApp_carries_or hmk (dlok_splitPosD (dlok_dropLast (dlok_info q hqF)) eS)
         · exact Or.inl carries_tower
       · exact Or.inl carries_tower
     rcases hcar with hc | hc
