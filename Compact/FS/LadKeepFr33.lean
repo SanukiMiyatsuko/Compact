@@ -70,10 +70,10 @@ theorem mkApp_dom_big_lt {ceil R P c σ : Tm} {g : Gen} {pre : List Tm} {r s : S
     exact app_big_dom' (s := .app ceil g pre R r P c') rfl hd
 
 /-- 目標 `π`・`X`（`Y = X`）の生成 `psi0 π` の近似の被覆 -/
-theorem hcov_psi0 {π X : Tm} : ∀ m f, ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
+theorem hcov_psi0 {π X : Tm} : ∀ m f, 1 ≤ m → ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
     f ∈ fr (.K m) X ∨ f ∈ fr (.K m) (.zero : Tm) ∨ ∀ Z, ¬ Lt (Gen.ap (.psi0 π) Z) (.K m) →
       f ∈ fr (.K m) (Gen.ap (.psi0 π) Z) := by
-  intro m f hLK hf
+  intro m f _ hLK hf
   rcases (mem_fr_psi0_K hLK).mp hf with h | h
   · exact Or.inr (Or.inr fun Z hZ => (mem_fr_psi0_K hZ).mpr (Or.inl h))
   · exact Or.inl h
@@ -115,7 +115,7 @@ theorem plain_genform {π X σ : Tm} {r : SeqD} (ht : WNF (.Psi .zero π X)) (hX
       · show (lastS (info X).sums).big ξ = _
         rw [hrs]
     · have := lastT_size X; simp only [Tm.size]; omega
-    · intro _ _ h; cases h
+    · intro _ _ _ _ h; cases h
 
 /-- 極限の引数の、種の挿入の分割（種つきの近似）は、後ろの加数の前線が種に入るなら一般形 -/
 theorem seededL_genform {π X p R σ : Tm} {pre : List Tm} {r s : SeqD} (ht : WNF (.Psi .zero π X))
@@ -137,10 +137,10 @@ theorem seededL_genform {π X p R σ : Tm} {pre : List Tm} {r s : SeqD} (ht : WN
     have := one_lt_of_big hRF hrd; rw [e] at this; exact Lt.irrefl _ this
   obtain ⟨c, rfl, hcF, hcL⟩ := mkApp_big_lt rfl hπF hRF hRp hR1 hrd hl hm
   refine ⟨X, pre, R, (info R).seq, rest, p, c, π, .psi0 π, ⟨rfl, fun _ => rfl⟩, hXF, ?_, hsum,
-    hrest rest hsum, hcF, hcL, hpF, hpR, fun _ => rfl, ?_, rfl⟩
+    fun m _ _ => hrest rest hsum m, hcF, hcL, hpF, hpR, fun _ => rfl, ?_, rfl⟩
   · have := size_le_of_mem_summands X R hRm; simp only [Tm.size]; omega
-  · intro m f hLK hf
-    rcases hcov_psi0 m f hLK hf with h | h | h
+  · intro m f hm hLK hf
+    rcases hcov_psi0 m f hm hLK hf with h | h | h
     · exact Or.inl h
     · simp [fr] at h
     · exact Or.inr (Or.inr h)
@@ -167,8 +167,8 @@ theorem deadL_genform {π X Y p σ : Tm} {s : SeqD} (ht : WNF (.Psi .zero π X))
   refine ⟨Y, preT (info Y).sums, lastT (info Y).sums, lastS (info Y).sums, [], .zero, c, π, .mahlo p π,
     ⟨by rw [hrs]; rfl, fun ξ => by rw [hrs]⟩, hYF, by simp only [Tm.size]; omega, hsum, ?_, hcF, hcL,
     WNF.zero, zero_lt hL0, fun _ => rfl, ?_, rfl⟩
-  · intro _ _ h; cases h
-  · intro m f hLK hf
+  · intro _ _ _ _ h; cases h
+  · intro m f _ hLK hf
     rcases (mem_fr_psi0_K hLK).mp hf with h | h
     · exact Or.inr (Or.inr fun Z hZ => (mem_fr_psi_K hZ).mpr (Or.inr (Or.inl h)))
     · exact Or.inl (hYX m f h)

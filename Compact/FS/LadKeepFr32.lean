@@ -55,9 +55,10 @@ theorem fr_combine_core {m : Nat} {g : Gen} {Y R' x c P f : Tm} {pre rest : List
 /-- 一般形の近似 -/
 def GenForm (π X : Tm) (s : SeqD) : Prop :=
   ∃ Y pre R' r rest P c τ g, (r.dom = dom R' ∧ ∀ ξ, r.big ξ = (info R').seq.big ξ) ∧ WNF Y ∧ R'.size < (Tm.Psi .zero π X).size ∧ summands Y = pre ++ R' :: rest ∧
-    (∀ m s, s ∈ rest → ∀ f, f ∈ fr (.K m) s → f ∈ fr (.K m) P) ∧ WNF c ∧ Lt c R' ∧ WNF P ∧ Lt P R' ∧
+    (∀ m, 1 ≤ m → ¬ Lt (.Psi .zero π X) (.K m) → ∀ s, s ∈ rest → ∀ f, f ∈ fr (.K m) s → f ∈ fr (.K m) P) ∧
+    WNF c ∧ Lt c R' ∧ WNF P ∧ Lt P R' ∧
     (∀ Z, lev (Gen.ap g Z) = lev π) ∧
-    (∀ m f, ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
+    (∀ m f, 1 ≤ m → ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
       f ∈ fr (.K m) Y ∨ f ∈ fr (.K m) P ∨ ∀ Z, ¬ Lt (Gen.ap g Z) (.K m) → f ∈ fr (.K m) (Gen.ap g Z)) ∧
     s = .app τ g pre R' r P c
 
@@ -85,9 +86,9 @@ theorem bigKeep_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).siz
   rw [hBe] at hBF ⊢
   have hBK : ¬ Lt (g.ap (combine g pre c P ((info R').seq.big .zero))) (.K m) :=
     not_lt_K_of_lev hm hBF (by rw [hlev]; simpa [lev] using hlR)
-  rcases hcov m f hLK hf with h1 | h1 | h1
+  rcases hcov m f hm hLK hf with h1 | h1 | h1
   · exact fr_ap g hBK (fr_combine_core hYF hsum hbF hcF hPF hcR hPR hbL
-      (fun f hf => hIH R' hsz m σ hm hR'F hdL hKσ f hf) (hrest m) h1)
+      (fun f hf => hIH R' hsz m σ hm hR'F hdL hKσ f hf) (hrest m hm hLK) h1)
   · exact fr_ap g hBK (fr_combine_P g pre c _ h1)
   · exact h1 _ hBK
 
@@ -115,9 +116,9 @@ theorem bigKeepK_gen {π X : Tm} (hIH : ∀ L', L'.size < (Tm.Psi .zero π X).si
   have hBK : ¬ Lt (g.ap (combine g pre c P ((info R').seq.big ξ))) (.K m) :=
     not_lt_K_of_lev hm hBF (by rw [hlev]; simpa [lev] using hlR)
   rcases hf with hf | hf
-  · rcases hcov m f hLK hf with h1 | h1 | h1
+  · rcases hcov m f hm hLK hf with h1 | h1 | h1
     · exact fr_ap g hBK (fr_combine_core hYF hsum hbF hcF hPF hcR hPR hbL
-        (fun f hf => hIH R' hsz m n ξ hm hR'F hdL hKn hξF hξ f (Or.inl hf)) (hrest m) h1)
+        (fun f hf => hIH R' hsz m n ξ hm hR'F hdL hKn hξF hξ f (Or.inl hf)) (hrest m hm hLK) h1)
     · exact fr_ap g hBK (fr_combine_P g pre c _ h1)
     · exact h1 _ hBK
   · exact fr_ap g hBK (fr_combine_x g pre c P (hIH R' hsz m n ξ hm hR'F hdL hKn hξF hξ f (Or.inr hf)))
