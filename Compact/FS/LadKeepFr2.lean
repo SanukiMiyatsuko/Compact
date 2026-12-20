@@ -233,17 +233,52 @@ theorem dlok_splitPosD {ys : DL} (h : DLok ys) {th : Tm} {pre : List Tm} {R : Tm
     cases e
     exact dlok_takeWhile_last h e'
 
+/-- `mkApp` の出力の形：ずらしは K の正準な塔のときだけ -/
+theorem mkApp_form2 {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {s : SeqD}
+    (h : mkApp ceil g pre R r P c = some s) :
+    ∃ c', s = .app ceil g pre R r P c' ∨
+      (s = .shift (.app ceil g pre R r P c') ∧ ∃ n, r.dom = .big (.K n) ∧ canonK (.K n) g pre R = true) := by
+  unfold mkApp at h
+  split at h
+  · cases h
+  · split at h
+    · dsimp only at h
+      split at h
+      · cases h
+        exact ⟨_, Or.inl rfl⟩
+      · split at h
+        · cases h
+        · split at h
+          · cases h
+            exact ⟨_, Or.inl rfl⟩
+          · split at h
+            · rename_i hcv
+              cases h
+              refine ⟨_, Or.inr ⟨rfl, ?_⟩⟩
+              unfold canonSecondValid at hcv
+              split at hcv
+              · rename_i n hd
+                simp only [Bool.and_eq_true] at hcv
+                exact ⟨n, hd, hcv.1.2⟩
+              · cases hcv
+            · cases h
+              exact ⟨_, Or.inl rfl⟩
+    · cases h
+      exact ⟨_, Or.inl rfl⟩
+
 /-- 対角化の生成（種 `p`、`r` の共終数が `ceil` 以上の正則項） -/
 def DiagSeed (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
-    (s = .app ceil g pre R r p c ∨ s = .shift (.app ceil g pre R r p c))
+    (s = .app ceil g pre R r p c ∨ (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true))
 
 theorem mkApp_carries_or {m : Nat} {ceil p c R : Tm} {g : Gen} {pre : List Tm} {r : SeqD} {s : SeqD}
     (h : mkApp ceil g pre R r p c = some s) (hR : r = (info R).seq ∧ WNF R) : Carries m p s ∨ DiagSeed ceil p s := by
   by_cases hb : ∃ σ, r.dom = .big σ ∧ ltB σ ceil = false
   · obtain ⟨σ, hd, hl⟩ := hb
-    obtain ⟨c', e⟩ := mkApp_form h
-    exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, e⟩
+    obtain ⟨c', e | ⟨e, n, hd', hcK⟩⟩ := mkApp_form2 h
+    · exact Or.inr ⟨g, pre, R, r, c', σ, hd, hl, hR, Or.inl e⟩
+    · rw [hd] at hd'; cases hd'
+      exact Or.inr ⟨g, pre, R, r, c', _, hd, hl, hR, Or.inr ⟨e, hcK⟩⟩
   · refine Or.inl (carries_mkApp h fun σ hd => ?_)
     cases hl : ltB σ ceil
     · exact absurd ⟨σ, hd, hl⟩ hb

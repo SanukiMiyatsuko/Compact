@@ -7,12 +7,13 @@ namespace RTKA.Fund
 
 open Tm W
 
-/-- `DiagRes` から、共終数 `K_n` の場合を除いたもの（列は `R` 自身の列） -/
+/-- `DiagRes` から、共終数 `K_n` の場合と、ずらしで種を足す場合を除いたもの（列は `R` 自身の列） -/
 def DiagRes2 (ceil p : Tm) (s : SeqD) : Prop :=
   ∃ g pre R r c σ, r.dom = .big σ ∧ ltB σ ceil = false ∧ (r = (info R).seq ∧ WNF R) ∧
     ((s = .app ceil g pre R r p c ∧ startCut ceil σ g pre R r c p = false ∧ canonK σ g pre R = false ∧
         outsideMode ceil σ g pre R = false ∧ seedOut g = false ∧ ∀ n, σ ≠ .K n) ∨
-      s = .shift (.app ceil g pre R r p c))
+      (s = .shift (.app ceil g pre R r p c) ∧ canonK σ g pre R = true ∧
+        startCut ceil σ g pre R r c p = true ∧ gam ceil σ g pre R r c p 0 = p))
 
 theorem fr_combine_x {R x f : Tm} (g : Gen) (pre : List Tm) (c P : Tm) (h : f ∈ fr R x) :
     f ∈ fr R (combine g pre c P x) := by
@@ -49,6 +50,18 @@ theorem diagK_carries {m n : Nat} {ceil p R c : Tm} {g : Gen} {pre : List Tm} (h
   rw [first_of_nat hdA, e0] at hK ⊢
   exact fr_ap g hK (fr_combine_x g pre c Y (hBK R m n p hm hRF hd hKmn hpF hpK f (Or.inr hf)))
 
+/-- 正準な塔のずらしは、1 番目の近似の種が `p` なら種を運ぶ -/
+theorem shift_carries {m : Nat} {ceil p R c σ : Tm} {g : Gen} {pre : List Tm} {r : SeqD}
+    (hd : r.dom = .big σ) (hl : ltB σ ceil = false) (hcK : canonK σ g pre R = true)
+    (hseed : seedN ceil σ g pre R r c p = p) : Carries m p (.shift (.app ceil g pre R r p c)) := by
+  intro hK f hf
+  have hdA : (SeqD.shift (.app ceil g pre R r p c)).dom = .omega := by simp [SeqD.dom, hd, hl]
+  have e : (SeqD.shift (.app ceil g pre R r p c)).nat 0 = (SeqD.app ceil g pre R r p c).nat 1 := rfl
+  rw [first_of_nat hdA, e, app_nat_bigS hd hl 1 (Or.inr (by decide)), hseed] at hK ⊢
+  unfold argOf at hK ⊢
+  rw [if_pos hcK] at hK ⊢
+  exact fr_ap g hK (fr_combine_P g pre c _ hf)
+
 theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepKAt L)
     (hceilF : WNF ceil) (hKc : Lt (.K m) ceil) (hpF : WNF p)
     (hpK : ∀ n, 1 ≤ n → Le ceil (.K n) → Lt p (.K n)) (h : DiagRes ceil p s) :
@@ -68,7 +81,19 @@ theorem diag_carries_or2 {m : Nat} {ceil p : Tm} {s : SeqD} (hm : 1 ≤ m) (hBK 
         · exact h'
       exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩,
         Or.inl ⟨e, hcut, hcK, hout, hso, fun n e' => hk ⟨n, e'⟩⟩⟩
-  · exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, Or.inr e⟩
+  · obtain ⟨e, hcK⟩ := e
+    subst e
+    by_cases hs : seedN ceil σ g pre (R) (info R).seq c p = p
+    · exact Or.inl (shift_carries hd hl hcK hs)
+    · have h2 : startCut ceil σ g pre R (info R).seq c p = true ∧ gam ceil σ g pre R (info R).seq c p 0 = p := by
+        unfold seedN at hs
+        cases h1 : startCut ceil σ g pre R (info R).seq c p with
+        | false => rw [h1] at hs; simp at hs
+        | true =>
+          cases h3 : (gam ceil σ g pre R (info R).seq c p 0 == p) with
+          | false => rw [h1, h3] at hs; simp at hs
+          | true => exact ⟨rfl, beq_iff_eq.mp h3⟩
+      exact Or.inr ⟨g, pre, R, _, c, σ, hd, hl, ⟨rfl, hRF⟩, Or.inr ⟨rfl, hcK, h2.1, h2.2⟩⟩
 
 /-- 葉：`LostFrPsiRest33` で、対角化から共終数 `K_n`・自身の列の場合を除いたもの -/
 def LostFrPsiRest34 : Prop :=
