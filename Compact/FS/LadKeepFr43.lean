@@ -15,6 +15,7 @@ theorem psi_false_cases4 {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ 
       (info (.Psi .zero (.Psi ζ κ γ) X)).seq = .app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums)
         (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero ∨
       (¬ isSucc ζ = true ∧ ζ ≠ .zero ∧ ∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧ (∀ s, s ∈ summands ζ → s = p) ∧
+        ¬ ltB p (s0Of (.Psi ζ κ γ) κ γ ζ).first = true ∧
         (info (.Psi .zero (.Psi ζ κ γ) X)).seq = insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums) ∨
       isSucc ζ = true ∧ (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)) := by
   have hπF := ht.psi.piF
@@ -36,6 +37,7 @@ theorem psi_false_cases4 {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ 
       (info (.Psi .zero (.Psi ζ κ γ) X)).seq = .app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums)
         (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero ∨
       (¬ isSucc ζ = true ∧ ζ ≠ .zero ∧ ∃ p, maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p ∧ (∀ s, s ∈ summands ζ → s = p) ∧
+        ¬ ltB p (s0Of (.Psi ζ κ γ) κ γ ζ).first = true ∧
         (info (.Psi .zero (.Psi ζ κ γ) X)).seq = insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums) ∨
       isSucc ζ = true ∧ (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info κ).fam (.Psi ζ κ γ) (some (.Psi (pred ζ) κ γ)) := by
     intro hζs he
@@ -99,7 +101,7 @@ theorem psi_false_cases4 {ζ κ γ X σ : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ 
       cases hsp : splitGtD p (info ζ).sums with
       | none =>
         right; right; left
-        refine ⟨hζs, hζ0', p, rfl, split_none_all_p hζF hζ0' hpF' (hle'' hζ0') hsp, ?_⟩
+        refine ⟨hζs, hζ0', p, rfl, split_none_all_p hζF hζ0' hpF' (hle'' hζ0') hsp, hge', ?_⟩
         rw [he0, hP]; unfold mahloSeq; simp [h1, hζs, hs0, hl, hf, hsp]
       | some t =>
         obtain ⟨pre, R, r⟩ := t
@@ -339,7 +341,7 @@ theorem psi_hyp6 {π X : Tm} (h3 : ∀ ζ κ γ, π = .Psi ζ κ γ → X = succ
   subst e
   have hpe : pred X = γ := pred_eq_arg ht hs hv rfl
   have hXe : X = succT γ := by rw [← hpe, succT_pred ht.psi.aF hs]
-  rcases psi_false_cases4 ht hs hv hd with g | pl | ⟨hζs, hζ0, p, hP, hall, he⟩ | ⟨hζs, hf⟩
+  rcases psi_false_cases4 ht hs hv hd with g | pl | ⟨hζs, hζ0, p, hP, hall, -, he⟩ | ⟨hζs, hf⟩
   · exact absurd g hg
   · exact absurd pl (h3 ζ κ γ rfl hXe)
   · refine ⟨hζs, hζ0, p, hP, hall, ?_⟩
