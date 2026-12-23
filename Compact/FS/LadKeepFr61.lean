@@ -109,9 +109,9 @@ theorem deadInfo_last {π X p : Tm} (ht : WNF (.Psi .zero π X)) (hX0 : X ≠ .z
 
 /-- `LimResid6` から Mahlo 型を除いたもの -/
 def LimResid7 (m : Nat) (π X : Tm) : Prop :=
-  (∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+  (∃ p, maxL (frB π X) = some p ∧ FamInfo π X p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       DiagResB π p (info (.Psi .zero π X)).seq ∧ ¬ Carries m p (info (.Psi .zero π X)).seq) ∨
-  (∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+  (∃ p, maxL (frB π X) = some p ∧ FamInfo π X p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ (∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p))
 
 /-- 葉：極限の引数で `LimResid7` の形では前線が保たれる -/

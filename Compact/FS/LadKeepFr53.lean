@@ -153,13 +153,20 @@ def DeadInfo (π X p : Tm) : Prop :=
   (¬ ltB p (lastT (info X).sums) = true ∨ ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧
     mkApp π (.psi0 π) pre' R' r' p .zero = none)
 
+/-- 族の列に入った分岐の情報：素の近似の 0 番目は種以下で、どの加数も種以下か、塞がった挿入 -/
+def FamInfo (π X p : Tm) : Prop :=
+  ¬ ltB p ((mkApp π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero).getD
+    .none).first = true ∧
+  (splitGtD p (info X).sums = none ∨ ¬ ltB p (lastT (info X).sums) = true ∨
+    ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧ mkApp π (.psi0 π) pre' R' r' p .zero = none)
+
 /-- 極限の引数で、`LostFrPsiRest40` の仮定と既にある補題では処理できない列の形 -/
 def LimResid (m : Nat) (π X : Tm) : Prop :=
   (∃ p s0, mkApp π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s0 ∧
       maxL (frB π X) = some p ∧ s0.first = p) ∨
-  (∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+  (∃ p, maxL (frB π X) = some p ∧ FamInfo π X p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       DiagSeed π p (info (.Psi .zero π X)).seq ∧ ¬ Carries m p (info (.Psi .zero π X)).seq) ∨
-  (∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+  (∃ p, maxL (frB π X) = some p ∧ FamInfo π X p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ (∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p)) ∨
   (∃ p pre' R' r' s, maxL (frB π X) = some p ∧ splitGtD p (info X).sums = some (pre', R', r') ∧
       mkApp π (.psi0 π) pre' R' r' p .zero = some s ∧ (info (.Psi .zero π X)).seq = s ∧
@@ -201,8 +208,11 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
   have plainF : (info (.Psi .zero π X)).seq = s0 → False := fun he =>
     lim_plain_excluded hRF hX0 hs hs0 he h1 h9 h13
   have famH : ∀ p, maxL (frB π X) = some p → ¬ ltB p s0.first = true →
+      (splitGtD p (info X).sums = none ∨ ¬ ltB p (lastT (info X).sums) = true ∨
+        ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧ mkApp π (.psi0 π) pre' R' r' p .zero = none) →
       (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) → KeptFr m (.Psi .zero π X) ∨ LimResid m π X := by
-    intro p hp hge he
+    intro p hp hge hbr he
+    have hfi : FamInfo π X p := ⟨by rw [hpl]; exact hge, hbr⟩
     obtain ⟨hyF, A, hyA⟩ := plain_first_wnf hRF hX0 hs hs0
     have hpF := (wnf_of_maxL_frB hXF hp).1
     rw [hyA] at hyF hge
@@ -210,12 +220,12 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
     by_cases hc : Carries m p (info (.Psi .zero π X)).seq
     · by_cases hsub : ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p
       · exact absurd (h16 p he hc hsub) id
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, he, hc, hsub⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hfi, he, hc, hsub⟩)))
     · rcases famSeq_chain_carries_y m hRF hyF hpF hyp π hπF hRF.psi.tgt (Chain.refl π) with hc' | hc'
       · rw [← he] at hc'
         exact absurd hc' hc
       · rw [← he] at hc'
-        exact Or.inr (Or.inr (Or.inl ⟨p, hp, he, hc', hc⟩))
+        exact Or.inr (Or.inr (Or.inl ⟨p, hp, hfi, he, hc', hc⟩))
   have deadH : ∀ p, maxL (frB π X) = some p → ¬ ltB p s0.first = true →
       (¬ ltB p (lastT (info X).sums) = true ∨ ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧
         mkApp π (.psi0 π) pre' R' r' p .zero = none) →
@@ -228,7 +238,7 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
       cases hmm : mkApp π (.mahlo p π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero with
       | none =>
         simp only [hmm] at he
-        exact famH p hp hge he
+        exact famH p hp hge (Or.inr hbr) he
       | some s =>
         simp only [hmm] at he
         by_cases hg : dom (lastT (info X).sums) = .omega ∧
@@ -240,7 +250,7 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
           exact h15 p c _ _ (summands_pre_last hX0) hdL hfr hcF hcL (by rw [he, hse])
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, s, hp, hi, ⟨by rw [hpl]; exact hge, hbr⟩, hmm, he, hg⟩))))
     · rw [if_neg hi] at he
-      exact famH p hp hge he
+      exact famH p hp hge (Or.inr hbr) he
   have e : (info (.Psi .zero π X)).seq = limitSeq π (info π).fam π X (info X).sums none := by
     rw [info_seq_psi0, cs_lim hRF hX0 hs]
   unfold limitSeq at e
@@ -265,7 +275,7 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
     cases hsp : splitGtD p (info X).sums with
     | none =>
       rw [hsp] at e
-      exact famH p hm' hl e
+      exact famH p hm' hl (Or.inl hsp) e
     | some t =>
       obtain ⟨pre', R', r'⟩ := t
       rw [hsp] at e
