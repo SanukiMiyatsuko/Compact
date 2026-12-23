@@ -12,6 +12,7 @@ open RTKA.W Tm
 
 /-- 後者の引数で、上流の仮定（目標の加数の最後の共終数と種）-/
 def SuccInfo (π X : Tm) : Prop :=
+  (isSucc X = true → validR π (pred X) = true → ∃ z, WNF (.Psi z π (pred X)) ∧ False) ∧
   (isSucc X = true → validR π (pred X) = false → ∀ j q, π = .Xi j q → q ≠ .one → ¬ isSucc q = true →
     ((∃ σ, dom (lastT (info q).sums) = .big σ) ∧ 
       (info (.Psi .zero π X)).seq ≠ .app π (.xi j) (preT (info q).sums) (lastT (info q).sums)
@@ -137,7 +138,7 @@ theorem succResidOr_of (h : SuccResid2Or) : SuccResidOr := by
 
 theorem lostFrPsiSucc_of' (h : SuccResidOr) : LostFrPsiSucc := by
   intro m π X hm hRF hd _ hs hRK hR0 _ hx hi h4 h5 h6 h7 h8 _ _ _ _ _ _ h15
-  exact h m π X hm hRF hd hs hRK hR0 ⟨hx, hi⟩ ⟨h7, h8⟩ (lostFr_succ hRF hs h4 h5 h6 h7 h8 h15)
+  exact h m π X hm hRF hd hs hRK hR0 ⟨hx, hi⟩ ⟨h4, h7, h8⟩ (lostFr_succ hRF hs h4 h5 h6 h7 h8 h15)
 
 theorem ladderLB_of_leaves185 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
