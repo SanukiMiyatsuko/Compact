@@ -90,6 +90,70 @@ theorem lostOK_deadMahlo {m : Nat} {ζ κ γ p : Tm} (hm : 1 ≤ m) (hRF : WNF (
   have hXq : ∀ f, f ∈ fr (.K m) (succT γ) → f ∈ fr (.K m) γ := fun f h => by rwa [fr_succT] at h
   exact frConcl_dstep ih hsz hm hRK hKk hπK hγF hXq hs hLd hζZ hZζ hst hq hq0
 
+/-- 床：`Ψ^0_{Ψ^ζ_κ(γ)}(X)`、`X` 後者で `X - 1` が引数の下限を満たさないなら `X = γ + 1` -/
+theorem floor_eq_succ_psi {ζ κ γ X : Tm} (ht : WNF (.Psi .zero (.Psi ζ κ γ) X)) (hs : isSucc X = true)
+    (hv : validR (.Psi ζ κ γ) (pred X) = false) : X = succT γ := by
+  have hP := ht.psi
+  have hXF := hP.aF
+  have hγF : WNF γ := hP.piF.psi.aF
+  have hγX : Lt γ X := by
+    rcases inC_psi_iff.mp hP.Cpi with h | ⟨-, -, -, h⟩
+    · exact absurd h (Lt.irrefl _)
+    · exact h
+  have hpF : WNF (pred X) := wnf_pred hXF
+  have e := succT_pred hXF hs
+  have h1 : Le γ (pred X) := le_of_lt_succT hγF hpF (by rw [e]; exact hγX)
+  have h2 : ¬ Lt γ (pred X) := fun h => by
+    have : validR (.Psi ζ κ γ) (pred X) = true := validR_of (fun q hq => by cases hq; exact h)
+    rw [this] at hv; cases hv
+  rcases h1 with h | h
+  · rw [← e, ← h]
+  · exact absurd h h2
+
+/-- 分割なし（`p` より大きい加数がない）で最後の加数が `p` 以上なら、加数は全て `p` -/
+theorem summands_all_eq_of_none {ζ p : Tm} (hζF : WNF ζ) (hζ0 : ζ ≠ .zero) (hpF : WNF p)
+    (hsn : splitGtD p (info ζ).sums = none) (hpL : Le p (lastT (info ζ).sums)) :
+    ∀ s, s ∈ summands ζ → s = p := by
+  have hsum := summands_pre_last hζ0
+  have hN := nfl_summands hζF
+  intro s hs
+  have hLs : Le (lastT (info ζ).sums) s := summand_ge_last hζF hsum (by rw [← hsum]; exact hs)
+  cases hsz : summands ζ with
+  | nil => rw [hsz] at hs; cases hs
+  | cons a l =>
+    have hsa : Le s a := nfl_le_head (by rw [← hsz]; exact hN) (by rw [← hsz]; exact hs)
+    have hap : ¬ Lt p a := by
+      intro h
+      have e' : (info ζ).sums.map Prod.fst = a :: l := by rw [info_sums_fst]; exact hsz
+      cases hxs : (info ζ).sums with
+      | nil => rw [hxs] at e'; cases e'
+      | cons q ys =>
+        rw [hxs] at e' hsn
+        simp only [List.map_cons, List.cons.injEq] at e'
+        have h0' := splitGtD_none_head hsn
+        rw [e'.1, ltB_iff.mpr h] at h0'
+        cases h0'
+    have hsF : WNF s := hζF.of_mem_subs (mem_subs_of_mem_summands hs)
+    have haF : WNF a := hζF.of_mem_subs (mem_subs_of_mem_summands (by rw [hsz]; simp))
+    have hLF : WNF (lastT (info ζ).sums) := hζF.of_mem_subs (mem_subs_of_mem_summands (by rw [hsum]; simp))
+    have hap' : Le a p := le_of_not_ltY hpF haF hap
+    have h1 : Le s p := le_transY hsF haF hpF hsa hap'
+    have h2 : Le p s := le_transY hpF hLF hsF hpL hLs
+    exact le_antisymmY hsF hpF h1 h2
+
+/-- 加数が全て `p` なら前線は `p` の前線 -/
+theorem fr_iff_of_all_eq {R ζ p : Tm} (hζF : WNF ζ) (hζ0 : ζ ≠ .zero) (hall : ∀ s, s ∈ summands ζ → s = p) :
+    ∀ f, f ∈ fr R ζ ↔ f ∈ fr R p := by
+  intro f
+  rw [mem_fr_iff hζF]
+  constructor
+  · rintro ⟨s, hs, hf⟩; rw [hall s hs] at hf; exact hf
+  · intro hf
+    have hsum := summands_pre_last hζ0
+    refine ⟨lastT (info ζ).sums, by rw [hsum]; simp, ?_⟩
+    have hm : lastT (info ζ).sums ∈ summands ζ := by rw [hsum]; simp
+    rw [hall _ hm]; exact hf
+
 /-- 引数 `γ + 1`・目標 `Ψ^ζ_κ(γ)` の Mahlo の生成の形（落ちる種の性質は `lostOK_deadMahlo`） -/
 def DeadMahloForm (m : Nat) (π X : Tm) : Prop :=
   ∃ ζ κ γ p, π = .Psi ζ κ γ ∧ X = succT γ ∧ γ ≠ .zero ∧ dom (lastT (info γ).sums) = .omega ∧
