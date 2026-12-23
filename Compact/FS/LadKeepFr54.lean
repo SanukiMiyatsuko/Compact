@@ -13,9 +13,9 @@ open RTKA.W Tm
 
 /-- 後者の引数で、`LostFrPsiSucc` の仮定では除けない列の形 -/
 def SuccResid (m : Nat) (π X : Tm) : Prop :=
-  (∃ j q p, π = .Xi j q ∧ maxL (frB π π) = some p ∧
+  (∃ j q p, π = .Xi j q ∧ ¬ isSucc q = true ∧ maxL (frB π π) = some p ∧
       (SeqD.app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one).first = p) ∨
-  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ maxL (frB π π) = some p ∧
+  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ ¬ isSucc ζ = true ∧ maxL (frB π π) = some p ∧
       (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = p) ∨
   (∃ j q p, π = .Xi j q ∧ q ≠ .one ∧ ¬ isSucc q = true ∧ maxL (frB π π) = some p ∧
       ¬ ltB p (SeqD.app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one).first = true ∧
@@ -94,7 +94,7 @@ theorem lostFr_succ {m : Nat} {π X : Tm} (hRF : WNF (.Psi .zero π X)) (hs : is
           · rw [hP] at hp'; cases hp'; exact hge hl
         by_cases hfe : (SeqD.app (.Xi j q) (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
             .zero .one).first = p
-        · exact Or.inl ⟨j, q, p, rfl, hP, hfe⟩
+        · exact Or.inl ⟨j, q, p, rfl, hqs, hP, hfe⟩
         · exact Or.inr (Or.inr (Or.inl ⟨j, q, p, rfl, hq1, hqs, hP, hl, by rw [he, hP], famP p hP⟩))
     · exact h.elim
   · rcases h6 hs hv' ζ κ γ rfl with ⟨hz1, hzs⟩ | ⟨x, -, -, h⟩
@@ -127,7 +127,7 @@ theorem lostFr_succ {m : Nat} {π X : Tm} (hRF : WNF (.Psi .zero π X)) (hs : is
           · rw [hP] at hp'; cases hp'; exact hge hl
         by_cases hfe : (SeqD.app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums)
             (lastS (info ζ).sums) .zero .zero).first = p
-        · exact Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hP, hfe⟩)
+        · exact Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hzs, hP, hfe⟩)
         · exact Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, by rw [he, hP], famP p hP⟩))
     · exact h.elim
 
