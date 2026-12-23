@@ -146,7 +146,7 @@ theorem lostFr_seeded {m : Nat} {π X p R' : Tm} {pre' : List Tm} {r' s : SeqD} 
       · exact Or.inr (Or.inr ⟨_, hse⟩)
     · exact Or.inr (Or.inl ⟨σ, rfl, fun n e => hK ⟨n, e⟩⟩)
 
-/-- 極限の引数で、`LostFrPsiRest40` の仮定と既にある補題では処理できない列の形（調べでは一度も出ない） -/
+/-- 極限の引数で、`LostFrPsiRest40` の仮定と既にある補題では処理できない列の形 -/
 def LimResid (m : Nat) (π X : Tm) : Prop :=
   (∃ p s0, mkApp π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s0 ∧
       maxL (frB π X) = some p ∧ s0.first = p) ∨
@@ -339,13 +339,13 @@ def LostFrPsiSucc : Prop :=
       (∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p) → False) →
     KeptOr m π X
 
-/-- 葉：極限の引数で `LimResid` の形は起きない -/
-def LimResidFalse : Prop :=
+/-- 葉：極限の引数で `LimResid` の形では前線が保たれる -/
+def LimResidKept : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → X ≠ .zero →
     ¬ isSucc X = true → ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) →
-    ¬ LimResid m π X
+    LimResid m π X → KeptFr m (.Psi .zero π X)
 
-theorem rest40_of_succ (hBK : ∀ L, BigKeepKAt L) (hS : LostFrPsiSucc) (hL : LimResidFalse) : LostFrPsiRest40 := by
+theorem rest40_of_succ (hBK : ∀ L, BigKeepKAt L) (hS : LostFrPsiSucc) (hL : LimResidKept) : LostFrPsiRest40 := by
   intro m π X hm hRF hd hX hRK hR0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15
   by_cases hs : isSucc X = true
   · exact hS m π X hm hRF hd hX hs hRK hR0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15
@@ -358,11 +358,11 @@ theorem rest40_of_succ (hBK : ∀ L, BigKeepKAt L) (hS : LostFrPsiSucc) (hL : Li
       · exact absurd hdω hne
     rcases lostFr_limit hm hBK hRF hd hX hs hRK hR0 h1 h9' h10 h12 h14 h15 with hk | hr
     · exact Or.inl hk
-    · exact absurd hr (hL m π X hm hRF hd hX hs hRK hR0)
+    · exact Or.inl (hL m π X hm hRF hd hX hs hRK hR0 hr)
 
 theorem ladderLB_of_leaves173 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
-    (hFL : FloorXiLimRest14) (hLS : LostFrPsiSucc) (hLR : LimResidFalse) (hB : BigKeepRest23)
+    (hFL : FloorXiLimRest14) (hLS : LostFrPsiSucc) (hLR : LimResidKept) (hB : BigKeepRest23)
     (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves172 hI hD hS hSA hSD hSI hFL (rest40_of_succ (bigKeepK_of_21 hBK) hLS hLR) hB hBK hFM
 

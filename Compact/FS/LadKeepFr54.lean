@@ -11,7 +11,7 @@ import Compact.FS.LadKeepFr53
 namespace RTKA.Fund
 open RTKA.W Tm
 
-/-- 後者の引数で、`LostFrPsiSucc` の仮定では除けない列の形（調べでは一度も出ない） -/
+/-- 後者の引数で、`LostFrPsiSucc` の仮定では除けない列の形 -/
 def SuccResid (m : Nat) (π X : Tm) : Prop :=
   (∃ j q p, π = .Xi j q ∧ maxL (frB π π) = some p ∧
       (SeqD.app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one).first = p) ∨
@@ -131,18 +131,19 @@ theorem lostFr_succ {m : Nat} {π X : Tm} (hRF : WNF (.Psi .zero π X)) (hs : is
         · exact Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, by rw [he, hP], famP p hP⟩))
     · exact h.elim
 
-/-- 葉：後者の引数で `SuccResid` の形は起きない -/
-def SuccResidFalse : Prop :=
+/-- 葉：後者の引数で `SuccResid` の形では前線が保たれる -/
+def SuccResidKept : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
-    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → ¬ SuccResid m π X
+    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccResid m π X →
+    KeptFr m (.Psi .zero π X)
 
-theorem lostFrPsiSucc_of (h : SuccResidFalse) : LostFrPsiSucc := by
+theorem lostFrPsiSucc_of (h : SuccResidKept) : LostFrPsiSucc := by
   intro m π X hm hRF hd _ hs hRK hR0 _ _ _ h4 h5 h6 h7 h8 _ _ _ _ _ _ h15
-  exact absurd (lostFr_succ hRF hs h4 h5 h6 h7 h8 h15) (h m π X hm hRF hd hs hRK hR0)
+  exact Or.inl (h m π X hm hRF hd hs hRK hR0 (lostFr_succ hRF hs h4 h5 h6 h7 h8 h15))
 
 theorem ladderLB_of_leaves174 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
-    (hFL : FloorXiLimRest14) (hLS : SuccResidFalse) (hLR : LimResidFalse) (hB : BigKeepRest23)
+    (hFL : FloorXiLimRest14) (hLS : SuccResidKept) (hLR : LimResidKept) (hB : BigKeepRest23)
     (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves173 hI hD hS hSA hSD hSI hFL (lostFrPsiSucc_of hLS) hLR hB hBK hFM
 
