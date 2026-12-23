@@ -238,7 +238,7 @@ def LimResid5 (m : Nat) (π X : Tm) : Prop :=
       DiagSeed π p (info (.Psi .zero π X)).seq ∧ ¬ Carries m p (info (.Psi .zero π X)).seq) ∨
   (∃ p, maxL (frB π X) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ (∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p)) ∨
-  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧
+  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧ DeadInfo π X p ∧
       mkApp π (.mahlo p π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s ∧
       (info (.Psi .zero π X)).seq = s ∧
       ¬ (∀ f, f ∈ fr (.K m) (lastT (info X).sums) → f ∈ fr (.K m) p))
@@ -251,12 +251,12 @@ def LimResid5Kept : Prop :=
 
 theorem limResid4Kept_of (hBK : ∀ L, BigKeepKAt L) (h : LimResid5Kept) : LimResid4Kept := by
   intro m π X hm hRF hd hX hs hRK hR0 hr
-  rcases hr with hr | hr | ⟨p, s, hp, hi, hmk, he, -⟩
+  rcases hr with hr | hr | ⟨p, s, hp, hi, hdi, hmk, he, -⟩
   · exact h m π X hm hRF hd hX hs hRK hR0 (Or.inl hr)
   · exact h m π X hm hRF hd hX hs hRK hR0 (Or.inr (Or.inl hr))
   · by_cases hfr : ∀ f, f ∈ fr (.K m) (lastT (info X).sums) → f ∈ fr (.K m) p
     · exact keptFr_mahlo_gen hm hBK hRF hd hX hs hRK hR0 hmk he hfr
-    · exact h m π X hm hRF hd hX hs hRK hR0 (Or.inr (Or.inr ⟨p, s, hp, hi, hmk, he, hfr⟩))
+    · exact h m π X hm hRF hd hX hs hRK hR0 (Or.inr (Or.inr ⟨p, s, hp, hi, hdi, hmk, he, hfr⟩))
 
 theorem ladderLB_of_leaves178 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)

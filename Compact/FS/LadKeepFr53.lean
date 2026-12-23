@@ -146,6 +146,13 @@ theorem lostFr_seeded {m : Nat} {π X p R' : Tm} {pre' : List Tm} {r' s : SeqD} 
       · exact Or.inr (Or.inr ⟨_, hse⟩)
     · exact Or.inr (Or.inl ⟨σ, rfl, fun n e => hK ⟨n, e⟩⟩)
 
+/-- 塞がった挿入に入った分岐の情報：素の近似の 0 番目は種以下で、種が最後の加数以上か、種つきの近似が塞がる -/
+def DeadInfo (π X p : Tm) : Prop :=
+  ¬ ltB p ((mkApp π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero).getD
+    .none).first = true ∧
+  (¬ ltB p (lastT (info X).sums) = true ∨ ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧
+    mkApp π (.psi0 π) pre' R' r' p .zero = none)
+
 /-- 極限の引数で、`LostFrPsiRest40` の仮定と既にある補題では処理できない列の形 -/
 def LimResid (m : Nat) (π X : Tm) : Prop :=
   (∃ p s0, mkApp π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s0 ∧
@@ -157,7 +164,7 @@ def LimResid (m : Nat) (π X : Tm) : Prop :=
   (∃ p pre' R' r' s, maxL (frB π X) = some p ∧ splitGtD p (info X).sums = some (pre', R', r') ∧
       mkApp π (.psi0 π) pre' R' r' p .zero = some s ∧ (info (.Psi .zero π X)).seq = s ∧
       ((∃ σ, dom R' = .big σ ∧ ∀ n, σ ≠ .K n) ∨ ∃ t, s = .shift t)) ∨
-  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧
+  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧ DeadInfo π X p ∧
       mkApp π (.mahlo p π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s ∧
       (info (.Psi .zero π X)).seq = s ∧
       ¬ (dom (lastT (info X).sums) = .omega ∧
@@ -210,9 +217,11 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
       · rw [← he] at hc'
         exact Or.inr (Or.inr (Or.inl ⟨p, hp, he, hc', hc⟩))
   have deadH : ∀ p, maxL (frB π X) = some p → ¬ ltB p s0.first = true →
+      (¬ ltB p (lastT (info X).sums) = true ∨ ∃ pre' R' r', splitGtD p (info X).sums = some (pre', R', r') ∧
+        mkApp π (.psi0 π) pre' R' r' p .zero = none) →
       (info (.Psi .zero π X)).seq = deadSeq π (info π).fam π p (info X).sums →
       KeptFr m (.Psi .zero π X) ∨ LimResid m π X := by
-    intro p hp hge he
+    intro p hp hge hbr he
     unfold deadSeq at he
     by_cases hi : idxOK π p = true
     · rw [if_pos hi] at he
@@ -229,7 +238,7 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
         · exfalso
           obtain ⟨hdL, hfr, c, hcF, hcL, hse⟩ := hg
           exact h15 p c _ _ (summands_pre_last hX0) hdL hfr hcF hcL (by rw [he, hse])
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, s, hp, hi, hmm, he, hg⟩))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, s, hp, hi, ⟨by rw [hpl]; exact hge, hbr⟩, hmm, he, hg⟩))))
     · rw [if_neg hi] at he
       exact famH p hp hge he
   have e : (info (.Psi .zero π X)).seq = limitSeq π (info π).fam π X (info X).sums none := by
@@ -263,12 +272,14 @@ theorem lostFr_limit {m : Nat} {π X : Tm} (hm : 1 ≤ m) (hBK : ∀ L, BigKeepK
       dsimp only at e
       by_cases hc : (!ltB p (lastT (info X).sums) && idxOK π p) = true
       · rw [if_pos hc] at e
-        exact deadH p hm' hl e
+        have hbr : ¬ ltB p (lastT (info X).sums) = true := by
+          intro h'; simp [h'] at hc
+        exact deadH p hm' hl (Or.inl hbr) e
       · rw [if_neg hc] at e
         cases hmk : mkApp π (.psi0 π) pre' R' r' p .zero with
         | none =>
           rw [hmk] at e
-          exact deadH p hm' hl e
+          exact deadH p hm' hl (Or.inr ⟨pre', R', r', hsp, hmk⟩) e
         | some s =>
           rw [hmk] at e
           rcases lostFr_seeded hm hBK hRF hd hX0 hs hRK hR0 hm' hsp hmk e h10 with h | h | h

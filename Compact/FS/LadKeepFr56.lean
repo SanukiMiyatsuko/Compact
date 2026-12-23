@@ -119,7 +119,7 @@ def LimResid3 (m : Nat) (π X : Tm) : Prop :=
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ (∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p)) ∨
   (∃ p pre' R' r' s t, maxL (frB π X) = some p ∧ splitGtD p (info X).sums = some (pre', R', r') ∧
       mkApp π (.psi0 π) pre' R' r' p .zero = some s ∧ (info (.Psi .zero π X)).seq = s ∧ s = .shift t) ∨
-  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧
+  (∃ p s, maxL (frB π X) = some p ∧ idxOK π p = true ∧ DeadInfo π X p ∧
       mkApp π (.mahlo p π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero .zero = some s ∧
       (info (.Psi .zero π X)).seq = s ∧
       ¬ (dom (lastT (info X).sums) = .omega ∧
