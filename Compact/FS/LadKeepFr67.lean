@@ -161,6 +161,48 @@ def DeadMahloForm (m : Nat) (π X : Tm) : Prop :=
     (info (.Psi .zero π X)).seq = .app π (.mahlo p κ) (preT (info γ).sums) (lastT (info γ).sums)
       (lastS (info γ).sums) .zero .zero
 
+/-- 目標 Ψ の床で、`ζ` の分割なし・`γ` への挿入が塞がり・Mahlo の生成が素の `app` なら `DeadMahloForm` -/
+theorem deadMahlo_of_branch {m : Nat} {ζ κ γ X p : Tm} {t : List Tm × Tm × SeqD}
+    (hRF : WNF (.Psi .zero (.Psi ζ κ γ) X)) (hs : isSucc X = true) (hv : validR (.Psi ζ κ γ) (pred X) = false)
+    (hzs : ¬ isSucc ζ = true) (hz1 : ζ ≠ .one) (hP : maxL (frB (.Psi ζ κ γ) (.Psi ζ κ γ)) = some p)
+    (he : (info (.Psi .zero (.Psi ζ κ γ) X)).seq = famSeq (info (.Psi ζ κ γ)).fam (.Psi ζ κ γ) (some p))
+    (hge : ¬ ltB p (SeqD.app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums)
+      (lastS (info ζ).sums) .zero .zero).first = true)
+    (hsn : splitGtD p (info ζ).sums = none) (hpL : p ∈ fr κ (lastT (info ζ).sums))
+    (hsg : splitGtD p (info γ).sums = some t) (hlt : ¬ ltB p (lastT (info γ).sums) = true)
+    (hok : idxOK κ p = true) (hLd : dom (lastT (info γ).sums) = .omega)
+    (hm : mkApp (.Psi ζ κ γ) (.mahlo p κ) (preT (info γ).sums) (lastT (info γ).sums) (lastS (info γ).sums)
+      .zero .zero = some (.app (.Psi ζ κ γ) (.mahlo p κ) (preT (info γ).sums) (lastT (info γ).sums)
+        (lastS (info γ).sums) .zero .zero)) :
+    DeadMahloForm m (.Psi ζ κ γ) X := by
+  have hρ := hRF.psi.piF
+  have hPρ := hρ.psi
+  have hζ0 : ζ ≠ .zero := by
+    rcases hRF.psi.tgt with ⟨c, e, -⟩ | ⟨n, a, e⟩ | ⟨ζ', κ', b, e, h⟩
+    · cases e
+    · cases e
+    · cases e; exact h
+  have ht := wnf_base_psi hρ hζ0
+  have hne : (s0Of (.Psi ζ κ γ) κ γ ζ).first ≠ p :=
+    floor_nefirst ht (fun u hu _ => seqI_all u (ht.of_mem_subs hu)) hζ0 hzs p (maxL_frt ht hP).2.1
+  have hge' : ¬ ltB p ((mkApp (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums)
+      (lastS (info ζ).sums) .zero .zero).getD .none).first = true := by
+    rw [mkApp_idx_zero]; exact hge
+  have hlast : lastS (info γ).sums = (info (lastT (info γ).sums)).seq := lastS_coh (coh_sums γ)
+  have hd1 : (lastS (info γ).sums).dom ≠ .one := by rw [hlast]; show dom _ ≠ _; rw [hLd]; intro e; cases e
+  have hfam := famSeq_psi_dead hz1 hzs hge' hne hsn hsg hlt hok hd1 hm
+  have hγ0 : γ ≠ .zero := by
+    rintro rfl
+    simp [info, splitGtD] at hsg
+  have hζF := hPρ.xiF
+  have hκF := hPρ.piF
+  have hζL : lastT (info ζ).sums ∈ summands ζ := by rw [summands_pre_last hζ0]; simp
+  have hLF : WNF (lastT (info ζ).sums) := hζF.of_mem_subs (mem_subs_of_mem_summands hζL)
+  have hpF : WNF p := hLF.of_mem_subs (fr_spec hpL).1
+  have hall := summands_all_eq_of_none hζF hζ0 hpF hsn (le_last_of_fr hκF hLF hpF hpL)
+  refine ⟨ζ, κ, γ, p, rfl, floor_eq_succ_psi hRF hs hv, hγ0, hLd, fr_iff_of_all_eq hζF hζ0 hall, ?_⟩
+  rw [he, hfam]
+
 /-- 葉：`SuccResid5Or` から Mahlo の生成の形を除いたもの -/
 def SuccResid6Or : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
