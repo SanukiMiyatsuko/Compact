@@ -19,19 +19,19 @@ def SuccExcl (π X : Tm) : Prop :=
 
 def SuccResid5Or : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
-    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccExcl π X →
+    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccResid2 m π X → SuccExcl π X →
     SuccResid5 m π X →
     KeptOr m π X
 
 def SuccResid4Or : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
-    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccExcl π X →
+    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccResid2 m π X → SuccExcl π X →
     SuccResid4 m π X →
     KeptOr m π X
 
 def SuccResid3Or : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
-    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccExcl π X →
+    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccResid2 m π X → SuccExcl π X →
     SuccResid3 m π X →
     KeptOr m π X
 
@@ -48,7 +48,7 @@ def SuccResidOr : Prop :=
     KeptOr m π X
 
 theorem succResid4Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid5Or) : SuccResid4Or := by
-  intro m π X hm hRF hd hs hRK hR0 hE hr
+  intro m π X hm hRF hd hs hRK hR0 h2 hE hr
   rcases hr with ⟨p, hP, -, hdr, hnc⟩ | hr | hr
   · have hπF := hRF.psi.piF
     have hKF : WNF (.K m) := WNF.K' hm
@@ -57,17 +57,17 @@ theorem succResid4Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid5Or) : SuccRes
     have hKπ : Lt (.K m) π :=
       lt_of_le_of_ltY hKF hRF hπF (le_of_not_ltY hRF hKF hRK) (lt_psi_targetY hRF)
     exact absurd (diagResB_carries hm hBK hπF hKπ hpF (fr_spec hpm).2 hdr) hnc
-  · exact h m π X hm hRF hd hs hRK hR0 hE (Or.inl hr)
-  · exact h m π X hm hRF hd hs hRK hR0 hE (Or.inr hr)
+  · exact h m π X hm hRF hd hs hRK hR0 h2 hE (Or.inl hr)
+  · exact h m π X hm hRF hd hs hRK hR0 h2 hE (Or.inr hr)
 
 theorem succResid3Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid4Or) : SuccResid3Or := by
-  intro m π X hm hRF hd hs hRK hR0 hE hr
+  intro m π X hm hRF hd hs hRK hR0 h2 hE hr
   rcases hr with ⟨j, q, p, -, hP, he, hdr, hnc⟩ | ⟨j, q, p, -, hP, he, hc, hsub⟩ |
     ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, he, hnc⟩
-  · exact h m π X hm hRF hd hs hRK hR0 hE (Or.inl ⟨p, hP, he, hdr, hnc⟩)
-  · exact h m π X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inl ⟨p, hP, he, hc, hsub⟩))
+  · exact h m π X hm hRF hd hs hRK hR0 h2 hE (Or.inl ⟨p, hP, he, hdr, hnc⟩)
+  · exact h m π X hm hRF hd hs hRK hR0 h2 hE (Or.inr (Or.inl ⟨p, hP, he, hc, hsub⟩))
   · by_cases hc : Carries m p (info (.Psi .zero (.Psi ζ κ γ) X)).seq
-    · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inl ⟨p, hP, he, hc, fun hsub => hnc ⟨hc, hsub⟩⟩))
+    · exact h m _ X hm hRF hd hs hRK hR0 h2 hE (Or.inr (Or.inl ⟨p, hP, he, hc, fun hsub => hnc ⟨hc, hsub⟩⟩))
     have hρ := hRF.psi.piF
     have hKF : WNF (.K m) := WNF.K' hm
     have hpm := (maxL_frt hRF hP).2.1
@@ -87,14 +87,15 @@ theorem succResid3Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid4Or) : SuccRes
       · exact absurd hc' hc
       rcases diagResB_of hm hBK hρ hpF (fr_spec hpm).2 hKπ hdr with hc' | hdr
       · exact absurd hc' hc
-      · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inl ⟨p, hP, he, hdr, hc⟩)
-    · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hP, by rw [he, hins], hnc⟩))
+      · exact h m _ X hm hRF hd hs hRK hR0 h2 hE (Or.inl ⟨p, hP, he, hdr, hc⟩)
+    · exact h m _ X hm hRF hd hs hRK hR0 h2 hE (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hP, by rw [he, hins], hnc⟩))
 
 theorem succResid2Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid3Or) : SuccResid2Or := by
   intro m π X hm hRF hd hs hRK hR0 hE hr
+  have h2 := hr
   rcases hr with ⟨j, q, p, rfl, hq1, hqs, hP, hl, he, hnc⟩ | hr
   · by_cases hc : Carries m p (info (.Psi .zero (.Xi j q) X)).seq
-    · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inl ⟨j, q, p, rfl, hP, he, hc, fun hsub => hnc ⟨hc, hsub⟩⟩))
+    · exact h m _ X hm hRF hd hs hRK hR0 h2 hE (Or.inr (Or.inl ⟨j, q, p, rfl, hP, he, hc, fun hsub => hnc ⟨hc, hsub⟩⟩))
     · have hρ := hRF.psi.piF
       have hKF : WNF (.K m) := WNF.K' hm
       have hpm := (maxL_frt hRF hP).2.1
@@ -109,8 +110,8 @@ theorem succResid2Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid3Or) : SuccRes
       · exact absurd hc' hc
       rcases diagResB_of hm hBK hρ hpF (fr_spec hpm).2 hKπ hdr with hc' | hdr
       · exact absurd hc' hc
-      · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inl ⟨j, q, p, rfl, hP, he, hdr, hc⟩)
-  · exact h m π X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inr hr))
+      · exact h m _ X hm hRF hd hs hRK hR0 h2 hE (Or.inl ⟨j, q, p, rfl, hP, he, hdr, hc⟩)
+  · exact h m π X hm hRF hd hs hRK hR0 h2 hE (Or.inr (Or.inr hr))
 
 theorem succResidOr_of (h : SuccResid2Or) : SuccResidOr := by
   intro m π X hm hRF hd hs hRK hR0 hE hr
