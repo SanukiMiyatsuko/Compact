@@ -40,7 +40,7 @@ def SuccResid7 (m : Nat) (π X : Tm) : Prop :=
 def SuccResid7Or : Prop :=
   ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
     ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccExcl π X →
-    SuccResid7 m π X → KeptOr m π X
+    validR π (pred X) = false → SuccResid7 m π X → KeptOr m π X
 
 theorem succResid6Or_of (h : SuccResid7Or) : SuccResid6Or := by
   intro m π X hm hRF hd hs hRK hR0 h2 hE hI hr hnd
@@ -52,7 +52,7 @@ theorem succResid6Or_of (h : SuccResid7Or) : SuccResid6Or := by
   · rcases h2 with ⟨j, q, p', rfl, hq1, hqs, hP', hl, -, -⟩ | ⟨ζ, κ, γ, p', rfl, hz1, hzs, hP', hl, -, -⟩
     · rw [hP] at hP'; cases hP'
       rcases hI.2.1 hs hv j q rfl hq1 hqs with ⟨hbig, -⟩ | ⟨p'', hp'', -, -, -, hfe⟩
-      · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inl ⟨j, q, p, rfl, hq1, hqs, hP, hl, hbig, he, hcar, hnc⟩)
+      · exact h m _ X hm hRF hd hs hRK hR0 hE hv (Or.inl ⟨j, q, p, rfl, hq1, hqs, hP, hl, hbig, he, hcar, hnc⟩)
       · rw [hP] at hp''; cases hp''
         exact (sx1_false hRF.psi.piF hqs hP hfe).elim
     · rw [hP] at hP'; cases hP'
@@ -62,16 +62,16 @@ theorem succResid6Or_of (h : SuccResid7Or) : SuccResid6Or := by
         · cases e
         · cases e; exact h'
       rcases hI.2.2 hs hv ζ κ γ rfl hz1 hzs with ⟨hbig, -⟩ | ⟨p'', hp'', -, -, hpL, hfe | hsn⟩
-      · exact h m _ X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, hbig, he, hcar, hnc⟩))
+      · exact h m _ X hm hRF hd hs hRK hR0 hE hv (Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, hbig, he, hcar, hnc⟩))
       · rw [hP] at hp''; cases hp''
         exact (sp1_false hRF.psi.piF hζ0 hzs hP hfe).elim
       · rw [hP] at hp''; cases hp''
-        refine h m _ X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, hsn, hpL,
+        refine h m _ X hm hRF hd hs hRK hR0 hE hv (Or.inr (Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, hsn, hpL,
           ?_, he, hcar, hnc⟩)))
         intro t hsg hlt hok hLd hm'
         exact hnd (deadMahlo_of_branch hRF hs hv hzs hz1 hP he hl hsn hpL hsg hlt hok hLd hm')
   · rcases hins with ⟨ζ, κ, γ, p, e, hP, he, hnc⟩
-    exact h m π X hm hRF hd hs hRK hR0 hE (Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, e, hP, he, hnc⟩)))
+    exact h m π X hm hRF hd hs hRK hR0 hE hv (Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, e, hP, he, hnc⟩)))
 
 theorem ladderLB_of_leaves187 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
