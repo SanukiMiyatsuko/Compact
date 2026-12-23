@@ -107,4 +107,85 @@ theorem ladderLB_of_leaves179 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves178 hI hD hS hSA hSD hSI hFL hLS (limResid5Kept_of (bigKeepK_of_21 hBK) hLR) hB hBK hFM
 
+/-- 目標 `Ξ_j(q)`（`q` 極限）の族の列に種 `p` を入れたものは種を運ぶか、対角化 -/
+theorem xi_fam_carries_or (m : Nat) {j : Nat} {q p : Tm} (hρ : WNF (.Xi j q)) (hq1 : q ≠ .one) (hqs : ¬ isSucc q = true)
+    (hl : ¬ ltB p (SeqD.app (.Xi j q) (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
+      .zero .one).first = true)
+    (hne : ¬ (SeqD.app (.Xi j q) (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
+      .zero .one).first = p) :
+    Carries m p (famSeq (info (.Xi j q)).fam (.Xi j q) (some p)) ∨
+      DiagSeed (.Xi j q) p (famSeq (info (.Xi j q)).fam (.Xi j q) (some p)) := by
+  have hqF : WNF q := hρ.xi.2.1
+  rw [info_fam_xi]
+  have e1 : ∀ P, famSeq (.xi j q (info q).sums) (.Xi j q) P = mahloVK j q (info q).sums (.Xi j q) P :=
+    fun P => by unfold famSeq; rfl
+  rw [e1]
+  unfold mahloVK
+  rw [if_neg hq1, if_neg hqs]
+  dsimp only
+  rw [if_neg hl, if_neg hne]
+  cases hsp : splitGtD p (info q).sums with
+  | none => exact Or.inl carries_tower
+  | some t =>
+    obtain ⟨pre, R, r⟩ := t
+    dsimp only
+    obtain ⟨hr, ⟨rest, hsum⟩, -⟩ := splitGtD_sums hqF ⟨[], by simp⟩ hsp
+    have hRm : R ∈ summands q := by rw [hsum]; simp
+    have hRF := (summands_WNF _ hqF R hRm).1
+    cases hmk : mkApp (.Xi j q) (.xi j) pre R r p .zero with
+    | none => exact Or.inl carries_tower
+    | some s =>
+      dsimp only
+      refine mkApp_carries_or hmk ⟨hr, hRF⟩ (fun _ => Or.inr ?_) (fun τ h => by cases h)
+      have h1 := size_le_of_mem_subs (mem_subs_of_mem_summands hRm)
+      simp only [Tm.size]
+      omega
+
+/-- `SuccResid2` の Ξ の形を、対角化（`DiagResB`）と前線が種に入らない場合に分けたもの -/
+def SuccResid3 (m : Nat) (π X : Tm) : Prop :=
+  (∃ j q p, π = .Xi j q ∧ maxL (frB π π) = some p ∧
+      (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+      DiagResB π p (info (.Psi .zero π X)).seq ∧ ¬ Carries m p (info (.Psi .zero π X)).seq) ∨
+  (∃ j q p, π = .Xi j q ∧ maxL (frB π π) = some p ∧
+      (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+      Carries m p (info (.Psi .zero π X)).seq ∧ ¬ ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p) ∨
+  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ ζ ≠ .one ∧ ¬ isSucc ζ = true ∧ maxL (frB π π) = some p ∧
+      ¬ ltB p (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = true ∧
+      (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
+      ¬ (Carries m p (info (.Psi .zero π X)).seq ∧ ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p))
+
+/-- 葉：後者の引数で `SuccResid3` の形では前線が保たれる -/
+def SuccResid3Kept : Prop :=
+  ∀ (m : Nat) (π X : Tm), 1 ≤ m → WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → isSucc X = true →
+    ¬ Lt (.Psi .zero π X) (.K m) → ¬ Lt ((info (.Psi .zero π X)).seq.nat 0) (.K m) → SuccResid3 m π X →
+    KeptFr m (.Psi .zero π X)
+
+theorem succResid2Kept_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid3Kept) : SuccResid2Kept := by
+  intro m π X hm hRF hd hs hRK hR0 hr
+  rcases hr with ⟨j, q, p, rfl, hq1, hqs, hP, hl, he, hnc⟩ | hr
+  · by_cases hc : Carries m p (info (.Psi .zero (.Xi j q) X)).seq
+    · exact h m _ X hm hRF hd hs hRK hR0 (Or.inr (Or.inl ⟨j, q, p, rfl, hP, he, hc, fun hsub => hnc ⟨hc, hsub⟩⟩))
+    · have hρ := hRF.psi.piF
+      have hKF : WNF (.K m) := WNF.K' hm
+      have hpm := (maxL_frt hRF hP).2.1
+      have hpF : WNF p := hρ.of_mem_subs (fr_spec hpm).1
+      have hKπ : Lt (.K m) (.Xi j q) :=
+        lt_of_le_of_ltY hKF hRF hρ (le_of_not_ltY hRF hKF hRK) (lt_psi_targetY hRF)
+      have hne := fun e => sx1_false hρ hqs hP e
+      rcases xi_fam_carries_or m hρ hq1 hqs hl hne with hc' | hdg
+      · rw [← he] at hc'; exact absurd hc' hc
+      rw [← he] at hdg
+      rcases diag_carries_or (m := m) hdg with hc' | hdr
+      · exact absurd hc' hc
+      rcases diagResB_of hm hBK hρ hpF (fr_spec hpm).2 hKπ hdr with hc' | hdr
+      · exact absurd hc' hc
+      · exact h m _ X hm hRF hd hs hRK hR0 (Or.inl ⟨j, q, p, rfl, hP, he, hdr, hc⟩)
+  · exact h m π X hm hRF hd hs hRK hR0 (Or.inr (Or.inr hr))
+
+theorem ladderLB_of_leaves180 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hLS : SuccResid3Kept) (hLR : LimResid6Kept) (hB : BigKeepRest23)
+    (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves179 hI hD hS hSA hSD hSI hFL (succResid2Kept_of (bigKeepK_of_21 hBK) hLS) hLR hB hBK hFM
+
 end RTKA.Fund
