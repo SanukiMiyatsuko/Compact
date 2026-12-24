@@ -266,11 +266,66 @@ theorem ladderLB_of_leaves221 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves220 hI hD hS hSA hSD hSI hFL (bigKeepRest23_of_24 (bigKeepK_of_21 hBK) hB) hBK hFM
 
+
+/-- 葉：`BigKeepKRest22` の極限の族の閉包を、鎖の末端の素の近似（種が最初の項より小さい）に絞ったもの -/
+def BigKeepKRest23 : Prop :=
+  ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepKAt L') →
+    (∀ c, WNF c → Lt c (lastT (info X).sums) → (info (.Psi .zero π X)).seq ≠
+      .app π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero c) →
+    (∀ j q, π = .Xi j q → X = succT q → (info (.Psi .zero π X)).seq ≠
+      .app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → X = succT γ → (info (.Psi .zero π X)).seq ≠
+      .app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero) →
+    (∀ p Y, (Y = X ∨ (isSucc X = true ∧ Y = pred X)) → (info (.Psi .zero π X)).seq ≠
+      .app π (.mahlo p π) (preT (info Y).sums) (lastT (info Y).sums) (lastS (info Y).sums) .zero .zero) →
+    ¬ SeededForm π X (info (.Psi .zero π X)).seq →
+    (isSucc X = true → ∀ ceil pre R P c, WNF R → R.size < (Tm.Psi .zero π X).size →
+      (info (.Psi .zero π X)).seq ≠ .app ceil (.idx π (pred X)) pre R (info R).seq P c) →
+    ¬ GenForm2 π X (info (.Psi .zero π X)).seq →
+    (¬ isSucc X = true → X ≠ .zero → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
+      ∃ p s ρ a, maxL (frB π X) = some p ∧ FamInfo π X p ∧ p = .Psi s ρ a ∧ ρ ≠ π ∧ Chain ρ π ∧
+        FamLimLeaf π p (info (.Psi .zero π X)).seq) →
+    (isSucc X = true → validR π (pred X) = true → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
+      (∃ ceil pre R r P c, (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R r P c) ∨
+        False) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → isSucc X = true → validR π (pred X) = false → WNF (.Psi .zero π X) →
+      (∃ σ, dom (.Psi .zero π X) = .big σ) →
+        ¬ isSucc ζ = true ∧ ζ ≠ .zero ∧ ∃ p, maxL (frB π π) = some p ∧ (∀ s, s ∈ summands ζ → s = p) ∧
+          (∃ t, splitGtD p (info γ).sums = some t) ∧ isSucc γ = true ∧
+          (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some p)) →
+    BigKeepKAt (.Psi .zero π X)
+
+theorem bigKeepKRest22_of_23 (h : BigKeepKRest23) : BigKeepKRest22 := by
+  intro π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+  refine h π X hIH h1 h2 h3 h4 h5 h6 h7 ?_ h9 h10
+  intro hs hX0 hRF ⟨σ, hd⟩
+  obtain ⟨p, s, ρ, a, hp, hdi, hpe, hρπ, hc, hseq⟩ := h8 hs hX0 hRF ⟨σ, hd⟩
+  have hXF := hRF.psi.aF
+  have hpX : p ∈ fr π X := by have := maxL_mem hp; rwa [frB_eq_fr] at this
+  have hpF : WNF p := hXF.of_mem_subs (fr_spec hpX).1
+  have hpsX : p.size ≤ X.size := size_le_of_mem_subs (fr_spec hpX).1
+  subst hpe
+  have C : FamCtx π X s ρ a σ :=
+    { ht := hRF, hp := hpF, hlev := hc.lev_eq,
+      hκs := by simp only [Tm.size] at hpsX ⊢; omega,
+      hcov := fun m f hm hLK hf => famInfo_fr_sub hm hRF hX0 hs hLK hp hdi f hf,
+      hd := hd }
+  rcases famChain C _ π (Nat.le_refl _) hc hseq with g | l
+  · exact absurd g.to2 h7
+  · exact ⟨_, s, ρ, a, hp, hdi, rfl, hρπ, hc, l⟩
+
 /-- `LadderLB` への帰着（葉 222） -/
 theorem ladderLB_of_leaves222 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
     (hFL : FloorXiLimRest14) (hB : BigKeepRest24)
     (hBK : BigKeepKRest22) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves221 hI hD hS hSA hSD hSI hFL hB (bigKeepKRest21_of_22 hBK) hFM
+
+/-- `LadderLB` への帰着（葉 223） -/
+theorem ladderLB_of_leaves223 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hB : BigKeepRest24)
+    (hBK : BigKeepKRest23) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves222 hI hD hS hSA hSD hSI hFL hB (bigKeepKRest22_of_23 hBK) hFM
 
 end RTKA.Fund
