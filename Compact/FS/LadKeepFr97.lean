@@ -64,7 +64,7 @@ def SuccResid7u (m : Nat) (π X : Tm) : Prop :=
       ¬ (¬ (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = p ∧
         ∃ t, splitGtD p (info ζ).sums = some t)) ∨
   -- 目標 Ψ の insertAtM
-  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ maxL (frB π π) = some p ∧
+  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ InsProv π ζ κ γ p ∧ maxL (frB π π) = some p ∧
       (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums ∧
       ¬ (ζ ≠ .one ∧ ¬ isSucc ζ = true ∧
         ¬ ltB p (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = true ∧

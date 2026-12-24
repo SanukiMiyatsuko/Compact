@@ -9,6 +9,12 @@ import Compact.FS.LadKeepFr59
 namespace RTKA.Fund
 open RTKA.W Tm
 
+/-- 目標 Ψ の insertAtM の出どころ：`ζ` 極限・種が素の近似の 0 番目以上・`ζ` の分割なし -/
+def InsProv (π ζ κ γ p : Tm) : Prop :=
+  ζ ≠ .one ∧ ¬ isSucc ζ = true ∧
+    ¬ ltB p (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = true ∧
+    splitGtD p (info ζ).sums = none
+
 /-- 目標 `Ψ^ζ_κ(γ)`（`ζ` 極限）の族の列は種を運ぶか、対角化か、`insertAtM` -/
 theorem psi_fam_carries_or (m : Nat) {ζ κ γ p : Tm} (hρ : WNF (.Psi ζ κ γ)) (hz1 : ζ ≠ .one) (hzs : ¬ isSucc ζ = true)
     (hl : ¬ ltB p (SeqD.app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums)
@@ -17,8 +23,8 @@ theorem psi_fam_carries_or (m : Nat) {ζ κ γ p : Tm} (hρ : WNF (.Psi ζ κ γ
       .zero .zero).first = p) :
     Carries m p (famSeq (info (.Psi ζ κ γ)).fam (.Psi ζ κ γ) (some p)) ∨
       DiagSeed (.Psi ζ κ γ) p (famSeq (info (.Psi ζ κ γ)).fam (.Psi ζ κ γ) (some p)) ∨
-      famSeq (info (.Psi ζ κ γ)).fam (.Psi ζ κ γ) (some p) =
-        insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums := by
+      (splitGtD p (info ζ).sums = none ∧ famSeq (info (.Psi ζ κ γ)).fam (.Psi ζ κ γ) (some p) =
+        insertAtM κ (info κ).fam (.Psi ζ κ γ) p γ (info γ).sums) := by
   have hζF : WNF ζ := hρ.psi.xiF
   rw [info_fam_psi]
   have e1 : ∀ P, famSeq (.psi ζ (info ζ).sums κ (info κ).fam γ (info γ).sums) (.Psi ζ κ γ) P =
@@ -31,7 +37,7 @@ theorem psi_fam_carries_or (m : Nat) {ζ κ γ p : Tm} (hρ : WNF (.Psi ζ κ γ
   simp only [Option.getD_some]
   rw [if_neg hl, if_neg hne]
   cases hsp : splitGtD p (info ζ).sums with
-  | none => exact Or.inr (Or.inr rfl)
+  | none => exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   | some t =>
     obtain ⟨pre, R, r⟩ := t
     dsimp only
@@ -39,7 +45,11 @@ theorem psi_fam_carries_or (m : Nat) {ζ κ γ p : Tm} (hρ : WNF (.Psi ζ κ γ
     have hRm : R ∈ summands ζ := by rw [hsum]; simp
     have hRF := (summands_WNF _ hζF R hRm).1
     cases hmk : mkApp (.Psi ζ κ γ) (.idx κ γ) pre R r p .zero with
-    | none => exact Or.inr (Or.inr rfl)
+    | none =>
+      exfalso
+      obtain ⟨-, -, hpR⟩ := splitGtD_sums hζF ⟨[], by simp⟩ hsp
+      rw [mkApp_notgt_some rfl (ltB_iff.mpr hpR)] at hmk
+      cases hmk
     | some s =>
       dsimp only
       have hsz : R.size < (Tm.Psi ζ κ γ).size := by
@@ -57,7 +67,7 @@ def SuccResid4 (m : Nat) (π X : Tm) : Prop :=
       DiagResB π p (info (.Psi .zero π X)).seq ∧ ¬ Carries m p (info (.Psi .zero π X)).seq) ∨
   (∃ p, maxL (frB π π) = some p ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p) ∨
-  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ maxL (frB π π) = some p ∧
+  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ InsProv π ζ κ γ p ∧ maxL (frB π π) = some p ∧
       (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums ∧
       ¬ (Carries m p (info (.Psi .zero π X)).seq ∧ ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p))
 
@@ -95,7 +105,7 @@ theorem succResid3Kept_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid4Kept) : Suc
       rcases diagResB_of hm hBK hρ hpF (fr_spec hpm).2 hKπ hdr with hc' | hdr
       · exact absurd hc' hc
       · exact h m _ X hm hRF hd hs hRK hR0 (Or.inl ⟨p, hP, he, hdr, hc⟩)
-    · exact h m _ X hm hRF hd hs hRK hR0 (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hP, by rw [he, hins], hnc⟩))
+    · exact h m _ X hm hRF hd hs hRK hR0 (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, ⟨hz1, hzs, hl, hins.1⟩, hP, by rw [he, hins.2], hnc⟩))
 
 theorem ladderLB_of_leaves181 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)

@@ -107,7 +107,7 @@ theorem succResid3Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid4Or) : SuccRes
       rcases diagResB_of hm hBK hρ hpF (fr_spec hpm).2 hKπ hdr with hc' | hdr
       · exact absurd hc' hc
       · exact h m _ X hm hRF hd hs hRK hR0 h2 hE hI (Or.inl ⟨p, hP, he, hdr, hc⟩)
-    · exact h m _ X hm hRF hd hs hRK hR0 h2 hE hI (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hP, by rw [he, hins], hnc⟩))
+    · exact h m _ X hm hRF hd hs hRK hR0 h2 hE hI (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, ⟨hz1, hzs, hl, hins.1⟩, hP, by rw [he, hins.2], hnc⟩))
 
 theorem succResid2Or_of (hBK : ∀ L, BigKeepKAt L) (h : SuccResid3Or) : SuccResid2Or := by
   intro m π X hm hRF hd hs hRK hR0 hE hI hr

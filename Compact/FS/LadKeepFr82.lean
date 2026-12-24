@@ -50,7 +50,7 @@ def SuccResid7g (m : Nat) (π X : Tm) : Prop :=
       (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p) ∧
       Carries m p (info (.Psi .zero π X)).seq ∧ ¬ ∀ f, f ∈ fr (.K m) (.Psi .zero π X) → f ∈ fr (.K m) p) ∨
   -- 目標 Ψ の insertAtM
-  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ maxL (frB π π) = some p ∧
+  (∃ ζ κ γ p, π = .Psi ζ κ γ ∧ InsProv π ζ κ γ p ∧ maxL (frB π π) = some p ∧
       (info (.Psi .zero π X)).seq = insertAtM κ (info κ).fam π p γ (info γ).sums ∧
       ¬ (ζ ≠ .one ∧ ¬ isSucc ζ = true ∧
         ¬ ltB p (SeqD.app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero).first = true ∧
@@ -66,7 +66,7 @@ def SuccResid18Or : Prop :=
 
 theorem succResid17Or_of (h : SuccResid18Or) : SuccResid17Or := by
   intro m π X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik hr
-  rcases hr with h1 | h2 | h3 | ⟨ζ, κ, γ, p, rfl, hP, hins, hnc⟩
+  rcases hr with h1 | h2 | h3 | ⟨ζ, κ, γ, p, rfl, hIP, hP, hins, hnc⟩
   · exact h m _ X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik (Or.inl h1)
   · exact h m _ X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik (Or.inr (Or.inl h2))
   · exact h m _ X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik (Or.inr (Or.inr (Or.inl h3)))
@@ -123,7 +123,7 @@ theorem succResid17Or_of (h : SuccResid18Or) : SuccResid17Or := by
       refine Or.inr (Or.inr (Or.inl ⟨ζ, κ, γ, p, rfl, hz1, hzs, hP, hl, hsn, hpL, hT, ?_, he, hcar, hnsub⟩))
       intro t hsg hlt hok hLd hmk
       exact hM ⟨t, hsg, hlt, hok, hLd, hmk⟩
-  · exact h m _ X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik (Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hP, hins, hF, hnc⟩)))
+  · exact h m _ X hm hRF hd hs hRK hR0 hE hv hdo hin hib hik (Or.inr (Or.inr (Or.inr ⟨ζ, κ, γ, p, rfl, hIP, hP, hins, hF, hnc⟩)))
 
 theorem ladderLB_of_leaves198 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
