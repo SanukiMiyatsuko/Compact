@@ -186,6 +186,125 @@ theorem gap_idx {τ A z z' : Tm} (S : Tm → Prop) (hSF : ∀ v, S v → WNF v)
         rw [c4.2] at this
         cases this
 
+/-- 背骨の内側の梯子（`inner_plain` の一般化：塔は `R` のもの、背骨 `R''` は `t` の部分項なら何でもよい） -/
+theorem inner_spine_gen {π X : Tm} {pre : List Tm} {R : Tm} (ht : WNF (.Psi .zero π X))
+    (hd : dom (.Psi .zero π X) = .omega) (hsum : summands X = pre ++ [R]) (hdR : dom R = .big π)
+    (hRπ : R ≠ π) (j : Nat)
+    (he : (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre R (shiftN j (info R).seq) .zero .zero)
+    {R'' : Tm} (hsp : PSpine π R'') (hR''s : R'' ∈ subs (.Psi .zero π X)) (hR''F : WNF R'')
+    (hfr'' : ∀ f, f ∈ fr π R'' → Lt f (gamT .zero π pre (info R).seq .zero .zero 1)) :
+    ∀ k, LBI ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) →
+      LBI ((info R'').seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info R'').seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) := by
+  obtain ⟨hnat, hγF, hγπ, hT, habs⟩ := tower_in_facts ht hsum hdR hRπ j he
+  have hπF := ht.psi.piF
+  have hπt := ht.psi.tgt
+  have hXF := ht.psi.aF
+  have hRm : R ∈ summands X := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
+  have hRF : WNF R := hXF.of_mem_subs (mem_subs_of_mem_summands hRm)
+  have hRs : R ∈ subs (.Psi .zero π X) := subs_psi_a (mem_subs_of_mem_summands hRm)
+  -- 外側の隙間と単調性
+  have hI := seqI_all _ ht
+  unfold SeqI at hI
+  rw [show (info (Tm.Psi .zero π X)).seq.dom = .omega from hd] at hI
+  have hgap := hI.2
+  have hgood := hI.1.good
+  have hγ0 : gamT .zero π pre (info R).seq .zero .zero 0 = .zero := rfl
+  have hγ1 : gamT .zero π pre (info R).seq .zero .zero 1 ≠ .zero := by rw [hT 0]; intro e; cases e
+  have hmono : ∀ k, Lt (gamT .zero π pre (info R).seq .zero .zero k)
+      (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := by
+    intro k
+    cases k with
+    | zero => rw [hγ0]; exact zero_lt hγ1
+    | succ k =>
+      have h := (hgood k).2.2
+      rw [hnat k, hnat (k + 1)] at h
+      exact h
+  have hle1 : ∀ k, Le (gamT .zero π pre (info R).seq .zero .zero 1)
+      (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := by
+    intro k
+    induction k with
+    | zero => exact Or.inl rfl
+    | succ k ih => exact le_transY (hγF 1) (hγF (k + 1)) (hγF (k + 2)) ih (Or.inr (hmono (k + 1)))
+  have hlt_t : ∀ k, Lt (gamT .zero π pre (info R).seq .zero .zero (k + 1)) (.Psi .zero π X) := by
+    intro k
+    rw [← hnat k]
+    exact (hgood k).2.1
+  -- `R` の `π` についての前線は `γ_1` 未満
+  have hfrR : ∀ f, f ∈ fr π R → Lt f (gamT .zero π pre (info R).seq .zero .zero 1) := by
+    intro f hf
+    have hfX : f ∈ fr π X := (mem_fr_iff hXF).mpr ⟨R, hRm, hf⟩
+    have hft : Lt f (.Psi .zero π X) := FWOrder.k2 ht f hfX
+    have h := hgap 0 f (subs_psi_a (fr_spec hfX).1) hft.ne hft
+    rw [hnat 0] at h
+    exact h
+  have hcl : ∀ k, Cl π (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := fun k => by
+    have h := hγF (k + 1)
+    rw [hT k] at h ⊢
+    exact Cl.of_psi h
+  have hsh : ∀ k, ∃ s p a, gamT .zero π pre (info R).seq .zero .zero (k + 1) = .Psi s p a :=
+    fun k => ⟨_, _, _, hT k⟩
+  have hpr : ∀ k, isPrincipal ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) = true :=
+    fun k => by rw [habs k, hT k]; rfl
+  intro k hL
+  cases k with
+  | zero =>
+    -- `ξ = 0`：正則項の性質は `BigGap` から
+    obtain ⟨B, hbe, -, -⟩ := base_psi_form hπF hπt
+    have hb0 : isPrincipal ((info π).seq.big .zero) = true := by
+      rw [info_tgt_reg hπt]
+      show isPrincipal (oadd (base π) .zero) = true
+      rw [oadd_zero, hbe]
+      rfl
+    refine spine_lbi (fun _ => True) (fun _ _ _ _ => trivial) hπF hπt WNF.zero (hγF 1) (hmono 0) (hγπ 1)
+      (habs 0) (hcl 0) (hsh 0) hb0 (hpr 0) hL ?_ R'' hsp trivial hR''F hfr''
+    intro τ Y hsp' _ hRF' _
+    have hdom' := hsp'.domBig hπt
+    obtain ⟨-, -, -, hyF, -, hRG'⟩ := psi_level_lo hπt hRF' hdom' WNF.zero (zero_lt hπt.ne_zero)
+    obtain ⟨-, -, -, hy'F, hy'R, -⟩ := psi_level_lo hπt hRF' hdom' (hγF 1) (hγπ 1)
+    refine regLB_of_tgt hyF hy'F (fun ρ => ρ ∈ subs (.Psi .zero τ Y) ∨ ρ ∈ subs .zero) (tgtInv_big _ _)
+      fun ρ hρ hρF hreg h1 h2 => ?_
+    rcases hρ with hρ | hρ
+    · have hρR : Lt ρ (.Psi .zero τ Y) := lt_of_le_of_ltY hρF hy'F hRF' h2 hy'R
+      exact Lt.asymmY hyF hρF h1 (hRG' .zero WNF.zero (zero_lt hπt.ne_zero) ρ hρ hρR.ne hρR)
+    · rw [subs_zero_eq hρ] at hreg
+      exact not_xm_zero hreg
+  | succ k =>
+    -- `ξ = γ_{k+1}`：段の隙間から
+    have hξF := hγF (k + 1)
+    have hηF := hγF (k + 1 + 1)
+    have hξη := hmono (k + 1)
+    have hηπ := hγπ (k + 1 + 1)
+    have hG0 : ∀ v, v ∈ subs (.Psi .zero π X) → Le (gamT .zero π pre (info R).seq .zero .zero (k + 1)) v →
+        Le v (gamT .zero π pre (info R).seq .zero .zero (k + 1 + 1)) → False := by
+      intro v hv h1 h2
+      have hvF := ht.of_mem_subs hv
+      have hvt : Lt v (.Psi .zero π X) := lt_of_le_of_ltY hvF hηF ht h2 (hlt_t (k + 1))
+      have h := hgap 0 v hv hvt.ne hvt
+      rw [hnat 0] at h
+      exact not_lt_of_leY (hγF 1) hvF (le_transY (hγF 1) hξF hvF (hle1 k) h1) h
+    have hξp : isPrincipal (gamT .zero π pre (info R).seq .zero .zero (k + 1)) = true := by
+      rw [hT k]; rfl
+    have hηp : isPrincipal (gamT .zero π pre (info R).seq .zero .zero (k + 1 + 1)) = true := by
+      rw [hT (k + 1)]; rfl
+    have SG := spine_gap (fun v => v ∈ subs (.Psi .zero π X)) (fun v hv => ht.of_mem_subs hv)
+      (fun v u hv hu => subs_trans hv hu) hπF hπt hξF hηF hξη hηπ (habs k) (habs (k + 1)) hξp hηp hG0
+    refine spine_lbi (fun v => v ∈ subs (.Psi .zero π X)) (fun v u hv hu => subs_trans hv hu) hπF hπt hξF hηF
+      hξη hηπ (habs (k + 1)) (hcl (k + 1)) (hsh (k + 1)) (hpr k) (hpr (k + 1)) hL ?_ R'' hsp hR''s hR''F
+      fun f hf => lt_of_lt_of_leY (hR''F.of_mem_subs (fr_spec hf).1) (hγF 1) hηF (hfr'' f hf) (hle1 (k + 1))
+    intro τ Y hsp' hS' hRF' _
+    have hG := (SG _ hsp' hS' hRF').1
+    have hdom' := hsp'.domBig hπt
+    obtain ⟨-, -, -, hyF, -, -⟩ := psi_level_lo hπt hRF' hdom' hξF (hγπ (k + 1))
+    obtain ⟨-, -, -, hy'F, -, -⟩ := psi_level_lo hπt hRF' hdom' hηF hηπ
+    have hγt : TgtOK (· ∈ subs (.Psi .zero π X)) (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := by
+      rw [← hnat k]
+      exact tgtInv_nat _ k
+    exact regLB_of_tgt hyF hy'F (fun ρ => ρ ∈ subs (.Psi .zero π X))
+      ((seqOK_val ((info_OK (.Psi .zero τ Y)).1.mono fun _ h => subs_trans hS' h)).2 _ hγt)
+      fun ρ hρ _ _ h1 h2 => hG ρ hρ (Or.inr h1) h2
+
 /-- 内側の梯子の添字型の段（中の列は目標 `π` そのもの）：`R = Ψ^0_τ(Y)`、`m(τ) = Q ⊕ π`、
     `R[ζ] = Ψ^{Q ⊕ π[ζ]}_τ(Y')` -/
 theorem inner_idx_base {π X : Tm} {pre : List Tm} {R : Tm} (ht : WNF (.Psi .zero π X))
@@ -340,6 +459,201 @@ theorem inner_idx_base {π X : Tm} {pre : List Tm} {R : Tm} (ht : WNF (.Psi .zer
     exact gap_idx (· ∈ subs (.Psi .zero π X)) (fun v hv => ht.of_mem_subs hv) (fun v u hv hu => subs_trans hv hu)
       hyF hy'F hπO hzz' hz'y hzG ρ hρ (Or.inr h1) h2
 
+/-- 内側の梯子の添字型の段（中の列は背骨 `R'`）：`R = Ψ^0_τ(Y)`、`m(τ) = Q ⊕ R'`、
+    `R[ζ] = Ψ^{Q ⊕ R'[ζ]}_τ(Y')` -/
+theorem inner_idx {π X : Tm} {pre : List Tm} {R : Tm} (ht : WNF (.Psi .zero π X))
+    (hd : dom (.Psi .zero π X) = .omega) (hsum : summands X = pre ++ [R]) (hdR : dom R = .big π)
+    (hRπ : R ≠ π) (j : Nat)
+    (he : (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre R (shiftN j (info R).seq) .zero .zero)
+    {τ Y Y' R' : Tm} {Q : List Tm} (hRe : R = .Psi .zero τ Y) (hμ : summands (mi τ) = Q ++ [R'])
+    (hseq : (info R).seq = .app τ (.idx τ Y') Q R' (info R').seq .zero .zero) (hμτ : Lt (mi τ) τ)
+    (hsp' : PSpine π R') :
+    ∀ k, LBI ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) →
+      LBI ((info R).seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info R).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) := by
+  obtain ⟨hnat, hγF, hγπ, hT, habs⟩ := tower_in_facts ht hsum hdR hRπ j he
+  have hπF := ht.psi.piF
+  have hπt := ht.psi.tgt
+  have hXF := ht.psi.aF
+  have hRm : R ∈ summands X := by rw [hsum]; exact List.mem_append_right _ List.mem_cons_self
+  have hRF : WNF R := hXF.of_mem_subs (mem_subs_of_mem_summands hRm)
+  have hRs : R ∈ subs (.Psi .zero π X) := subs_psi_a (mem_subs_of_mem_summands hRm)
+  have hI := seqI_all _ ht
+  unfold SeqI at hI
+  rw [show (info (Tm.Psi .zero π X)).seq.dom = .omega from hd] at hI
+  have hgap := hI.2
+  have hgood := hI.1.good
+  have hγ0 : gamT .zero π pre (info R).seq .zero .zero 0 = .zero := rfl
+  have hγ1 : gamT .zero π pre (info R).seq .zero .zero 1 ≠ .zero := by rw [hT 0]; intro e; cases e
+  have hmono : ∀ k, Lt (gamT .zero π pre (info R).seq .zero .zero k)
+      (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := by
+    intro k
+    cases k with
+    | zero => rw [hγ0]; exact zero_lt hγ1
+    | succ k =>
+      have h := (hgood k).2.2
+      rw [hnat k, hnat (k + 1)] at h
+      exact h
+  have hle1 : ∀ k, Le (gamT .zero π pre (info R).seq .zero .zero 1)
+      (gamT .zero π pre (info R).seq .zero .zero (k + 1)) := by
+    intro k
+    induction k with
+    | zero => exact Or.inl rfl
+    | succ k ih => exact le_transY (hγF 1) (hγF (k + 1)) (hγF (k + 2)) ih (Or.inr (hmono (k + 1)))
+  have hlt_t : ∀ k, Lt (gamT .zero π pre (info R).seq .zero .zero (k + 1)) (.Psi .zero π X) := by
+    intro k
+    rw [← hnat k]
+    exact (hgood k).2.1
+  -- 目標 `π` の列
+  have hπ1 : π ≠ .one := fun e => by
+    subst e
+    rcases hπt with ⟨c, e, -⟩ | ⟨n, q, e⟩ | ⟨ζ, κ, b, e, -⟩ <;> cases e
+  have hrd : dom π = .big π := by
+    show (info π).seq.dom = _
+    rw [info_tgt_reg hπt]
+    rfl
+  obtain ⟨hπU, -⟩ := seqI_dom_big hπF hrd
+  -- 添字型の段
+  have hRF' := hRF
+  rw [hRe] at hRF'
+  have hτF := hRF'.psi.piF
+  have hτt := hRF'.psi.tgt
+  have hR'm : R' ∈ summands (mi τ) := by rw [hμ]; exact List.mem_append_right _ List.mem_cons_self
+  have hrd' : (info R').seq.dom = .big π := hsp'.domBig hπt
+  have hR'1 : R' ≠ .one := fun e => by
+    rw [e] at hrd'
+    simp [info, SeqD.dom] at hrd'
+  have hμ1 : mi τ ≠ .one := fun e => by
+    rw [e] at hR'm
+    exact hR'1 (by simpa [summands] using hR'm)
+  have hμs := mi_mem_subs hτt hμ1
+  have hμF : WNF (mi τ) := hτF.of_mem_subs hμs
+  have hN : NFL (Q ++ [R']) := hμ ▸ nfl_summands hμF
+  have hR'F : WNF R' := hμF.of_mem_subs (mem_subs_of_mem_summands hR'm)
+  obtain ⟨hR'U, -⟩ := seqI_dom_big hR'F hrd'
+  have hR'sR : R' ∈ subs R := by rw [hRe]; exact subs_psi_p (subs_trans hμs (mem_subs_of_mem_summands hR'm))
+  have hR's : R' ∈ subs (.Psi .zero π X) := subs_trans hRs hR'sR
+  have hQN := nfl_append_left hN
+  have hQF := wnf_ofSummands hQN
+  have hπO : ∀ c, τ ≠ .Om c := fun c e => by
+    subst e
+    exact hμ1 rfl
+  have hbig : ∀ ζ, WNF ζ → Lt ζ π → (info R).seq.big ζ =
+      .Psi (oadd (ofSummands Q) ((info R').seq.big ζ)) τ Y' := by
+    intro ζ hζF hζπ
+    have hxF := (hR'U.good.1 ζ hζF hζπ).1
+    rw [hseq]
+    show Tm.Psi (oadd (ofSummands Q) (nsum .zero (nsum .zero ((info R').seq.big ζ)))) τ Y' = _
+    rw [zero_nsum _ hxF, zero_nsum _ hxF]
+  have hμR : Lt (mi τ) R := by rw [hRe]; exact mi_lt_psi0 hRF' hμτ hμ1
+  have hμRs : mi τ ∈ subs R := by rw [hRe]; exact subs_psi_p hμs
+  -- `R'` の `π` についての前線は `γ_1` 未満
+  have hπR : Lt π R := by
+    rw [hRe]; exact (psi_level_lo hπt hRF' (hRe ▸ hdR) WNF.zero (zero_lt hπt.ne_zero)).1
+  have hπτ : Lt π τ := lt_transY hπF hRF hτF hπR (by rw [hRe]; exact lt_psi_targetY hRF')
+  have hnτπ : ¬ Lt τ π := Lt.asymmY hπF hτF hπτ
+  have hnRπ : ¬ Lt R π := Lt.asymmY hπF hRF hπR
+  have hfrμ : ∀ f, f ∈ fr π (mi τ) → f ∈ fr π R := by
+    intro f hf
+    rw [hRe] at hnRπ ⊢
+    have hfτ : f ∈ fr π τ := by
+      rcases hτt with ⟨c, rfl, -⟩ | ⟨n, q, rfl⟩ | ⟨ζ, κ, b, rfl, -⟩
+      · exact absurd rfl (hπO c)
+      · simp only [fr, hnτπ, ↓reduceIte]
+        exact hf
+      · simp only [fr, hnτπ, ↓reduceIte, List.mem_append]
+        exact Or.inl (Or.inl hf)
+    simp only [fr, hnRπ, ↓reduceIte, List.mem_append]
+    exact Or.inl (Or.inr hfτ)
+  have hfr' : ∀ f, f ∈ fr π R' → Lt f (gamT .zero π pre (info R).seq .zero .zero 1) := by
+    intro f hf
+    have hfR : f ∈ fr π R := hfrμ f ((mem_fr_iff hμF).mpr ⟨R', hR'm, hf⟩)
+    have hfX : f ∈ fr π X := (mem_fr_iff hXF).mpr ⟨R, hRm, hfR⟩
+    have hft : Lt f (.Psi .zero π X) := FWOrder.k2 ht f hfX
+    have h := hgap 0 f (subs_psi_a (fr_spec hfX).1) hft.ne hft
+    rw [hnat 0] at h
+    exact h
+  intro k hL
+  have hL' := inner_spine_gen ht hd hsum hdR hRπ j he hsp' hR's hR'F hfr' k hL
+  obtain ⟨γ, hγe⟩ : ∃ γ : Nat → Tm, γ = gamT .zero π pre (info R).seq .zero .zero := ⟨_, rfl⟩
+  rw [← hγe] at hγF hγπ hmono hle1 hlt_t hL hL' hnat hT habs ⊢
+  have hxF := (hR'U.good.1 _ (hγF k) (hγπ k)).1
+  have hx'F := (hR'U.good.1 _ (hγF (k + 1)) (hγπ (k + 1))).1
+  have hx'π := (hR'U.good.1 _ (hγF (k + 1)) (hγπ (k + 1))).2
+  have hxx' := hR'U.good.2 _ _ (hγF k) (hγF (k + 1)) (hmono k) (hγπ (k + 1))
+  obtain ⟨-, -, -, hyF0, -, hRG⟩ := psi_level_lo hπt (hRe ▸ hRF) (hRe ▸ hdR) (hγF k) (hγπ k)
+  obtain ⟨-, -, -, hy'F0, hy'R, -⟩ := psi_level_lo hπt (hRe ▸ hRF) (hRe ▸ hdR) (hγF (k + 1)) (hγπ (k + 1))
+  rw [← hRe] at hyF0 hRG hy'F0 hy'R
+  have hyF := hyF0
+  have hy'F := hy'F0
+  rw [hbig _ (hγF k) (hγπ k)] at hyF
+  rw [hbig _ (hγF (k + 1)) (hγπ (k + 1))] at hy'F
+  have hz'F := wnf_oadd hQF hx'F
+  have hzF := wnf_oadd hQF hxF
+  have hzz' := oadd_lt_oadd hQF hxF hx'F hxx'
+  have hz'μ : Lt (oadd (ofSummands Q) ((info R').seq.big (γ (k + 1)))) (mi τ) := hy'F.psi.mlt
+  have hz'τ := lt_transY hz'F hμF hτF hz'μ hμτ
+  have hμy : Lt (mi τ) ((info R).seq.big (γ k)) := hRG _ (hγF k) (hγπ k) _ hμRs hμR.ne hμR
+  rw [hbig _ (hγF k) (hγπ k)] at hμy
+  have hz'y := lt_transY hz'F hμF hyF hz'μ hμy
+  -- 目標は `R` か `t` の部分項（`k = 0` なら `R` の部分項）
+  have htg : TgtOK (fun ρ => ρ ∈ subs R ∨ (k ≠ 0 ∧ ρ ∈ subs (.Psi .zero π X))) ((info R).seq.big (γ k)) := by
+    rcases k with _ | k
+    · have h0 : γ 0 = .zero := by rw [hγe]; rfl
+      rw [h0]
+      exact ((seqOK_val (info_OK R).1).2 .zero (tgtOK_zero _)).mono fun _ h => Or.inl h
+    · have hγt : TgtOK (· ∈ subs (.Psi .zero π X)) (γ (k + 1)) := by
+        rw [← hnat k]
+        exact tgtInv_nat _ k
+      exact ((seqOK_val ((info_OK R).1.mono fun _ h => subs_trans hRs h)).2 _ hγt).mono
+        fun _ h => Or.inr ⟨Nat.succ_ne_zero k, h⟩
+  rw [hbig _ (hγF k) (hγπ k)] at htg
+  rw [hbig _ (hγF k) (hγπ k), hbig _ (hγF (k + 1)) (hγπ (k + 1))]
+  refine lbi_idx hyF hy'F hπO hzz' hz'τ ?_ (fun d hdF hyd => WFY.inC_of_ltY Y' hz'F hdF
+      (lt_transY hz'F hμF hdF hz'μ (lt_transY hμF hyF hdF hμy hyd)))
+    (lbi_oadd_pre hQN hxF hx'F (Or.inr hxx') (ge_of_last hN hR'F hx'F hx'π) hL')
+  refine regLB_of_tgt hyF hy'F _ htg fun ρ hρ hρF hreg h1 h2 => ?_
+  rcases hρ with hρ | ⟨hk0, hρ⟩
+  · rw [← hbig _ (hγF k) (hγπ k)] at h1
+    rw [← hbig _ (hγF (k + 1)) (hγπ (k + 1))] at h2
+    have hρR : Lt ρ R := lt_of_le_of_ltY hρF hy'F0 hRF h2 hy'R
+    exact Lt.asymmY hyF0 hρF h1 (hRG _ (hγF k) (hγπ k) ρ hρ hρR.ne hρR)
+  · -- `t` の部分項：添字の隙間
+    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+    have hξp : isPrincipal (γ (k' + 1)) = true := by rw [hT k']; rfl
+    have hηp : isPrincipal (γ (k' + 1 + 1)) = true := by rw [hT (k' + 1)]; rfl
+    have hxp : isPrincipal ((info R').seq.big (γ (k' + 1))) = true := hsp'.prin (by rw [habs k']; exact hξp) (hγF (k' + 1))
+    have hx'p : isPrincipal ((info R').seq.big (γ (k' + 1 + 1))) = true :=
+      hsp'.prin (by rw [habs (k' + 1)]; exact hηp) (hγF (k' + 1 + 1))
+    have hxπ := (hR'U.good.1 _ (hγF (k' + 1)) (hγπ (k' + 1))).2
+    have hsA : summands (oadd (ofSummands Q) ((info R').seq.big (γ (k' + 1)))) =
+        Q ++ [(info R').seq.big (γ (k' + 1))] := by
+      rw [summands_oadd_le hQN hxF (ge_of_last hN hR'F hxF hxπ), summands_principal hxp]
+    have hsA' : summands (oadd (ofSummands Q) ((info R').seq.big (γ (k' + 1 + 1)))) =
+        Q ++ [(info R').seq.big (γ (k' + 1 + 1))] := by
+      rw [summands_oadd_le hQN hx'F (ge_of_last hN hR'F hx'F hx'π), summands_principal hx'p]
+    have hG0 : ∀ v, v ∈ subs (.Psi .zero π X) → Le (γ (k' + 1)) v → Le v (γ (k' + 1 + 1)) → False := by
+      intro v hv h1 h2
+      have hvF := ht.of_mem_subs hv
+      have hvt : Lt v (.Psi .zero π X) := lt_of_le_of_ltY hvF (hγF (k' + 1 + 1)) ht h2 (hlt_t (k' + 1))
+      have h := hgap 0 v hv hvt.ne hvt
+      rw [hnat 0] at h
+      exact not_lt_of_leY (hγF 1) hvF (le_transY (hγF 1) (hγF (k' + 1)) hvF (hle1 k') h1) h
+    have SG := spine_gap (fun v => v ∈ subs (.Psi .zero π X)) (fun v hv => ht.of_mem_subs hv)
+      (fun v u hv hu => subs_trans hv hu) hπF hπt (hγF (k' + 1)) (hγF (k' + 1 + 1)) (hmono (k' + 1))
+      (hγπ (k' + 1 + 1)) (habs k') (habs (k' + 1)) hξp hηp hG0
+    have hGR' := (SG R' hsp' hR's hR'F).1
+    have hzG : ∀ u, u ∈ subs (.Psi .zero π X) → Le (oadd (ofSummands Q) ((info R').seq.big (γ (k' + 1)))) u →
+        Le u (oadd (ofSummands Q) ((info R').seq.big (γ (k' + 1 + 1)))) → False := by
+      intro u hu hu1 hu2
+      have huF := ht.of_mem_subs hu
+      obtain ⟨h, hm, hh1, hh2⟩ := sandwich_summand (fun s hs => hQN.1 s hs) hxF hxp hx'F hx'p
+        (Or.inr hxx') huF hsA hsA' hu1 hu2
+      exact hGR' h (subs_trans hu (mem_subs_of_mem_summands hm)) hh1 hh2
+    exact gap_idx (· ∈ subs (.Psi .zero π X)) (fun v hv => ht.of_mem_subs hv) (fun v u hv hu => subs_trans hv hu)
+      hyF hy'F hπO hzz' hz'y hzG ρ hρ (Or.inr h1) h2
+
 /-- 内側の梯子の残り（添字型で中の列が `π` そのものの段を除く） -/
 def InnerLadRest2 : Prop :=
   ∀ π X (pre : List Tm) R j, WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → summands X = pre ++ [R] →
@@ -365,5 +679,31 @@ theorem ladderLB_of_leaves230 (hI : InnerLadRest2) (hD : DiagRestGen14) (hS : Se
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14) (hFL : FloorXiLimRest14)
     (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves229 (innerLadRest_of2 hI) hD hS hSA hSD hSI hFL hFM
+
+/-- 内側の梯子の残り（添字型で中の列が背骨の段を除く） -/
+def InnerLadRest3 : Prop :=
+  ∀ π X (pre : List Tm) R j, WNF (.Psi .zero π X) → dom (.Psi .zero π X) = .omega → summands X = pre ++ [R] →
+    dom R = .big π → R ≠ π →
+    (info (.Psi .zero π X)).seq = .app π (.psi0 π) pre R (shiftN j (info R).seq) .zero .zero →
+    SubLad (.Psi .zero π X) → ¬ PSpine π R →
+    ¬ (∃ (τ Y Y' R' : Tm) (Q : List Tm), R = .Psi .zero τ Y ∧ summands (mi τ) = Q ++ [R'] ∧
+      (info R).seq = .app τ (.idx τ Y') Q R' (info R').seq .zero .zero ∧ Lt (mi τ) τ ∧ PSpine π R') →
+    ∀ k, LBI ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info π).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1))) →
+      LBI ((info R).seq.big (gamT .zero π pre (info R).seq .zero .zero k))
+        ((info R).seq.big (gamT .zero π pre (info R).seq .zero .zero (k + 1)))
+
+theorem innerLadRest2_of3 (h : InnerLadRest3) : InnerLadRest2 := by
+  intro π X pre R j ht hd hsum hdR hRπ he hsub hsp _
+  by_cases hx : ∃ (τ Y Y' R' : Tm) (Q : List Tm), R = .Psi .zero τ Y ∧ summands (mi τ) = Q ++ [R'] ∧
+      (info R).seq = .app τ (.idx τ Y') Q R' (info R').seq .zero .zero ∧ Lt (mi τ) τ ∧ PSpine π R'
+  · obtain ⟨τ, Y, Y', R', Q, hRe, hμ, hseq, hμτ, hsp'⟩ := hx
+    exact inner_idx ht hd hsum hdR hRπ j he hRe hμ hseq hμτ hsp'
+  · exact h π X pre R j ht hd hsum hdR hRπ he hsub hsp hx
+
+theorem ladderLB_of_leaves231 (hI : InnerLadRest3) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14) (hFL : FloorXiLimRest14)
+    (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves230 (innerLadRest2_of3 hI) hD hS hSA hSD hSI hFL hFM
 
 end RTKA.Fund
