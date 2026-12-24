@@ -50,7 +50,7 @@ theorem fam_minOver {π X p : Tm} (ht : WNF (.Psi .zero π X)) (hX0 : X ≠ .zer
     ∃ A, WNF (.Psi .zero π A) ∧ MinOver (.Psi .zero π A) p ∧ ¬ Lt p (.Psi .zero π A) := by
   have hlp := (famInfo_last ht hX0 hl hp hdi).1
   obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists'.mp (mkApp_plain_ne_none ht.psi.aF hX0 ht.psi π (lastS (info X).sums))
-  obtain ⟨hge, hbr⟩ := hdi
+  obtain ⟨hge, hbr, -⟩ := hdi
   rw [hs0] at hge
   simp only [Option.getD_some] at hge
   have hpm : p ∈ fr π X := by have := maxL_mem hp; rwa [frB_eq_fr] at this

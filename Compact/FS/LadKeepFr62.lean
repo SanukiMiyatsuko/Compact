@@ -15,7 +15,7 @@ theorem famInfo_last {π X p : Tm} (ht : WNF (.Psi .zero π X)) (hX0 : X ≠ .ze
     (hl : ¬ isSucc X = true) (hp : maxL (frB π X) = some p) (hdi : FamInfo π X p) :
     lastT (info X).sums = p ∧ (splitGtD p (info X).sums = none → preT (info X).sums = []) := by
   obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists'.mp (mkApp_plain_ne_none ht.psi.aF hX0 ht.psi π (lastS (info X).sums))
-  obtain ⟨hge, hbr⟩ := hdi
+  obtain ⟨hge, hbr, -⟩ := hdi
   rw [hs0] at hge
   simp only [Option.getD_some] at hge
   have hpm : p ∈ fr π X := by have := maxL_mem hp; rwa [frB_eq_fr] at this
