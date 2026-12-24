@@ -235,6 +235,81 @@ theorem psiSucc_fam_K_false {ζ κ γ X : Tm} {n : Nat} (hRF : WNF (.Psi .zero (
     · exact mdl_none_false hκF hP.tgt hpF hc G.hidx hsn
   · exact famL5' hRF hs hv hd hζs hf (fun g => hg g.to2)
 
+/-- 後者の引数の族の閉包（`π = Ψ^ζ_κ(γ)`、`X = γ + 1`、引数の下限が無効）は、一般形でなければ鎖の末端の葉で、
+`Ψ^0_π(X)` の前線は種の前線に入る -/
+theorem psiSucc_fam_leaf {ζ κ γ X σ : Tm} (hRF : WNF (.Psi .zero (.Psi ζ κ γ) X))
+    (hs : isSucc X = true) (hv : validR (.Psi ζ κ γ) (pred X) = false)
+    (hd : dom (.Psi .zero (.Psi ζ κ γ) X) = .big σ)
+    (hg : ¬ GenForm2 (.Psi ζ κ γ) X (info (.Psi .zero (.Psi ζ κ γ) X)).seq)
+    (h3 : X = succT γ → (info (.Psi .zero (.Psi ζ κ γ) X)).seq ≠
+      .app (.Psi ζ κ γ) (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero) :
+    ∃ s ρ a τ, Chain ρ τ ∧ Le (.Psi ζ κ γ) τ ∧ WNF (.Psi s ρ a) ∧
+      (∀ m f, 1 ≤ m → ¬ Lt (.Psi .zero (.Psi ζ κ γ) X) (.K m) → f ∈ fr (.K m) (.Psi .zero (.Psi ζ κ γ) X) →
+        f ∈ fr (.K m) (.Psi s ρ a)) ∧
+      FamLeafAt (.Psi ζ κ γ) (.Psi s ρ a) τ (info (.Psi .zero (.Psi ζ κ γ) X)).seq := by
+  have hπF := hRF.psi.piF
+  have hP := hπF.psi
+  have hκF := hP.piF
+  have hγF := hP.aF
+  have hζF := hP.xiF
+  have hpe : pred X = γ := pred_eq_arg hRF hs hv rfl
+  have hXe : X = succT γ := by rw [← hpe, succT_pred hRF.psi.aF hs]
+  rcases psi_false_cases4 hRF hs hv hd with g | pl | ⟨hζs, hζ0, p, hP', hall, hge, he⟩ | ⟨hζs, hf⟩
+  · exact absurd g.to2 hg
+  · exact absurd pl (h3 hXe)
+  · obtain ⟨hpF, -, -, A, -, hfF, hyp, -, s, ρ, a, rfl, hc⟩ := pcase_seed hRF hζ0 hζs hall hP' hge
+    cases hsp : splitGtD (.Psi s ρ a) (info γ).sums with
+    | none => exact (psi_none_false hRF hζ0 hζs hP' hge hsp).elim
+    | some t =>
+    have G := insQ_psi hRF hXe hζ0 hall
+    have hτs : κ.size < (Tm.Psi .zero (.Psi ζ κ γ) X).size := by simp only [Tm.size]; omega
+    rcases insMQ_cases3 G hτs (arg_tgt_lt hπF) he hd ⟨t, hsp⟩ with g | ⟨hγs, -⟩
+    · exact absurd g hg
+    have hp0 : Tm.Psi s ρ a ≠ .zero := fun e => by cases e
+    rcases ins_fam_cases G hτs he hγs hsp hp0 hd with g | ⟨hseq, hcond⟩
+    · exact absurd g hg
+    obtain ⟨pre, R, r⟩ := t
+    obtain ⟨-, ⟨rest, hsum⟩, hpR⟩ := splitGtD_sums hγF ⟨[], by simp⟩ hsp
+    have hRm : R ∈ summands γ := by rw [hsum]; simp
+    have hRF' := (summands_WNF _ hγF _ hRm).1
+    have hpγ : Lt (.Psi s ρ a) γ := lt_of_lt_of_leY hpF hRF' hγF hpR (summand_le hγF hRm)
+    rcases hcond with hc0 | hsn
+    · cases ha : leB κ (mOfT κ) with
+      | false => exact (mOfT_lt_tgt_false hκF hP.tgt hpF hc G.hidx ha).elim
+      | true =>
+      cases hb : leB κ (pred γ) with
+      | false => exact (pred_lt_tgt_false hfF hpF hyp hγs hpγ hb).elim
+      | true =>
+      have hvκ : validR κ (pred γ) = false := by rw [ha, hb] at hc0; simpa using hc0
+      have hζL : lastT (info ζ).sums ∈ summands ζ := by rw [summands_pre_last hζ0]; simp
+      have hpm : Tm.Psi s ρ a ∈ summands ζ := by rw [← hall _ hζL]; exact hζL
+      have hpsz := size_le_of_mem_summands ζ _ hpm
+      have hlevp : lev (Tm.Psi s ρ a) = lev κ := by simp only [lev]; exact hc.lev_eq
+      have C : FamCtx (.Psi ζ κ γ) X s ρ a σ :=
+        { ht := hRF, hp := hpF, hlev := by simp only [lev]; exact hc.lev_eq,
+          hκs := by simp only [Tm.size] at hpsz ⊢; omega,
+          hcov := fun m f hm hLK hf => by
+            have hπK : ¬ Lt (.Psi ζ κ γ) (.K m) := fun h =>
+              hLK (lt_transY hRF hπF (WNF.K' hm) (lt_psi_targetY hRF) h)
+            have hκK : ¬ Lt κ (.K m) := fun h => hπK (lt_transY hπF hκF (WNF.K' hm) (lt_psi_targetY hπF) h)
+            have hlevκ : m < lev κ := by
+              apply Classical.byContradiction; intro hcn
+              exact hκK ((lt_K_iffY hκF hm).mpr (by omega))
+            have hκp : ∀ f, f ∈ fr (.K m) κ → f ∈ fr (.K m) (.Psi s ρ a) := fun f h =>
+              fr_chain (Chain.step hc) hpF hm (by rw [hlevp]; exact hlevκ) h
+            rcases G.hcov m f hm hLK hf with h | h | h
+            · exact hκp f (fr_pred_sub_tgt hπF hγs hvκ hκK f h)
+            · exact h
+            · exact hκp f h,
+          hd := hd }
+      rcases famChainL C _ κ (Nat.le_refl _) hc hseq with g | ⟨τ1, hcρ, hcκ, hl⟩
+      · exact absurd g.to2 hg
+      · have hτF := hcκ.wnf hκF
+        exact ⟨s, ρ, a, τ1, hcρ, Or.inr (lt_of_lt_of_leY hπF hκF hτF (lt_psi_targetY hπF) (hcκ.le hκF)),
+          hpF, C.hcov, hl⟩
+    · exact (mdl_none_false hκF hP.tgt hpF hc G.hidx hsn).elim
+  · exact (famL5' hRF hs hv hd hζs hf (fun g => hg g.to2)).elim
+
 /-- 葉：`BigKeepKRest24` で、後者の引数で引数の下限が無効な `Ψ^ζ_κ(γ)` の場合を除いたもの -/
 def BigKeepKRest25 : Prop :=
   ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepKAt L') →
@@ -271,5 +346,44 @@ theorem ladderLB_of_leaves225 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hFL : FloorXiLimRest14) (hB : BigKeepRest24)
     (hBK : BigKeepKRest25) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves224 hI hD hS hSA hSD hSI hFL hB (bigKeepKRest24_of_25 hBK) hFM
+
+/-- 葉：`BigKeepRest24` の後者の引数の族の閉包を、鎖の末端の葉に絞ったもの -/
+def BigKeepRest25 : Prop :=
+  ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepAt L') →
+    (∀ c, WNF c → Lt c (lastT (info X).sums) → (info (.Psi .zero π X)).seq ≠
+      .app π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero c) →
+    (∀ j q, π = .Xi j q → X = succT q → (info (.Psi .zero π X)).seq ≠
+      .app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → X = succT γ → (info (.Psi .zero π X)).seq ≠
+      .app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero) →
+    (∀ p Y, (Y = X ∨ (isSucc X = true ∧ Y = pred X)) → (info (.Psi .zero π X)).seq ≠
+      .app π (.mahlo p π) (preT (info Y).sums) (lastT (info Y).sums) (lastS (info Y).sums) .zero .zero) →
+    ¬ SeededForm π X (info (.Psi .zero π X)).seq →
+    (isSucc X = true → ∀ ceil pre R r P c, (info (.Psi .zero π X)).seq ≠ .app ceil (.idx π (pred X)) pre R r P c) →
+    ¬ GenForm2 π X (info (.Psi .zero π X)).seq →
+    (¬ isSucc X = true → X = .zero) →
+    (isSucc X = true → validR π (pred X) = true → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
+      False) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → isSucc X = true → validR π (pred X) = false → WNF (.Psi .zero π X) →
+      (∃ σ, dom (.Psi .zero π X) = .big σ) →
+        ∃ s ρ a τ, Chain ρ τ ∧ Le π τ ∧ WNF (.Psi s ρ a) ∧
+          (∀ m f, 1 ≤ m → ¬ Lt (.Psi .zero π X) (.K m) → f ∈ fr (.K m) (.Psi .zero π X) →
+            f ∈ fr (.K m) (.Psi s ρ a)) ∧
+          FamLeafAt π (.Psi s ρ a) τ (info (.Psi .zero π X)).seq) →
+    BigKeepAt (.Psi .zero π X)
+
+theorem bigKeepRest24_of_25 (h : BigKeepRest25) : BigKeepRest24 := by
+  intro π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+  refine h π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 ?_
+  intro ζ κ γ e hs hv hRF ⟨σ, hd⟩
+  subst e
+  exact psiSucc_fam_leaf hRF hs hv hd h7 (h3 ζ κ γ rfl)
+
+/-- `LadderLB` への帰着（葉 226） -/
+theorem ladderLB_of_leaves226 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hB : BigKeepRest25)
+    (hBK : BigKeepKRest25) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves225 hI hD hS hSA hSD hSI hFL (bigKeepRest24_of_25 hB) hBK hFM
 
 end RTKA.Fund
