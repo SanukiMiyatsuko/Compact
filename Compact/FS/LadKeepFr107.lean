@@ -615,4 +615,109 @@ theorem ladderLB_of_leaves228 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : See
     (hFL : FloorXiLimRest14) (hBK : BigKeepKRest25) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves227 hI hD hS hSA hSD hSI hFL bigKeepRest26_holds hBK hFM
 
+theorem succ_true_cases3 {π X σ : Tm} (ht : WNF (.Psi .zero π X)) (hs : isSucc X = true)
+    (hv : validR π (pred X) = true) (hd : dom (.Psi .zero π X) = .big σ) :
+    GenForm π X (info (.Psi .zero π X)).seq ∨
+      (∃ ceil pre R P c, WNF R ∧ R.size < (Tm.Psi .zero π X).size ∧ (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R (info R).seq P c) ∨
+      ∃ z, WNF (.Psi z π (pred X)) ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some (.Psi z π (pred X))) := by
+  have he0 : (info (.Psi .zero π X)).seq = mahloSeq π (info π).fam π (pred X) (info (pred X)).sums (mi π)
+      (info (mi π)).sums none := by rw [info_seq_psi0, cs_succ ht hs hv]
+  have C := mctx_succ ht hs hv
+  have hins : ∀ z, WNF (.Psi z π (pred X)) → (info (.Psi .zero π X)).seq =
+      insertAtM π (info π).fam π (.Psi z π (pred X)) (pred X) (info (pred X)).sums →
+      GenForm π X (info (.Psi .zero π X)).seq ∨
+      (∃ ceil pre R P c, WNF R ∧ R.size < (Tm.Psi .zero π X).size ∧ (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R (info R).seq P c) ∨
+      ∃ z, WNF (.Psi z π (pred X)) ∧ (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some (.Psi z π (pred X))) := by
+    intro z hzF hI
+    rcases insM_cases ht hs hzF hI hd with h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr ⟨z, hzF, h⟩)
+  have hidx : ∀ pre R r P c s, r = (info R).seq → WNF R → R.size < (Tm.Psi .zero π X).size →
+      mkApp π (.idx π (pred X)) pre R r P c = some s →
+      (info (.Psi .zero π X)).seq = s →
+      ∃ ceil pre R P c, WNF R ∧ R.size < (Tm.Psi .zero π X).size ∧
+        (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R (info R).seq P c := by
+    intro pre R r P c s hr hRF hRs hm he
+    subst hr
+    obtain ⟨c', e | ⟨e, n, -, hcK⟩⟩ := mkApp_form2 hm
+    · exact ⟨_, _, _, _, _, hRF, hRs, he.trans e⟩
+    · obtain ⟨τ, hτ⟩ := tgt_of_canonK hcK
+      simp [Gen.tgt?] at hτ
+  have hμsz : ∀ R, R ∈ summands (mi π) → R.size < (Tm.Psi .zero π X).size := by
+    intro R hR
+    have h1 := size_le_of_mem_summands _ _ hR
+    rcases ht.psi.tgt with ⟨c, rfl, -⟩ | ⟨n, q, rfl⟩ | ⟨ζ, κ, b, rfl, -⟩
+    · have : mi (Tm.Om c) = .one := rfl
+      rw [this] at h1; simp only [Tm.size] at h1 ⊢; omega
+    · have : mi (Tm.Xi n q) = q := rfl
+      rw [this] at h1; simp only [Tm.size] at h1 ⊢; omega
+    · have : mi (Tm.Psi ζ κ b) = ζ := rfl
+      rw [this] at h1; simp only [Tm.size] at h1 ⊢; omega
+  by_cases hμ1 : mi π = .one
+  · have he : (info (.Psi .zero π X)).seq =
+        insertAtM π (info π).fam π (.Psi .zero π (pred X)) (pred X) (info (pred X)).sums := by
+      rw [he0]; unfold mahloSeq; simp [hμ1, maxO]
+    exact hins _ (zside_succ_gen ht hs hv).1 he
+  by_cases hμs : isSucc (mi π) = true
+  · have hzF : WNF (.Psi (pred (mi π)) π (pred X)) :=
+      C.nfI (wnf_pred C.hμF) (pred_lt C.hμF hμs) hμ1 (inC_pred_of C.hμF C.hμ1) (inC_pred_of C.hμF C.hμ2)
+    cases hsp : splitPosD π (info (mi π)).sums.dropLast with
+    | none =>
+      exact hins _ hzF (by rw [he0]; unfold mahloSeq; simp [hμ1, hμs, hsp, maxO])
+    | some t =>
+      obtain ⟨pre, R, r⟩ := t
+      cases hm : mkApp π (.idx π (pred X)) pre R r (.Psi (pred (mi π)) π (pred X)) .zero with
+      | none => exact hins _ hzF (by rw [he0]; unfold mahloSeq; simp [hμ1, hμs, hsp, hm, maxO])
+      | some s =>
+        obtain ⟨hr, hRF⟩ := dlok_splitPosD (dlok_dropLast (dlok_info _ C.hμF)) hsp
+        obtain ⟨L, rest, hys, -, -⟩ := splitPosD_spec hsp
+        have hRm : R ∈ summands (mi π) := by
+          rw [← info_sums_fst]
+          have : (R, r) ∈ (info (mi π)).sums := List.dropLast_subset _ (by rw [hys]; simp)
+          exact List.mem_map.mpr ⟨_, this, rfl⟩
+        exact Or.inr (Or.inl (hidx _ _ _ _ _ _ hr hRF (hμsz R hRm) hm
+          (by rw [he0]; unfold mahloSeq; simp [hμ1, hμs, hsp, hm, maxO])))
+  · cases hm : mkApp π (.idx π (pred X)) (preT (info (mi π)).sums) (lastT (info (mi π)).sums)
+        (lastS (info (mi π)).sums) .zero .zero with
+    | none =>
+      exfalso
+      have hd' : (info (.Psi .zero π X)).seq.dom = .big σ := hd
+      rw [he0] at hd'; unfold mahloSeq at hd'; simp [hμ1, hμs, hm, SeqD.dom] at hd'
+    | some s =>
+      have hμ0 : mi π ≠ .zero := fun e => by have h := ht.psi.mlt; rw [e] at h; exact not_lt_zero _ h
+      have hLm : lastT (info (mi π)).sums ∈ summands (mi π) := by rw [summands_pre_last hμ0]; simp
+      have hLF := (summands_WNF _ C.hμF _ hLm).1
+      exact Or.inr (Or.inl (hidx _ _ _ _ _ _ (lastS_coh (coh_sums _)) hLF (hμsz _ hLm) hm
+        (by rw [he0]; unfold mahloSeq; simp [hμ1, hμs, hm])))
+
+/-- `BigKeepKRest25` は成り立つ -/
+theorem bigKeepKRest25_holds : BigKeepKRest25 := by
+  intro π X hIH h1 h2 h3 h4 h5 h6 h7 h8 h9 h11
+  intro m n ξ hm hRF hd
+  exfalso
+  by_cases hs : isSucc X = true
+  · by_cases hv : validR π (pred X) = true
+    · rcases succ_true_cases3 hRF hs hv hd with g | ⟨ceil, pre, R, P, c, hRF', hRs, he⟩ | ⟨z, hzF, hf⟩
+      · exact h7 g.to2
+      · exact h6 hs ceil pre R P c hRF' hRs he
+      · exact famL2' hRF hs hd hzF hf (fun g => h7 g.to2)
+    have hv' : validR π (pred X) = false := by simpa using hv
+    rcases hRF.psi.tgt with ⟨c, rfl, -⟩ | ⟨j, q, rfl⟩ | ⟨ζ, κ, γ, rfl, -⟩
+    · exact hv (by simp [validR, argR?])
+    · have hpe : pred X = q := pred_eq_arg hRF hs hv' rfl
+      have hXe : X = succT q := by rw [← hpe, succT_pred hRF.psi.aF hs]
+      rcases xi_false_cases2 hRF hs hv' hd with g | pl
+      · exact h7 g.to2
+      · exact h2 j q rfl hXe pl
+    · exact h11 ⟨ζ, κ, γ, rfl, hs, hv'⟩
+  · have hX0 := h8 hs
+    subst hX0
+    exact dom_psi0_zero_ne_big hRF hd
+
+/-- `LadderLB` への帰着（葉 229：`BigKeepKRest` も解決、残り 8 葉） -/
+theorem ladderLB_of_leaves229 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves228 hI hD hS hSA hSD hSI hFL bigKeepKRest25_holds hFM
+
 end RTKA.Fund
