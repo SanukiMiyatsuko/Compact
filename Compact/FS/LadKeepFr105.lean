@@ -178,11 +178,99 @@ theorem bigKeepRest23_of_24 (hBK : ∀ L, BigKeepKAt L) (h : BigKeepRest24) : Bi
   · exact h π X hIH h1 h2 h3 h4 h5 h6 h7 (fun _ => hX0) h9 h10
   · exact bigKeep_lim_fam hBK h7 hs hX0
 
+/-- 族の閉包の分岐（`FamInfo`）では、種は崩壊 `Ψ^s_ρ(a)` で、目標 `ρ` は `π` か `π` へ鎖でつながる -/
+theorem fam_seed_chain {π X p : Tm} (hRF : WNF (.Psi .zero π X)) (hX : X ≠ .zero) (hs : ¬ isSucc X = true)
+    (hp : maxL (frB π X) = some p) (hdi : FamInfo π X p) :
+    ∃ s ρ a, p = .Psi s ρ a ∧ (ρ = π ∨ Chain ρ π) := by
+  have hXF := hRF.psi.aF
+  have hpX : p ∈ fr π X := by have := maxL_mem hp; rwa [frB_eq_fr] at this
+  have hpF : WNF p := hXF.of_mem_subs (fr_spec hpX).1
+  have hpπ : Lt p π := (fr_spec hpX).2
+  obtain ⟨A, hy, hmin, hyp⟩ := fam_minOver hRF hX hs hp hdi
+  have hsh := fr_shape hpX
+  rcases triY hy hpF with h | h | h
+  · rcases hsh with ⟨j, a, rfl⟩ | ⟨s, τ, a, rfl⟩
+    · exfalso
+      have hc := chain_of_minM hy _ _ (Nat.le_refl _) hpF (Or.inr (Or.inl ⟨j, a, rfl⟩)) h hpπ hmin
+      cases hc with
+      | refl => exact Lt.irrefl _ hpπ
+    · by_cases hs0 : s = .zero
+      · subst hs0
+        by_cases hτ : τ = π
+        · exact ⟨_, τ, a, rfl, Or.inl hτ⟩
+        · obtain ⟨hyτ, hτπ, hminτ⟩ := min_tgtM hy hpF hτ h hpπ hmin
+          exact ⟨_, τ, a, rfl, Or.inr (chain_of_minM hy _ τ (Nat.le_refl _) hpF.psi.piF hpF.psi.tgt hyτ hτπ hminτ)⟩
+      · have hc := chain_of_minM hy _ _ (Nat.le_refl _) hpF (Or.inr (Or.inr ⟨s, τ, a, rfl, hs0⟩)) h hpπ hmin
+        cases hc with
+        | refl => exact absurd hpπ (Lt.irrefl _)
+        | step hc' => exact ⟨s, τ, a, rfl, Or.inr hc'⟩
+  · exact ⟨_, π, A, h.symm, Or.inl rfl⟩
+  · exact absurd h hyp
+
+/-- 葉：`BigKeepKRest21` で、極限の引数の族の閉包は種の目標が `π` より下の場合だけ -/
+def BigKeepKRest22 : Prop :=
+  ∀ π X : Tm, (∀ L' : Tm, L'.size < (Tm.Psi .zero π X).size → BigKeepKAt L') →
+    (∀ c, WNF c → Lt c (lastT (info X).sums) → (info (.Psi .zero π X)).seq ≠
+      .app π (.psi0 π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums) .zero c) →
+    (∀ j q, π = .Xi j q → X = succT q → (info (.Psi .zero π X)).seq ≠
+      .app π (.xi j) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .one) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → X = succT γ → (info (.Psi .zero π X)).seq ≠
+      .app π (.idx κ γ) (preT (info ζ).sums) (lastT (info ζ).sums) (lastS (info ζ).sums) .zero .zero) →
+    (∀ p Y, (Y = X ∨ (isSucc X = true ∧ Y = pred X)) → (info (.Psi .zero π X)).seq ≠
+      .app π (.mahlo p π) (preT (info Y).sums) (lastT (info Y).sums) (lastS (info Y).sums) .zero .zero) →
+    ¬ SeededForm π X (info (.Psi .zero π X)).seq →
+    (isSucc X = true → ∀ ceil pre R P c, WNF R → R.size < (Tm.Psi .zero π X).size →
+      (info (.Psi .zero π X)).seq ≠ .app ceil (.idx π (pred X)) pre R (info R).seq P c) →
+    ¬ GenForm2 π X (info (.Psi .zero π X)).seq →
+    (¬ isSucc X = true → X ≠ .zero → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
+      ∃ p s ρ a, maxL (frB π X) = some p ∧ FamInfo π X p ∧ p = .Psi s ρ a ∧ ρ ≠ π ∧ Chain ρ π ∧
+        (info (.Psi .zero π X)).seq = famSeq (info π).fam π (some p)) →
+    (isSucc X = true → validR π (pred X) = true → WNF (.Psi .zero π X) → (∃ σ, dom (.Psi .zero π X) = .big σ) →
+      (∃ ceil pre R r P c, (info (.Psi .zero π X)).seq = .app ceil (.idx π (pred X)) pre R r P c) ∨
+        False) →
+    (∀ ζ κ γ, π = .Psi ζ κ γ → isSucc X = true → validR π (pred X) = false → WNF (.Psi .zero π X) →
+      (∃ σ, dom (.Psi .zero π X) = .big σ) →
+        ¬ isSucc ζ = true ∧ ζ ≠ .zero ∧ ∃ p, maxL (frB π π) = some p ∧ (∀ s, s ∈ summands ζ → s = p) ∧
+          (∃ t, splitGtD p (info γ).sums = some t) ∧ isSucc γ = true ∧
+          (info (.Psi .zero π X)).seq = famSeq (info κ).fam π (some p)) →
+    BigKeepKAt (.Psi .zero π X)
+
+theorem bigKeepKRest21_of_22 (h : BigKeepKRest22) : BigKeepKRest21 := by
+  intro π X hIH h1 h2 h3 h4 h5 h6 h7 _ h9 h10
+  refine h π X hIH h1 h2 h3 h4 h5 h6 h7 ?_ h9 h10
+  intro hs hX0 hRF ⟨σ, hd⟩
+  obtain ⟨p, hp, hdi, hseq⟩ := limit_hyp6 h7 hs hX0 hRF hd
+  obtain ⟨s, ρ, a, hpe, hρ⟩ := fam_seed_chain hRF hX0 hs hp hdi
+  have hXF := hRF.psi.aF
+  have hpX : p ∈ fr π X := by have := maxL_mem hp; rwa [frB_eq_fr] at this
+  have hpF : WNF p := hXF.of_mem_subs (fr_spec hpX).1
+  by_cases hρπ : ρ = π
+  · exfalso
+    subst hpe
+    subst hρπ
+    have C : FamCtx ρ X s ρ a σ :=
+      { ht := hRF, hp := hpF, hlev := rfl, hκs := by simp only [Tm.size]; omega,
+        hcov := fun m f hm hLK hf => famInfo_fr_sub hm hRF hX0 hs hLK hp hdi f hf,
+        hd := hd }
+    rcases famChain2 C (Or.inl rfl) _ ρ (Nat.le_refl _) (Chain.refl ρ) hseq with g | l
+    · exact h7 g.to2
+    · exact l
+  · rcases hρ with e | hc
+    · exact absurd e hρπ
+    · exact ⟨p, s, ρ, a, hp, hdi, hpe, hρπ, hc, hseq⟩
+
 /-- `LadderLB` への帰着（葉 221） -/
 theorem ladderLB_of_leaves221 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
     (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
     (hFL : FloorXiLimRest14) (hB : BigKeepRest24)
     (hBK : BigKeepKRest21) (hFM : FloorMahloRest2) : LadderLB :=
   ladderLB_of_leaves220 hI hD hS hSA hSD hSI hFL (bigKeepRest23_of_24 (bigKeepK_of_21 hBK) hB) hBK hFM
+
+/-- `LadderLB` への帰着（葉 222） -/
+theorem ladderLB_of_leaves222 (hI : InnerLadRest) (hD : DiagRestGen14) (hS : SeedLimRest7)
+    (hSA : SuccAppRest24) (hSD : SuccDeadRest10) (hSI : SuccIdxRest14)
+    (hFL : FloorXiLimRest14) (hB : BigKeepRest24)
+    (hBK : BigKeepKRest22) (hFM : FloorMahloRest2) : LadderLB :=
+  ladderLB_of_leaves221 hI hD hS hSA hSD hSI hFL hB (bigKeepKRest21_of_22 hBK) hFM
 
 end RTKA.Fund
