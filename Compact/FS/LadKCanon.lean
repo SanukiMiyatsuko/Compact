@@ -344,7 +344,8 @@ theorem spine_fr_botK {m : Nat} {ρ η : Tm} (hρF : WNF ρ) (hρK : Le ρ (.K m
 /-- 背骨の列の項の前線：上の段の目標 `τ'`（`K_m < τ'`、`K_m` についての前線は `η` 未満）について、`R` の `τ'` についての
     前線が `y` 未満で `η < y` なら、`R[η]` の `τ'` についての前線も `y` 未満（`η = Ξ_m(B)` は閉じた点） -/
 theorem spine_frK {m : Nat} {η : Tm} (hm : 1 ≤ m) (hηF : WNF η) (hηK : Lt η (.K m))
-    (hηb : (info (.K m)).seq.big η = η) (hηcl : Cl (.K m) η) (hηsh : ∃ B, η = .Xi m B) :
+    (hηb : (info (.K m)).seq.big η = η) (hηcl : Cl (.K m) η)
+    (hηsh : (∃ n B, η = .Xi n B) ∨ ∃ s ρ a, η = .Psi s ρ a) :
     ∀ R, PSpine (.K m) R → WNF R → ∀ τ' y, WNF τ' → IsTgt τ' → Lt (.K m) τ' → WNF y → Lt η y →
       (∀ f, f ∈ fr (.K m) τ' → Lt f η) → (∀ f, f ∈ fr τ' R → Lt f y) →
       ∀ f, f ∈ fr τ' ((info R).seq.big η) → Lt f y := by
@@ -353,12 +354,12 @@ theorem spine_frK {m : Nat} {η : Tm} (hm : 1 ≤ m) (hηF : WNF η) (hηK : Lt 
   | base =>
     intro _ τ' y hτ'F _ hπτ' _ hηy _ _ f hf
     rw [hηb] at hf
-    obtain ⟨B, e⟩ := hηsh
     have hητ' : Lt η τ' := lt_transY hηF (WNF.K' hm) hτ'F hηK hπτ'
-    rw [e] at hf hητ'
-    simp only [fr, hητ', ↓reduceIte, List.mem_singleton] at hf
-    rw [hf, ← e]
-    exact hηy
+    rcases hηsh with ⟨n, B, e⟩ | ⟨s, ρ, a, e⟩ <;>
+    · rw [e] at hf hητ'
+      simp only [fr, hητ', ↓reduceIte, List.mem_singleton] at hf
+      rw [hf, ← e]
+      exact hηy
   | @psi τ Y R' Q hsum hπτ hdom hbig hR' ih =>
     intro hRF τ' y hτ'F hτ't hπτ' hyF hηy hfrτ' hfrR f hf
     have hYF := hRF.psi.aF
@@ -850,9 +851,10 @@ theorem spine_nofixK {m : Nat} {ξ η : Tm} (hm : 1 ≤ m) (hξF : WNF ξ) (hηF
 
 /-- `K_m` を底にした背骨に沿った梯子：底の `LBI K_m[ξ] K_m[η]` と、各 `Ψ^0` の段の正則項の性質から `LBI R[ξ] R[η]`。
     `ξ` の列の項は主要項でなくてよい（`K_1[0] = 0`） -/
-theorem spine_lbiK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S v → u ∈ subs v → S u)
+theorem spine_lbiKp {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S v → u ∈ subs v → S u)
     (hm : 1 ≤ m) (hξF : WNF ξ) (hηF : WNF η) (hξη : Lt ξ η) (hηK : Lt η (.K m))
-    (hηb : (info (.K m)).seq.big η = η) (hηsh : ∃ B, η = .Xi m B)
+    (hηb : (info (.K m)).seq.big η = η) (hηcl : Cl (.K m) η)
+    (hηsh : (∃ n B, η = .Xi n B) ∨ ∃ s ρ a, η = .Psi s ρ a)
     (hL0 : LBI ((info (.K m)).seq.big ξ) ((info (.K m)).seq.big η))
     (hξx : (info (.K m)).seq.big ξ = .zero ∨
       (isPrincipal ((info (.K m)).seq.big ξ) = true ∧ (info (.K m)).seq.big ξ ≠ .one))
@@ -864,19 +866,15 @@ theorem spine_lbiK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S 
   have hξK : Lt ξ (.K m) := lt_transY hξF hηF hKF hξη hηK
   have hηp : isPrincipal ((info (.K m)).seq.big η) = true := by
     rw [hηb]
-    obtain ⟨B, e⟩ := hηsh
-    rw [e]
-    rfl
+    rcases hηsh with ⟨n, B, e⟩ | ⟨s, ρ, a, e⟩ <;>
+    · rw [e]
+      rfl
   have hη1 : (info (.K m)).seq.big η ≠ .one := by
     rw [hηb]
-    obtain ⟨B, e⟩ := hηsh
-    rw [e]
-    intro h
-    cases h
-  have hηcl : Cl (.K m) η := by
-    obtain ⟨B, e⟩ := hηsh
-    rw [e] at hηF ⊢
-    exact Cl.of_xi hηF
+    rcases hηsh with ⟨n, B, e⟩ | ⟨s, ρ, a, e⟩ <;>
+    · rw [e]
+      intro h
+      cases h
   intro R hR
   induction hR with
   | base => intro _ _ _; exact hL0
@@ -1037,6 +1035,20 @@ theorem spine_lbiK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S 
     · refine omHat_eq_of (fun e => by rw [e] at h1; exact not_lt_zero _ h1) fun hpf => ?_
       exact no_prin_pre hQN hQ0 hxF hx'F hx'p hge hz hpf.1 h1 h2
 
+/-- `spine_lbiKp` で、上の添字が `Ξ_m(B)` の場合 -/
+theorem spine_lbiK {m : Nat} {ξ η : Tm} (S : Tm → Prop) (hSsub : ∀ v u, S v → u ∈ subs v → S u)
+    (hm : 1 ≤ m) (hξF : WNF ξ) (hηF : WNF η) (hξη : Lt ξ η) (hηK : Lt η (.K m))
+    (hηb : (info (.K m)).seq.big η = η) (hηsh : ∃ B, η = .Xi m B)
+    (hL0 : LBI ((info (.K m)).seq.big ξ) ((info (.K m)).seq.big η))
+    (hξx : (info (.K m)).seq.big ξ = .zero ∨
+      (isPrincipal ((info (.K m)).seq.big ξ) = true ∧ (info (.K m)).seq.big ξ ≠ .one))
+    (hReg : ∀ τ Y, PSpine (.K m) (.Psi .zero τ Y) → S (.Psi .zero τ Y) → WNF (.Psi .zero τ Y) →
+      RegLB ((info (.Psi .zero τ Y)).seq.big ξ) ((info (.Psi .zero τ Y)).seq.big η)) :
+    ∀ R, PSpine (.K m) R → S R → WNF R → (∀ f, f ∈ fr (.K m) R → Lt f η) →
+      LBI ((info R).seq.big ξ) ((info R).seq.big η) :=
+  spine_lbiKp S hSsub hm hξF hηF hξη hηK hηb
+    (by obtain ⟨B, e⟩ := hηsh; rw [e] at hηF ⊢; exact Cl.of_xi hηF)
+    (Or.inl (by obtain ⟨B, e⟩ := hηsh; exact ⟨m, B, e⟩)) hL0 hξx hReg
 
 /-! ### Ξ の塔の隙間の一般形 -/
 
